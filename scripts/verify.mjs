@@ -65,7 +65,7 @@ function anchorsIn(source) {
 }
 
 // The Buy Desk is a private counter app, not a public page; it has its own tests.
-const htmlFiles = walk(out).filter((path) => path.endsWith(".html") && !relative(out, path).startsWith("desk"));
+const htmlFiles = walk(out).filter((path) => path.endsWith(".html") && !relative(out, path).startsWith("desk") && relative(out, path) !== "review.html");
 for (const path of htmlFiles) {
   const source = readFileSync(path, "utf8");
   const displayPath = relative(out, path);
@@ -241,12 +241,6 @@ const seoPages = [
     h1: "Sell Silver Solder In Houston."
   },
   {
-    path: "silver-plated-materials-buyer-houston",
-    title: "Silver-Plated Materials Buyer in Houston, TX | AG Refining",
-    description: "Sell silver-plated materials in Houston. AG Refining offers fair pricing, expert evaluations, and fast payment for silver-plated scrap.",
-    h1: "Sell Silver-Plated Materials In Houston."
-  },
-  {
     path: "dental-scrap-buyer-houston",
     title: "Dental Scrap Buyer Houston | Sell Dental Scrap | AG Refining",
     description: "Sell dental scrap in Houston with material review, free qualifying pickup, on-site service, and pricing based on confirmed precious-metal content.",
@@ -321,7 +315,7 @@ if ((generatedMarkup.match(/Industrial Non-Destructive Testing film/g) || []).le
 
 const acceptedMaterials = readFileSync(join(out, "accepted-materials", "index.html"), "utf8");
 const acceptedCards = [...acceptedMaterials.matchAll(/<a class="([^"]*\btaxonomy-card\b[^"]*)" href="([^"]+)"/g)];
-if (acceptedCards.length !== 17) failures.push(`Accepted materials must contain 17 taxonomy cards, found ${acceptedCards.length}`);
+if (acceptedCards.length !== 16) failures.push(`Accepted materials must contain 16 taxonomy cards, found ${acceptedCards.length}`);
 if (acceptedCards[0]?.[2] !== "/silver-oxide-watch-battery-recycling-houston" || !acceptedCards[0]?.[1].split(/\s+/).includes("taxonomy-card-featured")) {
   failures.push("Accepted materials must lead with a full-width Silver oxide card");
 }
@@ -438,7 +432,7 @@ if (!privacyPage.includes('<nav aria-label="Privacy sections">')) {
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
 const sitemapEntries = (sitemap.match(/<url>/g) || []).length;
-if (sitemapEntries !== 55) failures.push(`Expected 55 sitemap pages, found ${sitemapEntries}`);
+if (sitemapEntries !== 54) failures.push(`Expected 54 sitemap pages, found ${sitemapEntries}`);
 const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 if (new Set(sitemapLocations).size !== sitemapLocations.length) failures.push("Sitemap contains a duplicate URL");
 

@@ -5134,3 +5134,103 @@ html.portal-locked .portal.is-typing .portal-body {
     object-position: 82% 50%;
   }
 }
+
+/* Reviews page (/reviews, /resenas): a thank-you and one button, on the same quiet dark backdrop as
+   the sell portal. */
+.thanks {
+  background: #060d1c;
+  color: #faf8f2;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  isolation: isolate;
+  min-height: 100svh;
+  position: relative;
+}
+
+.thanks .portal-close {
+  color: rgba(250, 248, 242, 0.86);
+}
+
+.thanks-body {
+  align-content: center;
+  display: grid;
+  justify-items: center;
+  margin: 0 auto;
+  max-width: 34rem;
+  padding: 1rem var(--gutter) calc(3.25rem + var(--safe-bottom));
+  text-align: center;
+  width: 100%;
+}
+
+.thanks-mark {
+  height: 3.5rem;
+  width: 3.5rem;
+}
+
+.thanks-name {
+  color: rgba(250, 248, 242, 0.78);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  margin: 1.1rem 0 clamp(2rem, 6vh, 3.25rem);
+  text-transform: uppercase;
+}
+
+.thanks h1 {
+  color: #faf8f2;
+  font-size: clamp(2.3rem, 7.5vw, 3.6rem);
+  font-weight: 340;
+  margin: 0;
+  max-width: 12ch;
+}
+
+.thanks-lede {
+  color: rgba(250, 248, 242, 0.88);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  margin: 1.4rem 0 0;
+  max-width: 26rem;
+}
+
+.thanks-button {
+  background: var(--paper);
+  color: #071827;
+  justify-content: center;
+  margin-top: clamp(2rem, 5vh, 2.75rem);
+  min-height: 4rem;
+  width: min(100%, 24rem);
+}
+
+.thanks-button:hover {
+  background: var(--paper-strong);
+}
+
+.thanks-contact,
+.thanks-language {
+  color: rgba(250, 248, 242, 0.82);
+  font-size: 0.86rem;
+}
+
+.thanks-contact {
+  align-items: center;
+  column-gap: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 1.75rem 0 0;
+}
+
+.thanks-contact a,
+.thanks-language {
+  align-items: center;
+  color: #faf8f2;
+  display: inline-flex;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: rgba(250, 248, 242, 0.45);
+  text-underline-offset: 0.3rem;
+}
+
+.thanks-language {
+  margin-top: 0.25rem;
+}

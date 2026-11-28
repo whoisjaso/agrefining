@@ -19,7 +19,6 @@ const materialManifest = {
   "sell-silver-coins-houston": "v2/material-coins",
   "sell-silver-bars-houston": "v2/material-silver-bars",
   "silver-flatware-buyer-houston": "v2/material-sterling-flatware",
-  "silver-plated-materials-buyer-houston": "v2/material-silver-plated",
   "industrial-silver-scrap": "v2/material-industrial-silver",
   "electronics-silver-recovery": "v2/material-electronics",
   "silver-flake-buyer-houston": "v2/material-silver-flake",
@@ -65,15 +64,15 @@ function assertResponsiveImage(markup, basename, { lazy }) {
   }
 }
 
-test("all 17 material destinations use the intended responsive image mapping", () => {
-  assert.equal(Object.keys(materialManifest).length, 17);
+test("all 16 material destinations use the intended responsive image mapping", () => {
+  assert.equal(Object.keys(materialManifest).length, 16);
   for (const [route, basename] of Object.entries(materialManifest)) {
     const hero = routeHtml(route).match(/<figure class="service-visual[^>]*>[\s\S]*?<\/figure>/)?.[0] || "";
     assertResponsiveImage(hero, basename, { lazy: false });
   }
 });
 
-test("the material taxonomy renders 17 lazy responsive cards with route-specific focal positions", () => {
+test("the material taxonomy renders 16 lazy responsive cards with route-specific focal positions", () => {
   const taxonomy = routeHtml("accepted-materials");
   for (const [route, basename] of Object.entries(materialManifest)) {
     assertResponsiveImage(cardForRoute(taxonomy, route), basename, { lazy: true });

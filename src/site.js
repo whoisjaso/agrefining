@@ -340,7 +340,7 @@ const formUi = {
 }[formLocale];
 
 const MATERIAL_GROUPS = [
-  ["silver", ["scrap_silver", "silver_flatware", "jewelry_scrap", "silver_plated"]],
+  ["silver", ["scrap_silver", "silver_flatware", "jewelry_scrap"]],
   ["coins", ["silver_coins", "silver_bars"]],
   ["dental", ["dental_material", "xray_film"]],
   ["industrial", ["industrial_silver", "silver_flake", "laboratory_silver", "silver_solder", "silver_oxide_batteries"]],

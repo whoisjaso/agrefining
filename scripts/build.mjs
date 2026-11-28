@@ -161,7 +161,6 @@ const materialImageManifest = {
   "sell-silver-coins-houston": { basename: "material-coins", focus: "48% 58%" },
   "sell-silver-bars-houston": { basename: "material-silver-bars", focus: "50% 55%" },
   "silver-flatware-buyer-houston": { basename: "material-sterling-flatware", focus: "45% 50%" },
-  "silver-plated-materials-buyer-houston": { basename: "material-silver-plated", focus: "50% 54%" },
   "industrial-silver-scrap": { basename: "material-industrial-silver", focus: "57% 52%" },
   "electronics-silver-recovery": { basename: "material-electronics", focus: "51% 53%" },
   "silver-flake-buyer-houston": { basename: "material-silver-flake", focus: "53% 54%" },
@@ -205,7 +204,6 @@ const v2CardImages = {
   "material-scrap-silver": ["material-scrap-silver", "Silver nuggets and small silver grains on dark blue velvet"],
   "material-silver-bars": ["material-silver-bars", "Stacked silver bars on a cream cloth"],
   "material-silver-flake": ["material-silver-flake", "Silver flake pouring from a scoop onto dark blue velvet"],
-  "material-silver-plated": ["material-silver-plated", "A silver-plated serving tray and teapot on dark blue velvet"],
   "material-silver-solder": ["material-silver-solder", "Silver solder rods and a coil of silver wire beside a cream dish"],
   "material-sterling-flatware": ["material-sterling-flatware", "Ornate sterling forks and spoons fanned on dark blue velvet"],
   "material-watch-batteries": ["material-watch-batteries", "Silver oxide button cell batteries on dark blue velvet"],
@@ -512,51 +510,6 @@ const materialPages = [
   },
   {
     layout: "long-material",
-    path: "silver-plated-materials-buyer-houston",
-    title: "Silver-Plated Materials Buyer in Houston, TX | AG Refining",
-    description: "Sell silver-plated materials in Houston. AG Refining offers fair pricing, expert evaluations, and fast payment for silver-plated scrap.",
-    eyebrow: "Silver-plated materials buyer Houston",
-    heading: "Sell silver-plated materials in Houston.",
-    intro: "AG Refining reviews silver-plated items from businesses, estates, restaurants, hotels, antique dealers, recyclers, and individuals. We identify the material and explain whether the lot has recoverable value.",
-    image: "material-silver-plated-1280.webp",
-    imageAlt: "Silver-plated flatware and serving pieces arranged for evaluation",
-    answerHeading: "Silver-plated is not the same as sterling.",
-    answerText: "Silver-plated items have a thin silver layer over another metal. Value depends on the item, base metal, plating, weight, quantity, condition, and recovery cost.",
-    typesHeading: "Silver-plated materials we review.",
-    typesIntro: "Large sorted lots and commercial inventory are often easier to assess than a few household pieces.",
-    types: [
-      "Silver-plated flatware",
-      "Serving trays, bowls, and dishes",
-      "Tea and coffee sets",
-      "Candlesticks and hollowware",
-      "Hotel and restaurant silverware",
-      "Antique silver-plated pieces",
-      "Industrial silver-plated components",
-      "Electrical contacts and mixed plated scrap"
-    ],
-    audienceHeading: "From estates to commercial inventories.",
-    audienceText: "We work with restaurants, hotels, schools, churches, estate managers, antique dealers, pawn shops, recyclers, businesses, and individuals.",
-    audiences: ["Estate managers", "Restaurants and hotels", "Antique dealers", "Recycling companies"],
-    guardrailHeading: "Not every plated lot has payable value.",
-    guardrailText: "A small or lightly plated lot may cost more to process than the silver it contains. We review the substrate, plating, total weight, quantity, condition, and recovery needs before making an offer.",
-    reasons: [
-      ["Material identification", "We help explain the difference between sterling, plated, and base-metal items."],
-      ["Honest evaluation", "We tell you when a lot may not have enough recoverable value."],
-      ["Fair offers", "Qualifying lots are priced from the material we confirm and current market values."],
-      ["Commercial pickup", "Larger qualifying collections may be eligible for mobile service in Houston."]
-    ],
-    faqs: [
-      ["Do silver-plated items have value?", "Some do. Value depends on the item, base metal, plating, total weight, quantity, and recovery cost."],
-      ["Can you tell plated and sterling apart?", "We can review markings and the material. Final identification may require further testing."],
-      ["Do you buy damaged or tarnished items?", "They may qualify. Condition is only one part of the evaluation."],
-      ["Do you pick up household items?", "Pickup is mainly for larger qualifying commercial or estate lots. Contact us before moving the collection."]
-    ],
-    materialQuery: "silver_plated",
-    ctaHeading: "Request a plated-material review.",
-    ctaText: "Tell us the item types, total count or weight, markings, and location. We will tell you whether the lot may qualify."
-  },
-  {
-    layout: "long-material",
     path: "silver-oxide-watch-battery-recycling-houston",
     title: "Silver Oxide Watch Battery Recycling Houston | AG Refining",
     description: "Recycle silver oxide watch batteries in Houston with material review, qualifying pickup, and recovery based on confirmed content and condition.",
@@ -841,7 +794,7 @@ const materialPages = [
     faqs: [
       ["How do I know if my flatware is sterling?", "Bring it in or send photos of the markings. Our team identifies your items and explains their value before you sell."],
       ["Do you buy incomplete sets?", "Yes. Mismatched, incomplete, and damaged pieces are all evaluated on silver content."],
-      ["Do you buy silver-plated flatware?", "Plated flatware is handled differently from sterling. See our silver-plated materials page, or ask and we will point you to the right path."],
+      ["Do you buy silver-plated flatware?", "No. Plated flatware has only a thin layer of silver over another metal, so it is not something we buy. If you are not sure whether a set is sterling or plated, call and describe the marks."],
       ["Can you come to me?", "Mobile service may be available for larger collections after we confirm the material, location, and schedule."]
     ],
     materialQuery: "silver_flatware",
@@ -934,12 +887,12 @@ Object.assign(industryPages.find((page) => page.path === "hospital-silver-recycl
 
 const locationPages = [
   ["houston-silver-buyer", "Houston", "the City of Houston", "service-area-houston", "city-houston", "A downtown skyline marks Houston's commercial silver route.", "major", "50% 50%", "Houston refinery corridor and skyline prepared for commercial silver pickup service"],
-  ["silver-buyer-pearland", "Pearland", "Pearland and nearby south Houston businesses", "service-area-pearland", "city-pearland", "Pearland service supports qualifying south-metro silver pickups with clear scheduling.", "minor", "50% 50%", "Pearland commercial corridor prepared for qualifying silver pickup service"],
-  ["silver-buyer-pasadena", "Pasadena", "Pasadena, Deer Park, and nearby industrial areas", "service-area-pasadena", "city-pasadena", "Pasadena route coverage includes refinery-adjacent industrial silver pickups.", "minor", "50% 50%", "Pasadena industrial skyline prepared for commercial silver pickup service"],
-  ["silver-buyer-sugar-land", "Sugar Land", "Sugar Land, Stafford, and nearby southwest Houston businesses", "service-area-sugar-land", "city-sugar-land", "Sugar Land route planning supports commercial silver review before pickup.", "major", "50% 50%", "Sugar Land commercial district prepared for qualifying silver pickup service"],
-  ["silver-buyer-katy", "Katy", "Katy and west Houston businesses", "service-area-katy", "city-katy", "Katy businesses can confirm silver pickup service before anything moves.", "major", "50% 50%", "Katy commercial district prepared for qualifying silver pickup service"],
-  ["silver-buyer-the-woodlands", "The Woodlands", "The Woodlands, Spring, and north Houston businesses", "service-area-the-woodlands", "city-the-woodlands", "The Woodlands route serves north-metro silver accounts with scheduled pickup.", "minor", "50% 50%", "The Woodlands business district prepared for commercial silver pickup service"],
-  ["silver-buyer-conroe", "Conroe", "Conroe and nearby Montgomery County businesses", "service-area-conroe", "city-conroe", "Conroe coverage extends silver pickup service across Montgomery County accounts.", "full", "50% 50%", "Conroe commercial corridor prepared for qualifying silver pickup service"]
+  ["silver-buyer-pearland", "Pearland", "Pearland businesses", "service-area-pearland", "city-pearland", "Pearland service supports qualifying south-metro silver pickups with clear scheduling.", "minor", "50% 50%", "Pearland commercial corridor prepared for qualifying silver pickup service"],
+  ["silver-buyer-pasadena", "Pasadena", "Pasadena businesses", "service-area-pasadena", "city-pasadena", "Pasadena route coverage includes refinery-adjacent industrial silver pickups.", "minor", "50% 50%", "Pasadena industrial skyline prepared for commercial silver pickup service"],
+  ["silver-buyer-sugar-land", "Sugar Land", "Sugar Land businesses", "service-area-sugar-land", "city-sugar-land", "Sugar Land route planning supports commercial silver review before pickup.", "major", "50% 50%", "Sugar Land commercial district prepared for qualifying silver pickup service"],
+  ["silver-buyer-katy", "Katy", "Katy businesses", "service-area-katy", "city-katy", "Katy businesses can confirm silver pickup service before anything moves.", "major", "50% 50%", "Katy commercial district prepared for qualifying silver pickup service"],
+  ["silver-buyer-the-woodlands", "The Woodlands", "The Woodlands businesses", "service-area-the-woodlands", "city-the-woodlands", "The Woodlands route serves north-metro silver accounts with scheduled pickup.", "minor", "50% 50%", "The Woodlands business district prepared for commercial silver pickup service"],
+  ["silver-buyer-conroe", "Conroe", "Conroe businesses", "service-area-conroe", "city-conroe", "Conroe coverage extends silver pickup service across Montgomery County accounts.", "full", "50% 50%", "Conroe commercial corridor prepared for qualifying silver pickup service"]
 ].map(([path, city, area, imageBase, emblem, artifactDescription, artifactScale, imageFocus, imageAlt]) => ({
   path,
   city,
@@ -1011,7 +964,7 @@ Object.assign(locationPages.find((page) => page.path === "houston-silver-buyer")
     ["Do you offer free pickup?", "Yes, for qualifying commercial and industrial accounts after the material, quantity, location, and schedule are confirmed."],
     ["Do you weigh materials on-site?", "On-site weighing is available for qualifying pickups so you can see the weight before accepting an offer."],
     ["When do I get paid?", "Payment timing is confirmed with the offer and depends on the approved material and transaction."],
-    ["What areas do you serve?", "We serve Houston, Pearland, Pasadena, Sugar Land, Katy, Cypress, Spring, The Woodlands, Conroe, Humble, Baytown, League City, Friendswood, Missouri City, Richmond, Rosenberg, Tomball, Bellaire, Deer Park, La Porte, Texas City, Galveston, and nearby communities."]
+    ["What areas do you serve?", "This page covers the City of Houston, served from our office near Hobby Airport. The Service Areas page lists every route we cover."]
   ]
 });
 
@@ -1026,7 +979,6 @@ const materialTaxonomyItems = [
   { group: "Silver forms", label: "Silver coins", path: "sell-silver-coins-houston" },
   { group: "Silver forms", label: "Silver bars", path: "sell-silver-bars-houston" },
   { group: "Silver forms", label: "Sterling and flatware", path: "silver-flatware-buyer-houston" },
-  { group: "Silver forms", label: "Silver-plated materials", path: "silver-plated-materials-buyer-houston" },
   { group: "Industrial and laboratory", label: "Industrial silver", path: "industrial-silver-scrap" },
   { group: "Industrial and laboratory", label: "Electronics silver recovery", path: "electronics-silver-recovery" },
   { group: "Industrial and laboratory", label: "Silver flake", path: "silver-flake-buyer-houston" },
@@ -1117,7 +1069,6 @@ const footerNavigationGroups = [
       ["Silver Coins", "/sell-silver-coins-houston"],
       ["Silver Bars", "/sell-silver-bars-houston"],
       ["Sterling and Flatware", "/silver-flatware-buyer-houston"],
-      ["Silver-Plated Materials", "/silver-plated-materials-buyer-houston"],
       ["Industrial Silver", "/industrial-silver-scrap"],
       ["Electronics Silver Recovery", "/electronics-silver-recovery"],
       ["Silver Flake", "/silver-flake-buyer-houston"],
@@ -1175,7 +1126,6 @@ const spanishFooterNavigationGroups = [
       [`Monedas de Plata ${languageNote}`, "/sell-silver-coins-houston"],
       [`Barras de Plata ${languageNote}`, "/sell-silver-bars-houston"],
       [`Plata de Ley y Cubiertos ${languageNote}`, "/silver-flatware-buyer-houston"],
-      [`Materiales Plateados ${languageNote}`, "/silver-plated-materials-buyer-houston"],
       [`Plata Industrial ${languageNote}`, "/industrial-silver-scrap"],
       [`Recuperación de Plata de Electrónica ${languageNote}`, "/electronics-silver-recovery"],
       [`Escamas de Plata ${languageNote}`, "/silver-flake-buyer-houston"],
@@ -1231,7 +1181,17 @@ function renderFooterGroups(groups, spanish = false) {
       </details>`).join("\n      ");
 }
 
-function renderFooter(locale = "en") {
+// A city page talks only about its own city, so its footer lists the Service Areas hub and that
+// city, not the other routes. Every other page keeps the full list.
+function footerGroupsFor(path) {
+  const cityPage = [...locationPages, ...areaPages].find((page) => page.path === path);
+  if (!cityPage) return footerNavigationGroups;
+  return footerNavigationGroups.map((group) => group.links.some(([, href]) => href === "/service-areas")
+    ? { ...group, links: group.links.filter(([label, href]) => href === "/service-areas" || (href === `/${path}` && label === cityPage.city)) }
+    : group);
+}
+
+function renderFooter(locale = "en", path = "") {
   const spanish = locale === "es";
   if (spanish) {
     return `
@@ -1258,7 +1218,7 @@ function renderFooter(locale = "en") {
         <p>Houston silver buying and pickup for qualifying commercial, industrial, medical, and business accounts.</p>
       </div>
       <div class="footer-navigation">
-        ${renderFooterGroups(footerNavigationGroups)}
+        ${renderFooterGroups(footerGroupsFor(path))}
       </div>
     </div>
     <div class="shell footer-bottom">
@@ -1595,7 +1555,7 @@ function document({
     ${chrome ? renderNav(locale, homepage) : ""}
     <main id="main">${content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
-    ${chrome ? renderFooter(locale) : ""}
+    ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
     <script src="/site.js?v=20261128-media-v2" defer></script>
     ${homepage ? '<script src="/home-header-reveal.js?v=20261126-header" defer></script>' : ""}
@@ -2496,16 +2456,6 @@ function houstonHubPage(page) {
       </div>
     </section>
 
-    <section class="houston-area-section">
-      <div class="shell houston-area-grid">
-        <div>
-          <p class="eyebrow">Houston Metro service area</p>
-          <h2>Serving businesses across Southeast Texas.</h2>
-          <p>If your business is in or near the Houston Metro Area, ask whether your material qualifies for local pickup.</p>
-        </div>
-        <ul>${cities.map((city) => `<li>${city}</li>`).join("")}</ul>
-      </div>
-    </section>
 
     <section class="section faq-section">
       <div class="shell faq-grid"><div><p class="eyebrow">Frequently asked questions</p><h2>Clear answers before pickup.</h2></div>${faqMarkup(page.faqs)}</div>
@@ -2706,6 +2656,46 @@ for (const [slug, lang, title, description] of [
     bodyClass: "portal-page",
     chrome: false,
     // A utility page for visitors already on the site; search engines should land on real pages.
+    robots: "noindex,follow"
+  }));
+}
+
+// The Reviews page: a short thank-you and one button to Google's review form. It asks every
+// customer the same way. No star counts, no quotes, no reward, and no "how was it?" question first.
+// GOOGLE_REVIEW_URL (the link /review uses) opens the review form directly; without it the button
+// opens the Google Maps listing, where the same form is one tap away.
+const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${siteName}, ${street}, ${cityLine}`)}`;
+const reviewDestination = /^https:\/\//.test(googleReviewUrl) ? googleReviewUrl : mapsUrl;
+function renderReviews(locale = "en") {
+  const es = locale === "es";
+  return `<section class="thanks">
+    <picture class="portal-backdrop"><source media="(min-aspect-ratio: 3/4)" srcset="/assets/v2/portal-4x5.webp" width="1080" height="1350"><img src="/assets/v2/portal-9x16.webp" alt="" width="1080" height="1920" decoding="async"></picture>
+    <a class="portal-close" href="${es ? "/espanol" : "/"}" aria-label="${es ? "Cerrar y volver al sitio" : "Close and go back to the site"}">${es ? "Cerrar" : "Close"}<span aria-hidden="true"></span></a>
+    <div class="thanks-body">
+      <img class="thanks-mark" src="/assets/ag-mark-path.svg" alt="" width="56" height="56">
+      <p class="thanks-name">AG Refining</p>
+      <h1>${es ? "Gracias Por Vender Con Nosotros." : "Thank You For Selling With Us."}</h1>
+      <p class="thanks-lede">${es ? "Si tiene un minuto, una reseña honesta en Google ayuda a otras familias de Houston a encontrarnos." : "If you have a minute, an honest Google review helps other Houston families find us."}</p>
+      <a class="button thanks-button" href="${xmlEscape(reviewDestination)}" rel="noopener" data-review-link>${es ? "Deje Una Reseña En Google" : "Leave A Google Review"} ${arrow}</a>
+      <p class="thanks-contact">${es ? "¿Preguntas?" : "Questions?"} <a href="tel:${phoneHref}">${es ? `Llame al ${phoneDisplay}` : `Call ${phoneDisplay}`}</a> <a href="sms:${phoneHref}">${es ? "Envíe Un Mensaje" : "Text Us"}</a></p>
+      <a class="thanks-language" href="${es ? "/reviews" : "/resenas"}" hreflang="${es ? "en" : "es"}" lang="${es ? "en" : "es"}">${es ? "English" : "Español"}</a>
+    </div>
+  </section>`;
+}
+for (const [slug, lang, title, description] of [
+  ["reviews", "en", "Leave A Google Review | AG Refining", "Sold silver to AG Refining in Houston? Thank you. Leave an honest Google review in one tap."],
+  ["resenas", "es", "Deje Una Reseña En Google | AG Refining", "¿Vendió plata a AG Refining en Houston? Gracias. Deje una reseña honesta en Google con un toque."]
+]) {
+  mkdirSync(join(out, slug), { recursive: true });
+  writeFileSync(join(out, slug, "index.html"), document({
+    title,
+    description,
+    path: slug,
+    lang,
+    content: renderReviews(lang),
+    bodyClass: "portal-page",
+    chrome: false,
+    // For customers who already sold to us (counter card, receipt, text). Not a search landing page.
     robots: "noindex,follow"
   }));
 }
@@ -3070,9 +3060,14 @@ function sitemapEntry(path) {
 }
 writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${sitemapPaths.map(sitemapEntry).join("")}</urlset>`);
 
-if (/^https:\/\//.test(googleReviewUrl)) {
-  const safeReviewUrl = xmlEscape(googleReviewUrl);
-  writeFileSync(join(out, "review.html"), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Review AG Refining on Google</title><meta http-equiv="refresh" content="0;url=${safeReviewUrl}"><link rel="canonical" href="${siteUrl}/"></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1>Thank You for Choosing AG Refining</h1><p>If you have a minute, an honest review on Google helps other Houston families find us.</p><p><a href="${safeReviewUrl}">Leave a Google review</a></p><script>location.replace(${JSON.stringify(googleReviewUrl)});</script></body></html>`);
+// /review is the address on the printed counter card. It goes straight to Google's review form
+// when GOOGLE_REVIEW_URL is set, and to the Reviews page (/reviews) when it is not, so the card
+// always lands somewhere useful.
+{
+  const direct = /^https:\/\//.test(googleReviewUrl);
+  const target = direct ? googleReviewUrl : "/reviews";
+  const safeTarget = xmlEscape(target);
+  writeFileSync(join(out, "review.html"), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Review AG Refining on Google</title><meta http-equiv="refresh" content="0;url=${safeTarget}"><link rel="canonical" href="${siteUrl}/reviews"></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1>Thank You For Selling With Us</h1><p>If you have a minute, an honest review on Google helps other Houston families find us.</p><p><a href="${safeTarget}">Leave A Google Review</a></p><p><a href="/reviews">More ways to reach us</a></p><script>location.replace(${JSON.stringify(target)});</script></body></html>`);
 }
 
 writeFileSync(join(out, "404.html"), document({

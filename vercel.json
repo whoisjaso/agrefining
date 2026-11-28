@@ -218,6 +218,21 @@
       "source": "/hours",
       "destination": "/contact",
       "permanent": true
+    },
+    {
+      "source": "/silver-plated-materials-buyer-houston",
+      "destination": "/accepted-materials",
+      "permanent": true
+    },
+    {
+      "source": "/r",
+      "destination": "/reviews",
+      "permanent": false
+    },
+    {
+      "source": "/resena",
+      "destination": "/resenas",
+      "permanent": true
     }
   ]
 }

@@ -66,3 +66,66 @@ test("the home film stays and its facility still is the v2 hero still", () => {
   assert.doesNotMatch(home, /loop-flatware/);
   assert.match(home, /<picture class="industrial-feature-picture"><source media="\(max-width: 700px\)" srcset="\/assets\/v2\/hero-home-mobile-720\.webp 720w, \/assets\/v2\/hero-home-mobile\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="\/assets\/v2\/hero-home-1600\.webp"[^>]*width="1600" height="900" loading="lazy"/);
 });
+
+test("the Reviews page is a thank-you and one honest Google review button", () => {
+  for (const [route, heading, button, other] of [
+    ["reviews", "Thank You For Selling With Us.", "Leave A Google Review", "/resenas"],
+    ["resenas", "Gracias Por Vender Con Nosotros.", "Deje Una Reseña En Google", "/reviews"]
+  ]) {
+    const html = page(route);
+    const section = html.match(/<section class="thanks">[\s\S]*?<\/section>/)?.[0] || "";
+    assert.ok(section, `${route}: missing the thank-you section`);
+    assert.match(html, /<meta name="robots" content="noindex,follow">/);
+    assert.doesNotMatch(html, /class="site-header"|class="footer"|mobile-actions|data-nav-toggle/, `${route}: no site chrome`);
+    assert.match(section, new RegExp(`<h1>${heading.replace(/\./g, "\\.")}</h1>`));
+    const buttons = section.match(/<a class="button[^>]*>/g) || [];
+    assert.equal(buttons.length, 1, `${route}: exactly one button`);
+    assert.match(section, new RegExp(`<a class="button thanks-button" href="https://[^"]+" rel="noopener" data-review-link>${button} <span`));
+    assert.match(section, /href="tel:\+12818982719"/);
+    assert.match(section, /href="sms:\+12818982719"/);
+    assert.ok(section.includes(`href="${other}"`), `${route}: links to the other language`);
+    // No ratings, quotes, rewards or "how was it?" gate: every customer gets the same single ask.
+    assert.doesNotMatch(section, /★|star|rating|\b5\.0\b|discount|gift|reward|descuento|regalo|<form|<input|type="radio"|happy|unhappy|satisf/i);
+  }
+  const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");
+  assert.doesNotMatch(sitemap, /\/reviews<|\/resenas<|\/review</, "review pages stay out of the sitemap");
+  const home = page("");
+  assert.doesNotMatch(home.match(/<header[\s\S]*?<\/header>/)?.[0] || "", /\/reviews|\/resenas/, "not in the main nav");
+  const stub = readFileSync(join(dist, "review.html"), "utf8");
+  assert.match(stub, /<meta name="robots" content="noindex,nofollow">/);
+  assert.match(stub, /http-equiv="refresh" content="0;url=(?:\/reviews|https:\/\/[^"]+)"/, "/review always lands somewhere useful");
+});
+
+test("silver-plated material is gone and its old address redirects", () => {
+  assert.ok(!existsSync(join(dist, "silver-plated-materials-buyer-houston")), "the plated page is not built");
+  const vercel = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
+  assert.deepEqual(vercel.redirects.find(({ source }) => source === "/silver-plated-materials-buyer-houston"), { source: "/silver-plated-materials-buyer-houston", destination: "/accepted-materials", permanent: true });
+  assert.deepEqual(vercel.redirects.find(({ source }) => source === "/r"), { source: "/r", destination: "/reviews", permanent: false });
+  for (const file of ["sitemap.xml", "llms.txt", "llms-full.txt"]) {
+    assert.doesNotMatch(readFileSync(join(dist, file), "utf8"), /silver-plated-materials-buyer-houston/, `${file} must not list the plated page`);
+  }
+  assert.doesNotMatch(page("sell"), /silver_plated|plateado|Silver-Plated/i, "no plated option in the form");
+  assert.doesNotMatch(page("accepted-materials"), /plated/i);
+  assert.match(page("silver-flatware-buyer-houston"), /Plated flatware has only a thin layer of silver over another metal, so it is not something we buy\./);
+  assert.match(page("guides/sterling-vs-silver-plate"), /AG Refining does not buy silver-plated items\./);
+});
+
+test("each city page names only its own city and links to no other city page", () => {
+  const cityPages = { "houston-silver-buyer": "Houston", "silver-buyer-pearland": "Pearland", "silver-buyer-pasadena": "Pasadena", "silver-buyer-sugar-land": "Sugar Land", "silver-buyer-katy": "Katy", "silver-buyer-the-woodlands": "The Woodlands", "silver-buyer-conroe": "Conroe", "silver-buyer-hobby-airport": "Hobby", "silver-buyer-south-houston": "South Houston", "silver-buyer-clear-lake": "Clear Lake" };
+  const others = ["Pearland", "Pasadena", "Sugar Land", "Katy", "Cypress", "Spring", "The Woodlands", "Conroe", "Humble", "Baytown", "League City", "Friendswood", "Missouri City", "Richmond", "Rosenberg", "Tomball", "Bellaire", "Deer Park", "La Porte", "Texas City", "Galveston", "Stafford", "Webster", "Nassau Bay", "Seabrook", "South Houston", "Clear Lake"];
+  for (const [route, own] of Object.entries(cityPages)) {
+    const html = page(route);
+    const body = (html.match(/<body[\s\S]*<\/body>/)?.[0] || "").replace(/<script[\s\S]*?<\/script>/g, " ");
+    const links = [...body.matchAll(/href="\/([a-z-]+)"/g)].map(([, href]) => href).filter((href) => href in cityPages && href !== route);
+    assert.deepEqual(links, [], `${route}: links to another city page`);
+    const text = body.replace(/<[^>]+>/g, " ");
+    for (const city of others) {
+      if (city === own) continue;
+      assert.doesNotMatch(text, new RegExp(`\\b${city}\\b`), `${route}: names ${city}`);
+    }
+    assert.match(body, /href="\/accepted-materials"/, `${route}: keeps the materials link`);
+    assert.match(body, /href="\/(?:sell|contact)[?"]/, `${route}: keeps a contact or sell link`);
+  }
+  const hub = page("service-areas");
+  for (const route of Object.keys(cityPages).slice(0, 7)) assert.ok(hub.includes(`href="/${route}"`), `the hub still lists /${route}`);
+});

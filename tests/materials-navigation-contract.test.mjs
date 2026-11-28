@@ -14,8 +14,7 @@ const taxonomy = [
     ["Scrap silver jewelry", "/scrap-silver-jewelry"],
     ["Silver coins", "/sell-silver-coins-houston"],
     ["Silver bars", "/sell-silver-bars-houston"],
-    ["Sterling and flatware", "/silver-flatware-buyer-houston"],
-    ["Silver-plated materials", "/silver-plated-materials-buyer-houston"]
+    ["Sterling and flatware", "/silver-flatware-buyer-houston"]
   ]],
   ["Industrial and Laboratory", [
     ["Industrial silver", "/industrial-silver-scrap"],
@@ -39,7 +38,8 @@ const expectedItems = taxonomy.flatMap(([, items]) => items);
 const expectedPaths = expectedItems.map(([, path]) => path);
 
 // The Buy Desk at /desk is a private counter app with its own tests, not a public page.
-const isPrivateApp = (path) => /[\\/]dist[\\/]desk[\\/]/.test(path);
+// The Buy Desk is a private app, and review.html is a bare redirect stub for the counter card.
+const isPrivateApp = (path) => /[\\/]dist[\\/](?:desk[\\/]|review\.html$)/.test(path);
 
 function walk(directory) {
   return readdirSync(directory).flatMap((name) => {
@@ -128,7 +128,7 @@ test("the homepage brand returns to the page top while internal brands still nav
   assert.match(headerOf(accepted), /<a class="brand" href="\/" aria-label="AG Refining home">/);
 });
 
-test("the disclosure groups exactly 17 unique destinations with ordinary list semantics", () => {
+test("the disclosure groups exactly 16 unique destinations with ordinary list semantics", () => {
   for (const html of englishDocuments) {
     const disclosure = disclosureOf(html);
     const panel = disclosure.match(/<div class="materials-panel"[\s\S]*?<\/div>/)?.[0] || "";
@@ -139,7 +139,7 @@ test("the disclosure groups exactly 17 unique destinations with ordinary list se
     const links = allLinks.slice(1);
     assert.deepEqual(links.map(({ href }) => href), expectedPaths);
     assert.deepEqual(links.map(({ text }) => text), expectedItems.map(([label]) => label));
-    assert.equal(new Set(links.map(({ href }) => href)).size, 17);
+    assert.equal(new Set(links.map(({ href }) => href)).size, 16);
     assert.equal(links.filter(({ href }) => href === "/electronics-silver-recovery").length, 1);
     assert.doesNotMatch(disclosure, /\brole="(?:menu|menuitem)"/);
     assert.equal((panel.match(/<ul\b/g) || []).length, taxonomy.length);
@@ -158,12 +158,12 @@ test("the disclosure groups exactly 17 unique destinations with ordinary list se
   }
 });
 
-test("accepted materials renders the 17-item purchase index with one full-width first card", () => {
+test("accepted materials renders the 16-item purchase index with one full-width first card", () => {
   assert.match(accepted, /<h1>We Purchase\.<\/h1>/);
   const cards = anchorRecords(accepted, "taxonomy-card");
-  assert.equal(cards.length, 17);
+  assert.equal(cards.length, 16);
   assert.deepEqual(cards.map(({ href }) => href), expectedPaths);
-  assert.equal(new Set(cards.map(({ href }) => href)).size, 17);
+  assert.equal(new Set(cards.map(({ href }) => href)).size, 16);
   assert.ok(cards[0].classes.includes("taxonomy-card-featured"));
   assert.equal(cards[0].href, "/silver-oxide-watch-battery-recycling-houston");
   for (const card of cards.slice(1)) assert.ok(!card.classes.includes("taxonomy-card-featured"));

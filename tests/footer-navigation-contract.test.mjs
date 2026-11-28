@@ -43,7 +43,6 @@ const footerGroups = [
     ["Silver Coins", "/sell-silver-coins-houston"],
     ["Silver Bars", "/sell-silver-bars-houston"],
     ["Sterling and Flatware", "/silver-flatware-buyer-houston"],
-    ["Silver-Plated Materials", "/silver-plated-materials-buyer-houston"],
     ["Industrial Silver", "/industrial-silver-scrap"],
     ["Electronics Silver Recovery", "/electronics-silver-recovery"],
     ["Silver Flake", "/silver-flake-buyer-houston"],
@@ -81,7 +80,8 @@ const footerGroups = [
 ];
 
 // The Buy Desk at /desk is a private counter app with its own tests, not a public page.
-const isPrivateApp = (path) => /[\\/]dist[\\/]desk[\\/]/.test(path);
+// The Buy Desk is a private app, and review.html is a bare redirect stub for the counter card.
+const isPrivateApp = (path) => /[\\/]dist[\\/](?:desk[\\/]|review\.html$)/.test(path);
 
 function walk(directory) {
   return readdirSync(directory).flatMap((name) => {
@@ -118,11 +118,18 @@ const englishDocuments = documents.filter(([, html]) => /<html lang="en">/.test(
 const expectedLinks = [["AG Refining", "/"], ...footerGroups.flatMap(([, links]) => links)];
 
 test("every English footer exposes the exhaustive canonical destination inventory exactly once", () => {
+  // A city page lists only the Service Areas hub and itself, never the other cities.
+  const cityRoutes = /^\/(?:houston-silver-buyer|silver-buyer-[a-z-]+)$/;
   for (const [name, html] of englishDocuments) {
     const footer = footerOf(html);
     assert.ok(footer, `${name}: missing footer`);
-    assert.deepEqual(anchorsOf(footer).map(({ href }) => href), expectedLinks.map(([, href]) => href), `${name}: footer routes changed`);
-    assert.deepEqual(anchorsOf(footer).map(({ text }) => text), expectedLinks.map(([label]) => label), `${name}: footer labels changed`);
+    const own = `/${name.replace(/\/index\.html$/, "")}`;
+    const ownCity = { "/houston-silver-buyer": "Houston", "/silver-buyer-pearland": "Pearland", "/silver-buyer-pasadena": "Pasadena", "/silver-buyer-sugar-land": "Sugar Land", "/silver-buyer-katy": "Katy", "/silver-buyer-the-woodlands": "The Woodlands", "/silver-buyer-conroe": "Conroe" }[own] || "";
+    const expected = cityRoutes.test(own)
+      ? expectedLinks.filter(([label, href]) => !cityRoutes.test(href) || (href === own && label === ownCity))
+      : expectedLinks;
+    assert.deepEqual(anchorsOf(footer).map(({ href }) => href), expected.map(([, href]) => href), `${name}: footer routes changed`);
+    assert.deepEqual(anchorsOf(footer).map(({ text }) => text), expected.map(([label]) => label), `${name}: footer labels changed`);
   }
 });
 
@@ -161,7 +168,6 @@ test("Spanish footer preserves localized contact actions and identifies English 
     "Monedas de Plata en ingles",
     "Barras de Plata en ingles",
     "Plata de Ley y Cubiertos en ingles",
-    "Materiales Plateados en ingles",
     "Plata Industrial en ingles",
     "Recuperación de Plata de Electrónica en ingles",
     "Escamas de Plata en ingles",

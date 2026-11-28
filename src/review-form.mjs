@@ -4,7 +4,6 @@ const MATERIAL_OPTIONS = [
   ["silver_flake", "Silver flake", "Escamas de plata"],
   ["laboratory_silver", "Laboratory silver", "Plata de laboratorio"],
   ["silver_solder", "Silver solder", "Soldadura de plata"],
-  ["silver_plated", "Silver-plated material", "Material plateado"],
   ["silver_bars", "Silver bars", "Barras de plata"],
   ["silver_flatware", "Silver flatware", "Cubiertos de plata"],
   ["jewelry_scrap", "Jewelry store scrap", "Recortes de joyería"],
@@ -31,7 +30,7 @@ const FREQUENCY_OPTIONS = [
 // The step flow shows five big tiles. Each tile stands for a group of the endpoint's material values;
 // a material chosen elsewhere (a material page link) keeps its exact value on the matching tile.
 export const MATERIAL_TILES = Object.freeze([
-  ["silver", "scrap_silver", ["scrap_silver", "silver_flatware", "jewelry_scrap", "silver_plated"]],
+  ["silver", "scrap_silver", ["scrap_silver", "silver_flatware", "jewelry_scrap"]],
   ["coins", "silver_coins", ["silver_coins", "silver_bars"]],
   ["dental", "dental_material", ["dental_material", "xray_film"]],
   ["industrial", "industrial_silver", ["industrial_silver", "silver_flake", "laboratory_silver", "silver_solder", "silver_oxide_batteries"]],

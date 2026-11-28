@@ -8,7 +8,8 @@ const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const dist = join(root, "dist");
 
 // The Buy Desk at /desk is a private counter app with its own tests, not a public page.
-const isPrivateApp = (path) => /[\\/]dist[\\/]desk[\\/]/.test(path);
+// The Buy Desk is a private app, and review.html is a bare redirect stub for the counter card.
+const isPrivateApp = (path) => /[\\/]dist[\\/](?:desk[\\/]|review\.html$)/.test(path);
 
 function walk(directory) {
   return readdirSync(directory).flatMap((name) => {
@@ -251,7 +252,7 @@ function generatedDisplayAtWidth(selector, width, inputProfile, defaultDisplay) 
 }
 
 test("the generated contract covers every published HTML document", () => {
-  assert.equal(htmlDocuments.length, 58);
+  assert.equal(htmlDocuments.length, 59);
 });
 
 test("every generated route authors eyebrow, small-label, H2, and H3 copy in Title Case", () => {
@@ -270,8 +271,9 @@ test("every generated route authors eyebrow, small-label, H2, and H3 copy in Tit
 
 test("interior routes keep the approved Title Case exemplars outside the homepage", () => {
   const acceptedMaterials = readFileSync(join(dist, "accepted-materials", "index.html"), "utf8");
-  assert.match(acceptedMaterials, />Silver-Plated Materials<\/p>/);
-  assert.match(acceptedMaterials, />Sell Silver-Plated Materials In Houston\.<\/h2>/);
+  assert.match(acceptedMaterials, />Silver Solder<\/p>/);
+  assert.match(acceptedMaterials, />Sell Silver Solder In Houston\.<\/h2>/);
+  assert.doesNotMatch(acceptedMaterials, /plated/i, "silver-plated items are not something AG Refining buys");
   assert.match(acceptedMaterials, />Tell Us What You Have\.<\/h2>/);
   assert.match(acceptedMaterials, />Start With The Material\.<\/h2>/);
 
