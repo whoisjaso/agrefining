@@ -157,6 +157,45 @@ function revealOffset() {
   return Math.max(320, Math.round(height * 0.6));
 }
 
+const DOCK_CLEAR_DELAY = 320;
+const DOCK_PROTECTED = "a, button, summary, label, input, select, textarea, h1, h2, h3, h4, h5, h6, strong, b, th, dt";
+let dockBlockedUntil = 0;
+let dockRecheck = 0;
+
+// Looks at what sits under the pill's resting place (a grid of points across it, with a small
+// margin). Card-sized links do not count on their own: the words and controls inside them do.
+function dockCoversContent(viewportHeight) {
+  const pill = actionDock.querySelector(".get-paid-pill") || actionDock;
+  const width = pill.offsetWidth;
+  const height = pill.offsetHeight;
+  if (!width || !height) return false;
+  const gap = Number.parseFloat(window.getComputedStyle(actionDock).bottom) || 16;
+  const margin = 10;
+  const left = (window.innerWidth - width) / 2 - margin;
+  const right = (window.innerWidth + width) / 2 + margin;
+  const bottom = Math.min(viewportHeight - gap + margin, viewportHeight - 1);
+  const top = viewportHeight - gap - height - margin;
+  for (let row = 0; row < 8; row += 1) {
+    const y = top + ((bottom - top) * row) / 7;
+    for (let column = 0; column < 9; column += 1) {
+      const x = Math.max(1, Math.min(window.innerWidth - 1, left + ((right - left) * column) / 8));
+      const hit = document.elementsFromPoint(x, y).find((element) => !actionDock.contains(element));
+      if (!hit || hit === document.documentElement || hit === document.body) continue;
+      const protectedElement = hit.closest(DOCK_PROTECTED);
+      if (protectedElement && !actionDock.contains(protectedElement)) {
+        const isCard = protectedElement.matches("a") && protectedElement.getBoundingClientRect().height > 160;
+        if (!isCard) return true;
+      }
+      const picture = hit.closest("picture, img, figure");
+      if (picture) {
+        const edge = picture.getBoundingClientRect().bottom;
+        if (edge > top && edge < bottom + 24) return true;
+      }
+    }
+  }
+  return false;
+}
+
 function updateChrome() {
   chromeTicking = false;
   const offset = window.scrollY;
@@ -177,7 +216,16 @@ function updateChrome() {
     const rect = element.getBoundingClientRect();
     return rect.top < viewportHeight && rect.bottom > dockZone;
   });
-  const visible = offset > revealOffset() && !navOpen && !typing && !formOnScreen && !overLedger && darkCloseTop > viewportHeight + 24;
+  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && !overLedger && darkCloseTop > viewportHeight + 24;
+  // The pill never covers a link, a button, a heading or the edge of a picture. When it would, it
+  // steps aside, and it comes back only once the space under it has stayed clear for a moment.
+  if (candidate && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
+  const blocked = performance.now() < dockBlockedUntil;
+  if (candidate && blocked) {
+    window.clearTimeout(dockRecheck);
+    dockRecheck = window.setTimeout(updateChrome, DOCK_CLEAR_DELAY + 20);
+  }
+  const visible = candidate && !blocked;
   actionDock.setAttribute("data-visible", visible ? "true" : "false");
   actionDock.setAttribute("aria-hidden", visible ? "false" : "true");
   actionDock.inert = !visible;

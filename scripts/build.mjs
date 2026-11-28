@@ -1827,7 +1827,7 @@ const home = `
   <section class="facility-feature">
     <div class="industrial-feature-grid">
       <div class="industrial-feature-media">
-        <picture class="industrial-feature-picture"><source media="(max-width: 700px)" srcset="/assets/v2/hero-home-mobile-720.webp 720w, /assets/v2/hero-home-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/hero-home-1600.webp" srcset="/assets/v2/hero-home-800.webp 800w, /assets/v2/hero-home-1600.webp 1600w, /assets/v2/hero-home-2400.webp 2400w" sizes="100vw" alt="A sterling spoon resting on a silver bar over dark blue velvet" width="1600" height="900" loading="lazy" decoding="async"></picture>
+        <picture class="industrial-feature-picture"><source media="(max-width: 700px)" srcset="/assets/v2/hero-home-mobile-720.webp 720w, /assets/v2/hero-home-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/hero-home-1600.webp" srcset="/assets/v2/hero-home-800.webp 800w, /assets/v2/hero-home-1600.webp 1600w, /assets/v2/hero-home-2400.webp 2400w" sizes="100vw" alt="Sterling flatware and silver pieces on dark blue velvet" width="1600" height="900" loading="lazy" decoding="async"></picture>
       </div>
       <div class="industrial-feature-copy" data-reveal>
         <p class="eyebrow">Why Businesses Choose AG Refining</p>
@@ -1867,7 +1867,7 @@ const home = `
         <a class="button button-secondary" href="/service-areas">View service areas ${arrow}</a>
       </div>
       <div class="service-area-links">
-        ${locationPages.map((page) => `<a href="/${page.path}">${page.heading.replace(" for commercial accounts.", "")} ${arrow}</a>`).join("")}
+        ${locationPages.map((page) => `<a href="/${page.path}">${page.city} Silver Buyer ${arrow}</a>`).join("")}
       </div>
     </div>
   </section>
