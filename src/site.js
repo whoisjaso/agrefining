@@ -149,24 +149,47 @@ function initializeReviewStars() {
   const group = document.querySelector("[data-review-stars]");
   if (!group) return;
   const bubble = document.querySelector("[data-review-bubble]");
+  const pill = group.querySelector("[data-review-pill]");
   const stars = [...group.querySelectorAll(".thanks-star")];
   const inputs = stars.map((star) => star.querySelector("input"));
   const paint = (count) => stars.forEach((star, index) => star.toggleAttribute("data-on", index < count));
   const chosen = () => inputs.findIndex((input) => input.checked) + 1;
+  // One pale pill wraps the chosen stars, from the first star to the one picked.
+  const wrap = () => {
+    const count = chosen();
+    if (!pill || !count) return;
+    const first = stars[0];
+    const last = stars[count - 1];
+    pill.style.left = `${first.offsetLeft}px`;
+    pill.style.width = `${last.offsetLeft + last.offsetWidth - first.offsetLeft}px`;
+    pill.classList.add("is-shown");
+  };
+  // The bubble's tail sits under the star that was picked.
+  const aim = () => {
+    const count = chosen();
+    if (!bubble || !count) return;
+    // Layout offsets, not screen rectangles: the bubble is mid-animation (scaled) when this runs.
+    const star = stars[count - 1];
+    const center = group.offsetLeft + star.offsetLeft + star.offsetWidth / 2;
+    const x = Math.max(18, Math.min(bubble.offsetWidth - 18, center - bubble.offsetLeft - bubble.clientLeft));
+    bubble.style.setProperty("--tail-x", `${x}px`);
+  };
   group.hidden = false;
   stars.forEach((star, index) => {
     star.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") paint(index + 1); });
     star.addEventListener("pointerleave", () => paint(chosen()));
     inputs[index].addEventListener("change", () => {
       paint(chosen());
+      wrap();
       if (!bubble) return;
       bubble.textContent = inputs[index].dataset.line || "";
       bubble.classList.remove("is-popping");
       void bubble.offsetWidth;
       bubble.classList.add("is-shown", "is-popping");
+      aim();
     });
   });
-
+  window.addEventListener("resize", () => { wrap(); aim(); }, { passive: true });
 }
 initializeReviewStars();
 

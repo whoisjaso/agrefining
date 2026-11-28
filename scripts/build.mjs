@@ -2706,6 +2706,7 @@ function renderReviews(locale = "en") {
       <p class="thanks-lede">${es ? "Si tiene un minuto, una reseña honesta en Google ayuda a otras familias de Houston a encontrarnos." : "If you have a minute, an honest Google review helps other Houston families find us."}</p>
       <fieldset class="thanks-stars" data-review-stars hidden>
         <legend class="visually-hidden">${es ? "¿Cuántas Estrellas?" : "How Many Stars?"}</legend>
+        <span class="thanks-stars-pill" data-review-pill aria-hidden="true"></span>
         ${stars}
       </fieldset>
       <p class="thanks-bubble" data-review-bubble role="status" aria-live="polite"></p>

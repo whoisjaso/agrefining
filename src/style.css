@@ -5245,6 +5245,27 @@ html.portal-locked .portal.is-typing .portal-body {
   margin: 1rem 0 0;
   min-width: 0;
   padding: 0;
+  position: relative;
+}
+
+/* One soft, pale pill around the chosen stars. It grows and shrinks with the choice. */
+.thanks-stars-pill {
+  background: rgba(250, 248, 242, 0.07);
+  border: 1px solid rgba(250, 248, 242, 0.42);
+  border-radius: 999px;
+  bottom: 0.2rem;
+  box-shadow: 0 0 1.4rem rgba(250, 248, 242, 0.16);
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0.2rem;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), left 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease;
+  width: 3.5rem;
+}
+
+.thanks-stars-pill.is-shown {
+  opacity: 1;
 }
 
 .thanks-stars[hidden] {
@@ -5252,7 +5273,10 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks-star {
+  -webkit-tap-highlight-color: transparent;
   align-items: center;
+  background: none;
+  border: 0;
   cursor: pointer;
   display: inline-flex;
   height: 3.5rem;
@@ -5279,9 +5303,16 @@ html.portal-locked .portal.is-typing .portal-body {
   transform: scale(0.9);
 }
 
+/* No box around a star. Keyboard focus shows as a faint ring and glow on the star itself. */
 .thanks-star:focus-within {
-  outline: 2px solid #faf8f2;
-  outline-offset: 2px;
+  outline: 0;
+}
+
+.thanks-star input:focus-visible + svg {
+  border-radius: 50%;
+  filter: drop-shadow(0 0 0.35rem rgba(250, 248, 242, 0.75));
+  outline: 1px solid rgba(250, 248, 242, 0.6);
+  outline-offset: 3px;
 }
 
 /* The speech bubble keeps its space when empty, so nothing below it moves when it appears. */
@@ -5295,6 +5326,7 @@ html.portal-locked .portal.is-typing .portal-body {
   margin: 0.7rem 0 0;
   max-width: 24rem;
   min-height: 4.1rem;
+  min-width: min(100%, 18.2rem);
   opacity: 0;
   padding: 0.7rem 1rem;
   position: relative;
@@ -5313,10 +5345,11 @@ html.portal-locked .portal.is-typing .portal-body {
   border-top: 1px solid rgba(250, 248, 242, 0.32);
   content: "";
   height: 0.7rem;
-  left: 50%;
+  left: var(--tail-x, 50%);
   position: absolute;
   top: -0.4rem;
   transform: translateX(-50%) rotate(45deg);
+  transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1);
   width: 0.7rem;
 }
 
@@ -5338,6 +5371,11 @@ html.portal-locked .portal.is-typing .portal-body {
 
 @media (prefers-reduced-motion: reduce) {
   .thanks-star svg {
+    transition: none;
+  }
+
+  .thanks-stars-pill,
+  .thanks-bubble.is-shown::before {
     transition: none;
   }
 
