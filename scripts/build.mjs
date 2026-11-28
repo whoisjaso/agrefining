@@ -2596,7 +2596,7 @@ function serviceAreasPage() {
       })}
       <span class="city-artifact-medallion">${serviceAreaEmblem(page)}</span>
     </span>
-    <div class="city-artifact-copy"><h2>${page.city}</h2><p class="city-artifact-description">${page.artifactDescription}</p><span class="city-artifact-action">View city service ${arrow}</span></div>
+    <div class="city-artifact-copy"><h2>${page.city}</h2><p class="city-artifact-description">${page.artifactDescription}</p><span class="city-artifact-action" data-card-cta>View city service ${arrow}</span></div>
   </a>`).join("");
   const content = `
     <section class="page-hero page-intro service-area-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Service areas", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Service areas</p><h1>Silver pickup across the Houston Metro Area.</h1></div><p>Free pickup may be available for qualifying commercial and industrial accounts. Choose your closest service area.</p></div></div></section>

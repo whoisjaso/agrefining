@@ -158,7 +158,9 @@ function revealOffset() {
 }
 
 const DOCK_CLEAR_DELAY = 320;
-const DOCK_PROTECTED = "a, button, summary, label, input, select, textarea, h1, h2, h3, h4, h5, h6, strong, b, th, dt";
+// The last two entries are the action line inside a card ("View City Service"): the card itself is
+// one tall link and does not count, but its visible action text does.
+const DOCK_PROTECTED = "a, button, summary, label, input, select, textarea, h1, h2, h3, h4, h5, h6, strong, b, th, dt, [data-card-cta], .city-artifact-action";
 let dockBlockedUntil = 0;
 let dockRecheck = 0;
 

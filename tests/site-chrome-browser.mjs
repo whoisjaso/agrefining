@@ -273,6 +273,22 @@ async function verifyMobileChrome(browser, baseUrl) {
   });
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "false");
 
+  // The action line inside a tall city card is protected too, though the card link around it is not.
+  await page.goto(`${baseUrl}/service-areas/`, { waitUntil: "load" });
+  await page.addStyleTag({ content: "[data-reveal]{opacity:1!important;transform:none!important}" });
+  assert.equal(await page.locator(".city-artifact-action[data-card-cta]").count(), 7);
+  for (const index of [0, 3, 6]) {
+    await page.evaluate((cardIndex) => {
+      const action = document.querySelectorAll("[data-card-cta]")[cardIndex];
+      const rect = action.getBoundingClientRect();
+      window.scrollTo({ top: window.scrollY + rect.top + rect.height / 2 - (window.innerHeight - 45), behavior: "instant" });
+    }, index);
+    await page.waitForTimeout(700);
+    assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false", "the pill must not sit on a card's View City Service line");
+  }
+  await page.goto(`${baseUrl}/`, { waitUntil: "load" });
+  await page.waitForTimeout(1200);
+
   // Desktop gets the same pill.
   await page.setViewportSize({ width: 1440, height: 900 });
   await scrollUntilDockVisible();
