@@ -168,10 +168,10 @@ test("on phones the cream header steps aside when the dark footer comes into vie
   assert.match(css, /html\.at-footer body:not\(\.nav-open\) \.site-header \{[^}]*transform:\s*translateY\(-101%\);/);
 });
 
-test("the homepage hero is the film and one button, with the headline kept for search only", () => {
+test("the homepage hero is the film, the headline, one short line and one button", () => {
   const hero = home.match(/<section class="atelier-hero">[\s\S]*?<\/section>/)?.[0] || "";
-  assert.match(hero, /<h1 class="visually-hidden">Houston Silver Buyer, Valued Precisely\.<\/h1>/);
-  assert.doesNotMatch(hero, /hero-lede|See the weight/);
+  assert.match(hero, /<h1>Houston Silver Buyer, Valued Precisely\.<\/h1>/);
+  assert.match(hero, /<p class="hero-lede">See The Weight\. You Decide\.<\/p>/);
   assert.equal((hero.match(/<a\b/g) || []).length, 1);
   assert.match(hero, />Get Paid For Your Silver<\/a>/);
 });

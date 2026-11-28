@@ -1726,7 +1726,8 @@ const home = `
     <div class="cinematic-hero-overlay" aria-hidden="true"></div>
     <div class="shell hero-commercial-grid">
       <div class="hero-copy">
-        <h1 class="visually-hidden">Houston Silver Buyer, Valued Precisely.</h1>
+        <h1>Houston Silver Buyer, Valued Precisely.</h1>
+        <p class="hero-lede">See The Weight. You Decide.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/contact?intent=pickup">${primaryCta}</a>
         </div>
