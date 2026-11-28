@@ -64,7 +64,9 @@ const sameAsProfiles = [
 ];
 // Google's "ask for reviews" link from the Business Profile. When set, the build
 // publishes /review (noindex, not in the sitemap) for counter QR cards and texts.
-const googleReviewUrl = (process.env.GOOGLE_REVIEW_URL || "").trim();
+// The public "write a review" link for AG Refining's Google listing. GOOGLE_REVIEW_URL overrides it.
+const defaultGoogleReviewUrl = "https://search.google.com/local/writereview?placeid=ChIJMRKZYGKXQIYRloXurhXnxbc";
+const googleReviewUrl = (process.env.GOOGLE_REVIEW_URL || defaultGoogleReviewUrl).trim();
 // Pending pages describe services Dennis has not confirmed in writing yet.
 const includePending = process.env.AG_INCLUDE_PENDING === "1";
 const spanishPrimaryCta = "Reciba Pago Por Su Plata";
@@ -2666,8 +2668,35 @@ for (const [slug, lang, title, description] of [
 // opens the Google Maps listing, where the same form is one tap away.
 const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${siteName}, ${street}, ${cityLine}`)}`;
 const reviewDestination = /^https:\/\//.test(googleReviewUrl) ? googleReviewUrl : mapsUrl;
+// Five stars are a friendly warm-up, nothing more: every rating shows the same line of thanks and
+// the same Google button, the choice is never stored or sent anywhere, and nobody is steered away
+// from Google (that would be review gating). Without JavaScript the stars and the copy chip stay
+// hidden and the page is the thank-you and the button.
+const reviewStarLines = {
+  en: [
+    "Ouch, we hear you. Tell Google what happened so we can fix it.",
+    "Ouch, we hear you. Tell Google what happened so we can fix it.",
+    "Fair enough. Tell us how we can do better.",
+    "Four stars? We'll take it, and we'll keep earning that fifth.",
+    "Ooh, a five! You just made Dennis's day."
+  ],
+  es: [
+    "Ay, le escuchamos. Cuéntele a Google qué pasó para que podamos arreglarlo.",
+    "Ay, le escuchamos. Cuéntele a Google qué pasó para que podamos arreglarlo.",
+    "Es justo. Díganos cómo podemos mejorar.",
+    "¿Cuatro estrellas? Las aceptamos, y seguiremos ganándonos la quinta.",
+    "¡Uy, cinco! Le alegró el día a Dennis."
+  ]
+};
 function renderReviews(locale = "en") {
   const es = locale === "es";
+  const star = '<svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true" focusable="false"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>';
+  const stars = reviewStarLines[locale].map((line, index) => {
+    const count = index + 1;
+    const name = es ? `${count} ${count === 1 ? "Estrella" : "Estrellas"}` : `${count} ${count === 1 ? "Star" : "Stars"}`;
+    return `<label class="thanks-star"><input class="visually-hidden" type="radio" name="stars" value="${count}" data-line="${xmlEscape(line)}">${star}<span class="visually-hidden">${name}</span></label>`;
+  }).join("");
+  const starter = es ? "Vendí plata a AG Refining en Houston." : "I sold silver to AG Refining in Houston.";
   return `<section class="thanks">
     <picture class="portal-backdrop"><source media="(min-aspect-ratio: 3/4)" srcset="/assets/v2/portal-4x5.webp" width="1080" height="1350"><img src="/assets/v2/portal-9x16.webp" alt="" width="1080" height="1920" decoding="async"></picture>
     <a class="portal-close" href="${es ? "/espanol" : "/"}" aria-label="${es ? "Cerrar y volver al sitio" : "Close and go back to the site"}">${es ? "Cerrar" : "Close"}<span aria-hidden="true"></span></a>
@@ -2676,7 +2705,13 @@ function renderReviews(locale = "en") {
       <p class="thanks-name">AG Refining</p>
       <h1>${es ? "Gracias Por Vender Con Nosotros." : "Thank You For Selling With Us."}</h1>
       <p class="thanks-lede">${es ? "Si tiene un minuto, una reseña honesta en Google ayuda a otras familias de Houston a encontrarnos." : "If you have a minute, an honest Google review helps other Houston families find us."}</p>
+      <fieldset class="thanks-stars" data-review-stars hidden>
+        <legend class="visually-hidden">${es ? "¿Cuántas Estrellas?" : "How Many Stars?"}</legend>
+        ${stars}
+      </fieldset>
+      <p class="thanks-bubble" data-review-bubble role="status" aria-live="polite"></p>
       <a class="button thanks-button" href="${xmlEscape(reviewDestination)}" rel="noopener" data-review-link>${es ? "Deje Una Reseña En Google" : "Leave A Google Review"} ${arrow}</a>
+      <button class="thanks-chip" type="button" data-review-copy data-starter="${xmlEscape(starter)}" data-copied="${es ? "Copiado, Péguelo En Google" : "Copied, Paste It On Google"}" data-manual="${es ? "Copie Esta Línea:" : "Copy This Line:"}" hidden>${es ? "Copiar Una Línea Para Empezar" : "Copy A Starter Line"}</button>
       <p class="thanks-contact">${es ? "¿Preguntas?" : "Questions?"} <a href="tel:${phoneHref}">${es ? `Llame al ${phoneDisplay}` : `Call ${phoneDisplay}`}</a> <a href="sms:${phoneHref}">${es ? "Envíe Un Mensaje" : "Text Us"}</a></p>
       <a class="thanks-language" href="${es ? "/reviews" : "/resenas"}" hreflang="${es ? "en" : "es"}" lang="${es ? "en" : "es"}">${es ? "English" : "Español"}</a>
     </div>

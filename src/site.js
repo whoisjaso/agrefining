@@ -143,6 +143,48 @@ function initializeNav() {
 
 initializeNav();
 
+// Reviews page: tappable stars with a friendly line, and a chip that copies a neutral opening
+// line. Nothing here is saved or sent, and the Google button is the same for every rating.
+function initializeReviewStars() {
+  const group = document.querySelector("[data-review-stars]");
+  if (!group) return;
+  const bubble = document.querySelector("[data-review-bubble]");
+  const stars = [...group.querySelectorAll(".thanks-star")];
+  const inputs = stars.map((star) => star.querySelector("input"));
+  const paint = (count) => stars.forEach((star, index) => star.toggleAttribute("data-on", index < count));
+  const chosen = () => inputs.findIndex((input) => input.checked) + 1;
+  group.hidden = false;
+  stars.forEach((star, index) => {
+    star.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") paint(index + 1); });
+    star.addEventListener("pointerleave", () => paint(chosen()));
+    inputs[index].addEventListener("change", () => {
+      paint(chosen());
+      if (!bubble) return;
+      bubble.textContent = inputs[index].dataset.line || "";
+      bubble.classList.remove("is-popping");
+      void bubble.offsetWidth;
+      bubble.classList.add("is-shown", "is-popping");
+    });
+  });
+
+  const chip = document.querySelector("[data-review-copy]");
+  if (!chip) return;
+  chip.hidden = false;
+  chip.addEventListener("click", async () => {
+    const line = chip.dataset.starter || "";
+    try {
+      await navigator.clipboard.writeText(line);
+      chip.textContent = chip.dataset.copied;
+    } catch {
+      // No clipboard access: show the line so it can be copied by hand.
+      chip.textContent = `${chip.dataset.manual} ${line}`;
+      chip.classList.add("is-manual");
+    }
+    chip.setAttribute("aria-live", "polite");
+  });
+}
+initializeReviewStars();
+
 const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
 const closingBand = document.querySelector("main > .conversion-band:last-child");
