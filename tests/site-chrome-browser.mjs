@@ -223,9 +223,26 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
   await page.waitForTimeout(200);
   assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false");
-  await page.evaluate(() => window.scrollTo({ top: 1400, behavior: "instant" }));
-  await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
+  // The pill steps aside over links and headings, so find a stretch of the page where it is up.
+  const scrollUntilDockVisible = async () => {
+    for (let top = 1400; top < 9000; top += 90) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+      await page.waitForTimeout(520);
+      if (await page.locator(".mobile-actions").getAttribute("data-visible") === "true") return top;
+    }
+    throw new Error("the Get Paid pill never appeared while scrolling the page");
+  };
+  await scrollUntilDockVisible();
   await page.waitForTimeout(600);
+  const coveredByPill = await page.evaluate(() => {
+    const pill = document.querySelector(".get-paid-pill").getBoundingClientRect();
+    return [...document.querySelectorAll("main a, main button, main h1, main h2, main h3, main h4, main summary")].filter((element) => {
+      const rect = element.getBoundingClientRect();
+      if (element.matches("a") && rect.height > 160) return false;
+      return rect.width && rect.height && rect.left < pill.right && rect.right > pill.left && rect.top < pill.bottom && rect.bottom > pill.top;
+    }).map((element) => element.textContent.trim().slice(0, 40));
+  });
+  assert.deepEqual(coveredByPill, [], "the visible pill must not cover a link or a heading");
   const visibleDock = await page.evaluate(() => {
     const dock = document.querySelector(".mobile-actions");
     const pill = dock.querySelector(".get-paid-pill").getBoundingClientRect();
@@ -248,9 +265,17 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
 
+  // A link in the pill's resting place sends it away.
+  await page.evaluate(() => {
+    const link = document.querySelector(".service-area-links a");
+    const rect = link.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + rect.top - (window.innerHeight - 60), behavior: "instant" });
+  });
+  await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "false");
+
   // Desktop gets the same pill.
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
+  await scrollUntilDockVisible();
   await page.setViewportSize({ width: 390, height: 844 });
 
   await page.locator(".footer").scrollIntoViewIfNeeded();
