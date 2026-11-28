@@ -143,8 +143,8 @@ function initializeNav() {
 
 initializeNav();
 
-// Reviews page: tappable stars with a friendly line, and a chip that copies a neutral opening
-// line. Nothing here is saved or sent, and the Google button is the same for every rating.
+// Reviews page: tappable stars with a friendly line. Nothing here is saved or sent, and the
+// Google button is the same for every rating.
 function initializeReviewStars() {
   const group = document.querySelector("[data-review-stars]");
   if (!group) return;
@@ -167,21 +167,6 @@ function initializeReviewStars() {
     });
   });
 
-  const chip = document.querySelector("[data-review-copy]");
-  if (!chip) return;
-  chip.hidden = false;
-  chip.addEventListener("click", async () => {
-    const line = chip.dataset.starter || "";
-    try {
-      await navigator.clipboard.writeText(line);
-      chip.textContent = chip.dataset.copied;
-    } catch {
-      // No clipboard access: show the line so it can be copied by hand.
-      chip.textContent = `${chip.dataset.manual} ${line}`;
-      chip.classList.add("is-manual");
-    }
-    chip.setAttribute("aria-live", "polite");
-  });
 }
 initializeReviewStars();
 

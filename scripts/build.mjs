@@ -2670,8 +2670,8 @@ const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComp
 const reviewDestination = /^https:\/\//.test(googleReviewUrl) ? googleReviewUrl : mapsUrl;
 // Five stars are a friendly warm-up, nothing more: every rating shows the same line of thanks and
 // the same Google button, the choice is never stored or sent anywhere, and nobody is steered away
-// from Google (that would be review gating). Without JavaScript the stars and the copy chip stay
-// hidden and the page is the thank-you and the button.
+// from Google (that would be review gating). Without JavaScript the stars stay hidden and the page
+// is the thank-you and the button.
 const reviewStarLines = {
   en: [
     "Ouch, we hear you. Tell Google what happened so we can fix it.",
@@ -2696,7 +2696,6 @@ function renderReviews(locale = "en") {
     const name = es ? `${count} ${count === 1 ? "Estrella" : "Estrellas"}` : `${count} ${count === 1 ? "Star" : "Stars"}`;
     return `<label class="thanks-star"><input class="visually-hidden" type="radio" name="stars" value="${count}" data-line="${xmlEscape(line)}">${star}<span class="visually-hidden">${name}</span></label>`;
   }).join("");
-  const starter = es ? "Vendí plata a AG Refining en Houston." : "I sold silver to AG Refining in Houston.";
   return `<section class="thanks">
     <picture class="portal-backdrop"><source media="(min-aspect-ratio: 3/4)" srcset="/assets/v2/portal-4x5.webp" width="1080" height="1350"><img src="/assets/v2/portal-9x16.webp" alt="" width="1080" height="1920" decoding="async"></picture>
     <a class="portal-close" href="${es ? "/espanol" : "/"}" aria-label="${es ? "Cerrar y volver al sitio" : "Close and go back to the site"}">${es ? "Cerrar" : "Close"}<span aria-hidden="true"></span></a>
@@ -2711,7 +2710,6 @@ function renderReviews(locale = "en") {
       </fieldset>
       <p class="thanks-bubble" data-review-bubble role="status" aria-live="polite"></p>
       <a class="button thanks-button" href="${xmlEscape(reviewDestination)}" rel="noopener" data-review-link>${es ? "Deje Una Reseña En Google" : "Leave A Google Review"} ${arrow}</a>
-      <button class="thanks-chip" type="button" data-review-copy data-starter="${xmlEscape(starter)}" data-copied="${es ? "Copiado, Péguelo En Google" : "Copied, Paste It On Google"}" data-manual="${es ? "Copie Esta Línea:" : "Copy This Line:"}" hidden>${es ? "Copiar Una Línea Para Empezar" : "Copy A Starter Line"}</button>
       <p class="thanks-contact">${es ? "¿Preguntas?" : "Questions?"} <a href="tel:${phoneHref}">${es ? `Llame al ${phoneDisplay}` : `Call ${phoneDisplay}`}</a> <a href="sms:${phoneHref}">${es ? "Envíe Un Mensaje" : "Text Us"}</a></p>
       <a class="thanks-language" href="${es ? "/reviews" : "/resenas"}" hreflang="${es ? "en" : "es"}" lang="${es ? "en" : "es"}">${es ? "English" : "Español"}</a>
     </div>

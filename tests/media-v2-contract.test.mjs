@@ -69,9 +69,9 @@ test("the home film stays and its facility still is the v2 hero still", () => {
 
 test("the Reviews page shows the same Google button for every star rating", () => {
   const reviewUrl = "https://search.google.com/local/writereview?placeid=ChIJMRKZYGKXQIYRloXurhXnxbc";
-  for (const [route, heading, button, other, five, low, chip, copied] of [
-    ["reviews", "Thank You For Selling With Us.", "Leave A Google Review", "/resenas", "Ooh, a five! You just made Dennis's day.", "Ouch, we hear you. Tell Google what happened so we can fix it.", "Copy A Starter Line", "Copied, Paste It On Google"],
-    ["resenas", "Gracias Por Vender Con Nosotros.", "Deje Una Reseña En Google", "/reviews", "¡Uy, cinco! Le alegró el día a Dennis.", "Ay, le escuchamos. Cuéntele a Google qué pasó para que podamos arreglarlo.", "Copiar Una Línea Para Empezar", "Copiado, Péguelo En Google"]
+  for (const [route, heading, button, other, five, low] of [
+    ["reviews", "Thank You For Selling With Us.", "Leave A Google Review", "/resenas", "Ooh, a five! You just made Dennis's day.", "Ouch, we hear you. Tell Google what happened so we can fix it."],
+    ["resenas", "Gracias Por Vender Con Nosotros.", "Deje Una Reseña En Google", "/reviews", "¡Uy, cinco! Le alegró el día a Dennis.", "Ay, le escuchamos. Cuéntele a Google qué pasó para que podamos arreglarlo."]
   ]) {
     const html = page(route);
     const section = html.match(/<section class="thanks">[\s\S]*?<\/section>/)?.[0] || "";
@@ -96,8 +96,7 @@ test("the Reviews page shows the same Google button for every star rating", () =
     assert.doesNotMatch(buttons[0], /hidden|data-rating|data-min/, `${route}: the button is never hidden or tied to a rating`);
     assert.doesNotMatch(section, /<form\b|action=|mailto:|feedback|privad|private/i, `${route}: low ratings are not sent anywhere private`);
 
-    assert.ok(section.includes(`data-review-copy`) && section.includes(`>${chip}</button>`) && section.includes(`data-copied="${copied}"`), `${route}: starter line chip`);
-    assert.match(section, /data-starter="(?:I sold silver to AG Refining in Houston\.|Vendí plata a AG Refining en Houston\.)"/, "the starter line is neutral");
+    assert.doesNotMatch(section, /data-review-copy|thanks-chip|data-starter|Starter Line|Para Empezar/, `${route}: no starter-line chip`);
     assert.match(section, /href="tel:\+12818982719"/);
     assert.match(section, /href="sms:\+12818982719"/);
     assert.ok(section.includes(`href="${other}"`), `${route}: links to the other language`);
@@ -106,6 +105,7 @@ test("the Reviews page shows the same Google button for every star rating", () =
   const script = readFileSync(join(dist, "site.js"), "utf8");
   const stars = script.match(/function initializeReviewStars\(\) \{[\s\S]*?\n\}\n/)?.[0] || "";
   assert.ok(stars, "the stars are wired in site.js");
+  assert.doesNotMatch(script, /data-review-copy|clipboard/, "nothing on the site writes to the clipboard");
   assert.doesNotMatch(stars, /fetch\(|sendBeacon|localStorage|data-review-link|\.href|location/, "the rating is never stored, sent, or used to change the Google button");
   const css = readFileSync(join(dist, "style.css"), "utf8");
   assert.match(css, /\.thanks-star\[data-on\] svg \{[^}]*fill:\s*#faf8f2;/, "stars fill warm white, not gold");

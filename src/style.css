@@ -5247,8 +5247,7 @@ html.portal-locked .portal.is-typing .portal-body {
   padding: 0;
 }
 
-.thanks-stars[hidden],
-.thanks-chip[hidden] {
+.thanks-stars[hidden] {
   display: none;
 }
 
@@ -5335,31 +5334,6 @@ html.portal-locked .portal.is-typing .portal-body {
     opacity: 1;
     transform: none;
   }
-}
-
-.thanks-chip {
-  background: transparent;
-  border: 1px solid rgba(250, 248, 242, 0.45);
-  border-radius: 999px;
-  color: #faf8f2;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  margin-top: 0.9rem;
-  min-height: 44px;
-  padding: 0.5rem 1.15rem;
-  transition: background-color 180ms ease;
-}
-
-.thanks-chip:hover,
-.thanks-chip.is-manual {
-  background: rgba(250, 248, 242, 0.1);
-}
-
-.thanks-chip.is-manual {
-  border-radius: 0.9rem;
-  user-select: all;
 }
 
 @media (prefers-reduced-motion: reduce) {
