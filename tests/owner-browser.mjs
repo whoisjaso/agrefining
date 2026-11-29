@@ -100,6 +100,19 @@ async function textOk(page, what, scope = "body") {
     return [...out]; }, scope);
   assert.deepEqual(small, [], `${what}: no text under 18px`);
 }
+// The first-use guide: its words, whether its ring sits on the given target, and that a tap goes through it.
+const guide = (page, targetSel) => page.evaluate(async (sel) => {
+  await new Promise((r) => setTimeout(r, 1100));                        // it follows the screen for a moment, then rests
+  const ring = document.querySelector(".g-ring"), hint = document.querySelector(".g-hint");
+  const on = ring.classList.contains("is-on") && getComputedStyle(ring).display !== "none";
+  if (!on) return { on: false, words: "" };
+  const r = ring.getBoundingClientRect(), h = hint.getBoundingClientRect(), t = sel ? document.querySelector(sel).getBoundingClientRect() : null;
+  const through = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), throughHint = document.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
+  return { on: true, words: hint.textContent, onTarget: !!t && Math.abs(r.left - (t.left - 6)) < 2 && Math.abs(r.top - (t.top - 6)) < 2 && Math.abs(r.width - (t.width + 12)) < 2 && Math.abs(r.height - (t.height + 12)) < 2,
+    tapsPass: getComputedStyle(ring).pointerEvents === "none" && getComputedStyle(hint).pointerEvents === "none" && through !== ring && through !== hint && throughHint !== hint && throughHint !== ring,
+    hintOnScreen: h.left >= 0 && h.right <= innerWidth && h.top >= 0 && h.bottom <= innerHeight, px: parseFloat(getComputedStyle(hint).fontSize), count: hint.textContent.trim().split(/\s+/).length };
+}, targetSel);
+const guideIs = async (page, label, sel, words) => { const g = await guide(page, sel); assert.equal(g.on, true, `${label}: the guide is showing`); assert.equal(g.words, words); assert.equal(g.onTarget, true, `${label}: the ring is on "${words}"`); assert.equal(g.tapsPass, true, `${label}: the guide never takes a tap`); assert.equal(g.hintOnScreen, true, `${label}: the hint is on the screen`); assert.ok(g.px >= 18 && g.count <= 4, `${label}: the hint is 1 to 4 words at 18px or more`); };
 const typePad = async (page, s) => { for (const ch of s) await page.click(`#pad [data-k="${ch}"]`); };
 async function pdfBytes(page, kind) {
   const b64 = await page.evaluate(async (k) => {
@@ -164,6 +177,7 @@ async function run(label, viewport, isMobile, who) {
   assert.ok(tileArt >= (label === "ipad" ? 120 : 80), `the tile pictures are big (${tileArt}px)`);
   assert.equal(await words(page, "#entry"), true, "no sentences on the pick screen");
   await tapOk(page, "pick screen"); await textOk(page, "pick screen"); await fits("pick");
+  await guideIs(page, "pick", "#quick", "Tap Your Item");
   await shot(page, tag("01-pick"));
 
   // 2. Weigh: tapping a picture moves on by itself; the picked item, the number, the pad and Next
@@ -182,12 +196,14 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.isVisible("#helpBtn"), false, "Help and Menu step aside while he weighs");
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("[data-step-panel=weigh] button")].filter((b) => b.getClientRects().length && !b.closest("#pad")).map((b) => b.id).join(",")), "heroBtn,changeHow,toPay", "the weigh screen has the pad and three other controls, nothing else");
   await tapOk(page, "weigh screen"); await textOk(page, "weigh screen"); await fits("weigh");
+  await guideIs(page, "weigh, nothing typed", "#pad", "Type The Weight");
   await shot(page, tag("02-weigh"));
   await typePad(page, "500");
   assert.equal(await page.innerText("#amtVal"), "500");
   assert.equal(await page.evaluate(() => scrollY), 0, "typing does not move the page");
   assert.ok(await page.evaluate(() => window.__ag.state.lock && window.__ag.state.lock.price === 31.5), "price locked at the first number");
   await fits("weigh with a weight");
+  await guideIs(page, "weigh, weight typed", "#toPay", "Tap Next");
   await shot(page, tag("02b-weigh-typed"));
   await page.click("#backBtn");
   assert.equal(await step(), "pick");
@@ -211,6 +227,7 @@ async function run(label, viewport, isMobile, who) {
   await page.evaluate(() => { window.__ag.market.status = "closed"; window.__ag.paintMarket(); });
   assert.equal((await page.innerText("#payClosed")).trim(), "Market Closed", "the owner sees Market Closed on the pay card");
   await tapOk(page, "pay screen"); await textOk(page, "pay screen"); await fits("pay");
+  await guideIs(page, "pay", "#payBtn", "Tap Pay Them");
   await shot(page, tag("03-pay-owner-view"));
   await page.click("#toCustomer");
   assert.equal(await page.evaluate(() => document.body.dataset.view), "customer");
@@ -220,6 +237,7 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.isVisible("#otherAmount"), false, "Change Price hidden in Customer View");
   assert.equal(await page.isVisible("#moreBtn"), false, "Menu hidden in Customer View");
   assert.equal(await page.isVisible("#payBig"), true, "the payout stays");
+  assert.equal((await guide(page)).on, false, "the guide is for the owner: it hides in Customer View");
   assert.equal((await page.innerText("#viewBtn")).trim(), "Back To Owner View");
   await fits("pay in customer view");
   await shot(page, tag("03b-pay-customer-view"));
@@ -241,6 +259,7 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#whatSheet .x");
   await page.click('#quick [data-mat="coins"]');
   await page.waitForSelector("#coins", { state: "visible" });
+  await guideIs(page, "coin picker", "#coins", "Tap The Coin");
   assert.equal(await page.isVisible("#whatTiles"), false, "the coin picker shows only coins");
   await shot(page, tag("05-coins"));
   await page.click('#coins [data-coin="quarter90"]');
@@ -263,6 +282,7 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.isVisible("#payName"), false, "the name field is out of the way until he asks for it");
   assert.equal(await page.locator("#confirmSheet button:visible").count(), 5, "three ways to pay, Add Name and Close");
   await tapOk(page, "pay sheet", "#confirmSheet"); await textOk(page, "pay sheet", "#confirmSheet");
+  await guideIs(page, "pay sheet", "#paidBy", "Tap How You Paid");
   await shot(page, tag("07-confirm"));
   await page.click("#addName");
   await page.fill("#payName", `${who.first} ${who.last}`);
@@ -279,6 +299,7 @@ async function run(label, viewport, isMobile, who) {
   assert.equal((await page.innerText("#pdfBtn")).trim(), "PDF");
   assert.equal(await page.evaluate(() => document.querySelector("#printBtn").classList.contains("button-primary")), true, "Print is the main button");
   assert.equal(await step(), "paid");
+  await guideIs(page, "paid", "#printBtn", "Tap Print");
   assert.equal(await words(page, ".s-paid"), true, "no sentences on the paid screen");
   await tapOk(page, "paid screen", ".s-paid"); await textOk(page, "paid screen", ".s-paid");
   assert.match(await page.innerText("#receiptHost"), /Cash/, "the receipt says how he paid");
@@ -301,10 +322,12 @@ async function run(label, viewport, isMobile, who) {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#pdfBtn")]);
   assert.equal(download.suggestedFilename(), "Receipt-AG-1001.pdf");
   assert.equal(await page.evaluate(() => { let n = 0; window.print = () => { n++; }; document.querySelector("#printBtn").click(); return n; }), 1, "Print Receipt opens the print dialog");
+  await guideIs(page, "paid, printed", "#nextCustomer", "Tap Next Customer");
 
   // 6. Save the customer from the paid screen
   await page.click("#saveCustomer");
   await page.waitForSelector("#flow:not([hidden])");
+  assert.equal((await guide(page)).on, false, "no guide over the save-customer steps");
   assert.equal(await page.inputValue('#flowSheet [data-f="first"]'), who.first, "name carried over from the sale");
   assert.equal(await page.locator('#flowSheet [data-f="email"]').count(), 0, "no email field when saving a customer");
   assert.equal(await page.locator("#flowSheet input").count(), 3, "phone, first name, last name");
@@ -354,7 +377,8 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#helpSheet [data-close].button");
   await page.click("#moreBtn");
   await page.waitForSelector("#moreSheet", { state: "visible" });
-  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.trim()), ["Customers", "Receipts", "Silver Price", "Paper: Regular", "Sign Out"]);
+  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.trim()), ["Customers", "Receipts", "Silver Price", "Paper: Regular", "Show Me How", "Sign Out"]);
+  assert.equal((await guide(page)).on, false, "no guide over the menu");
   await tapOk(page, "menu", "#moreSheet"); await textOk(page, "menu", "#moreSheet");
   await shot(page, tag("14-more-menu"));
   await page.click('#moreSheet a[href="#/receipts"]');
@@ -405,6 +429,20 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#useNew");
   assert.equal(await page.evaluate(() => window.__ag.state.lock.price), 33);
   assert.notEqual((await page.innerText("#payBig")).trim(), dwtPay, "new price changes the payout");
+
+  // 8c. The guide: it stops by itself after three finished sales, and Show Me How brings it back
+  await page.click("#backBtn"); await page.click("#backBtn");
+  assert.equal(await step(), "pick");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:guide")).sales), 2, "two finished sales so far");
+  assert.equal((await guide(page)).on, true, "still showing on the third sale");
+  await page.evaluate(() => { localStorage.setItem("agowner:guide", JSON.stringify({ sales: 3 })); window.__ag.guide.update(); });
+  assert.equal((await guide(page)).on, false, "after three sales the guide rests");
+  await page.click("#moreBtn"); await page.click("#showGuide");
+  assert.equal(await page.isVisible("#moreSheet"), false);
+  await guideIs(page, "Show Me How", "#quick", "Tap Your Item");
+  await page.click('#quick [data-mat="sterling"]');
+  await guideIs(page, "Show Me How, next step", "#toPay", "Tap Next");     // the weight from before is still there
+  await page.click("#toPay");
 
   // 9. Sign out locks it again
   assert.equal(await page.isVisible("#moreBtn"), false, "Menu is out of the way on the pay screen");
@@ -500,6 +538,18 @@ async function runPad(label, viewport) {
 }
 
 try {
+  {                                                                     // reduced motion: the guide still shows, but it holds still
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.route("**/api/spot", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ price: SPOT, source: "test", updatedAt: new Date().toISOString(), fetchedAt: new Date().toISOString() }) }));
+    await page.goto(`${base}/owner`); await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+    await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+    await guideIs(page, "reduced motion", "#quick", "Tap Your Item");
+    const still = await page.evaluate(() => { const r = getComputedStyle(document.querySelector(".g-ring")), h = getComputedStyle(document.querySelector(".g-hint")); return r.animationName === "none" && parseFloat(r.transitionDuration) < 0.01 && parseFloat(h.transitionDuration) < 0.01; });
+    assert.equal(still, true, "with reduced motion the guide does not pulse or slide");
+    await context.close();
+    console.log("guide, reduced motion: ok");
+  }
   await runPad("pad 390x844", { width: 390, height: 844 });
   await runPad("pad 390x664", { width: 390, height: 664 });
   await runPad("pad 375x548", { width: 375, height: 548 });

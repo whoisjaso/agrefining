@@ -171,3 +171,34 @@ Branch `owner-easy`, from `owner-market`. The aim: Dennis, one hand, phone or iP
 - **Market block:** unchanged in look and wording, a little larger.
 
 `tests/owner-browser.mjs` now checks 64px targets and an 18px text floor on every sale screen, the pay sheet, Help, Menu and the consent step; the one-tap pay; the three-field save form; that the typed number is never cut off; and that nothing clips at the sizes above (375x548 is allowed 40px).
+
+## Centering And The First-Use Guide
+
+Branch `owner-guide`, from `owner-easy`. Sale math, storage, the owner code and auth, the `/api` routes, the Worker and `/desk` are unchanged. New files: `src/owner/guide.css`, `src/owner/guide.mjs` and `tests/owner-center.mjs`.
+
+### Centering
+
+Measured from the ink of the glyphs (not the CSS line box) at 320x568, 390x844 and iPad 820x1180.
+
+- **Weight number:** was left-aligned and sat about 0.13em above the middle of its box, because Newsreader's figures sit high in their line. It is now centered in its area, left to right and top to bottom.
+- **Pad digits:** were mathematically centered but looked high, as Jason said: Manrope's figures are cap-height tall with nothing under the baseline, and each key has a 2px lip under it. They now sit 2 to 3px below the true middle, which reads as centered.
+- **Unit, Next, Pay Them:** the word (and its arrow, where there is one) is centered as a pair, and set the same touch low.
+- **Pay amount and the You Make row:** centered in the card. The negative tracking on the big figures used to pull them 1 to 2px to one side; that is corrected.
+- **Picked item:** the picture and name are centered together.
+- **Fluid sizes:** the weight, pad digits, Next, Pay Them and the pay amount use `clamp()`. The weight and the pay amount also scale by their number of characters (a `--n` variable set in `sale.mjs`), so "88888.888" and "$123,456.78" stay on one line and inside their boxes at every size. Before, large pay amounts wrapped onto two lines.
+
+`/sell` was checked and not changed. It is a question flow with no number pad, and its button labels are centered.
+
+### The guide
+
+- A soft gold ring with a slow pulse sits around the one thing to tap, with a small hint of one to four words: Tap Your Item, Tap The Coin, Type The Weight, Tap Next, Tap Pay Them, Tap How You Paid, Tap Print, Tap Next Customer.
+- It moves along as he goes. A single button carries the hint on its bottom edge; a big group (the tiles, the pad) carries it on its top edge, so it never sits on a label or a number.
+- It never takes a tap: the ring and hint ignore pointer events, so a tap always lands on the real control.
+- It shows by itself for the first three finished sales on a device (kept in `localStorage` under `agowner:guide`), then rests. Menu has a new row, Show Me How, which brings it back for one more sale.
+- It hides in Customer View, over Help and Menu, and over the save-customer steps.
+- With reduced motion it holds still: no pulse, no sliding.
+
+### Tests
+
+- `node tests/owner-center.mjs` (new): ink-based centering of every pad digit, the weight at four lengths, the unit, Next, the pay amount at three lengths, the You Make row and Pay Them, at the three sizes, plus the `/sell` button labels.
+- `tests/owner-browser.mjs`: the guide's words and ring position at each step, that taps pass through, that it hides where it should, that it rests after three sales and returns from Show Me How, and that it holds still under reduced motion.

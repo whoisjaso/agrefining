@@ -6,6 +6,7 @@ import { buildReceiptPdf } from "./pdf.mjs";
 import { BIZ } from "./biz.mjs";
 import { icon } from "./icons.mjs";
 import { art } from "./art.mjs";
+import { guideInit, guideUpdate, guideSaleDone, guideReplay, guideOn, guideDebug } from "./guide.mjs";
 
 /* ===================== CONFIG ===================== */
 const CONFIG = {
@@ -217,7 +218,7 @@ function goBack() {
   if (S.step === "weigh") return setStep("pick");
   if (S.items.length) setStep("pay");                       // adding one more item: Back returns to the amount
 }
-function render() { renderNow(); }
+function render() { renderNow(); guideUpdate(); }
 function renderNow() {
   document.body.dataset.view = S.view;
   const owner = S.view === "owner", paid = !!S.paid;
@@ -236,7 +237,7 @@ function renderNow() {
   const heroId = coinsNow ? d.coin : d.material;
   if ($("#heroArt").dataset.id !== heroId) { $("#heroArt").dataset.id = heroId; $("#heroArt").innerHTML = art(heroId); $("#amtArt").innerHTML = art(heroId); }
   $("#heroName").textContent = coinsNow ? (COIN_TILE[d.coin] || [w.name])[0] : w.name;
-  $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtVal").dataset.long = String(a.val.length >= 5); $("#amtUnit").textContent = a.unit;
+  $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtVal").dataset.long = String(a.val.length >= 5); $("#amtVal").style.setProperty("--n", String(Math.max(1, a.val.length))); $("#amtUnit").textContent = a.unit;
   // the unit is the button: tap "Grams" to change it. A coin with no face value has nothing to change.
   $("#changeHow").disabled = coinsNow && !coinById(d.coin)?.face;
   $("#toPay").disabled = !draftHas();
@@ -247,7 +248,7 @@ function renderNow() {
   $("#items").innerHTML = lines.map((l, i) => { const x = describe(l), id = l.item.mode === "coins" ? l.item.coin : l.item.material;
     return `<li>${art(id)}<div><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></div>${many ? `<span class="a num">${money(l.offer)}</span><button class="o-link" type="button" data-rm="${i}">Remove</button>` : ""}</li>`; }).join("");
   paintDots(paid);
-  $("#payBig").textContent = money(t.pay);
+  $("#payBig").textContent = money(t.pay); $("#payBig").style.setProperty("--n", String(money(t.pay).length));
   $("#payBtn").disabled = !has;
   $("#otherAmount").hidden = !draftHas();
   const ml = $("#marginLine");
@@ -292,7 +293,7 @@ function key(k) {
 
 /* ===================== sheets ===================== */
 function openSheet(id) { $$(".sheet").forEach(s => { if (s.id !== id) s.hidden = true; }); $("#" + id).hidden = false; if (id === "silverSheet") paintSilverSheet(); if (id === "whatSheet") paintWhatSheet(); if (id === "howSheet") paintHowSheet(); }
-function closeSheets() { $$(".sheet").forEach(s => { s.hidden = true; }); }
+function closeSheets() { $$(".sheet").forEach(s => { s.hidden = true; }); guideUpdate(); }
 const sheetOpen = () => $$(".sheet").some(s => !s.hidden);
 
 // The item sheet has three faces: every item (More), the coin picker (after tapping Coins), or purity (tapping a picked item again).
@@ -382,7 +383,7 @@ function doPdf(r, kind) {
   a.href = url; a.download = `Receipt-${CONFIG.RECEIPT_PREFIX}${r.no}${kind === "thermal" ? "-80mm" : ""}.pdf`; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-function newCustomer() { Object.assign(S, freshState()); hideToast(); closeSheets(); render(); window.scrollTo(0, 0); }
+function newCustomer() { if (S.paid) guideSaleDone(); Object.assign(S, freshState()); hideToast(); closeSheets(); render(); window.scrollTo(0, 0); }
 
 /* ===================== receipts list ===================== */
 function openHistory() {
@@ -413,6 +414,7 @@ $("#quick").addEventListener("click", e => {
   setStep("weigh");
 });
 $("#backBtn").onclick = goBack;
+$("#showGuide").onclick = () => { closeSheets(); if (S.paid) newCustomer(); else setStep("pick"); guideReplay(); };
 $("#toPay").onclick = () => setStep("pay");
 $("#heroBtn").onclick = () => { const m = materialById(S.draft.material); if (m.mode === "coins") openWhat("coin"); else if (m.purities?.length > 1) openWhat("purity"); };
 $("#changeHow").onclick = () => openSheet("howSheet");
@@ -436,7 +438,7 @@ $("#useNew").onclick = () => { const sp = spotNow(); if (!sp) return; S.lock = {
 $("#otherAmount").onclick = () => { const l = draftLine(); $("#otherInput").value = S.draft.override || ""; $("#otherInput").placeholder = l ? l.offer.toFixed(2) : "0.00"; openSheet("amountSheet"); setTimeout(() => $("#otherInput").focus(), 60); };
 $("#useOther").onclick = () => { const v = parseFloat($("#otherInput").value); if (v > 0) { S.draft.override = String(v); closeSheets(); render(); } };
 $("#clearOther").onclick = () => { S.draft.override = ""; closeSheets(); render(); };
-$("#printBtn").onclick = () => { doPrint(current(), S.opts.paper); if (S.paid) { S.paid.printed = true; renderPaid(); } };
+$("#printBtn").onclick = () => { doPrint(current(), S.opts.paper); if (S.paid) { S.paid.printed = true; renderPaid(); guideUpdate(); } };
 $("#pdfBtn").onclick = () => doPdf(current(), S.opts.paper);
 $("#paperLink").onclick = () => { S.opts.paper = S.opts.paper === "thermal" ? "letter" : "thermal"; store.set("opts", S.opts); paintPaper(); render(); };
 $("#rpPrint").onclick = () => reprintRec && doPrint(reprintRec, S.opts.paper);
@@ -444,9 +446,9 @@ $("#rpPdf").onclick = () => reprintRec && doPdf(reprintRec, S.opts.paper);
 $("#nextCustomer").onclick = newCustomer;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (!market.checkedAt || Date.now() - new Date(market.checkedAt) > CONFIG.REFRESH_MS)) loadMarket(); });
 
-paintPaper(); render(); paintMarket(); loadMarket(); setInterval(loadMarket, CONFIG.REFRESH_MS);
+guideInit(() => S); paintPaper(); render(); paintMarket(); loadMarket(); setInterval(loadMarket, CONFIG.REFRESH_MS);
 function linkReceipt(no, customerId) {   // remember which customer a saved receipt belongs to
   const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
 }
 const receiptHistory = () => store.get("history", []);
-window.__ag = { S, setStep, paintMarket, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
