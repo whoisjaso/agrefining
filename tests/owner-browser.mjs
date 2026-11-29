@@ -102,15 +102,18 @@ async function textOk(page, what, scope = "body") {
 }
 // The first-use guide: its words, whether its ring sits on the given target, and that a tap goes through it.
 const guide = (page, targetSel) => page.evaluate(async (sel) => {
-  await new Promise((r) => setTimeout(r, 1100));                        // it follows the screen for a moment, then rests
+  await new Promise((r) => setTimeout(r, 1700));                        // it follows the screen for a moment, then rests
   const ring = document.querySelector(".g-ring"), hint = document.querySelector(".g-hint");
   const on = ring.classList.contains("is-on") && getComputedStyle(ring).display !== "none";
   if (!on) return { on: false, words: "" };
   const r = ring.getBoundingClientRect(), h = hint.getBoundingClientRect(), t = sel ? document.querySelector(sel).getBoundingClientRect() : null;
   const through = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), throughHint = document.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
-  return { on: true, words: hint.textContent, onTarget: !!t && Math.abs(r.left - (t.left - 6)) < 2 && Math.abs(r.top - (t.top - 6)) < 2 && Math.abs(r.width - (t.width + 12)) < 2 && Math.abs(r.height - (t.height + 12)) < 2,
+  // the ring hugs its target: up to 6px outside it, pulled in where the edge of the screen is close
+  const hug = (ringEdge, targetEdge, dir, limit) => { const outer = targetEdge + dir * 6, inner = dir < 0 ? Math.max(targetEdge, 8) : Math.min(targetEdge, limit - 8); return ringEdge >= Math.min(outer, inner) - 1 && ringEdge <= Math.max(outer, inner) + 1; };
+  const shown = hint.classList.contains("is-on");
+  return { on: true, words: ring.dataset.words, shown, onTarget: !!t && hug(r.left, t.left, -1, innerWidth) && hug(r.top, t.top, -1, innerHeight) && hug(r.right, t.right, 1, innerWidth) && hug(r.bottom, t.bottom, 1, innerHeight),
     tapsPass: getComputedStyle(ring).pointerEvents === "none" && getComputedStyle(hint).pointerEvents === "none" && through !== ring && through !== hint && throughHint !== hint && throughHint !== ring,
-    hintOnScreen: h.left >= 0 && h.right <= innerWidth && h.top >= 0 && h.bottom <= innerHeight, px: parseFloat(getComputedStyle(hint).fontSize), count: hint.textContent.trim().split(/\s+/).length };
+    hintOnScreen: !shown || (h.left >= 0 && h.right <= innerWidth && h.top >= 0 && h.bottom <= innerHeight), px: parseFloat(getComputedStyle(hint).fontSize), count: hint.textContent.trim().split(/\s+/).length };
 }, targetSel);
 const guideIs = async (page, label, sel, words) => { const g = await guide(page, sel); assert.equal(g.on, true, `${label}: the guide is showing`); assert.equal(g.words, words); assert.equal(g.onTarget, true, `${label}: the ring is on "${words}"`); assert.equal(g.tapsPass, true, `${label}: the guide never takes a tap`); assert.equal(g.hintOnScreen, true, `${label}: the hint is on the screen`); assert.ok(g.px >= 18 && g.count <= 4, `${label}: the hint is 1 to 4 words at 18px or more`); };
 const typePad = async (page, s) => { for (const ch of s) await page.click(`#pad [data-k="${ch}"]`); };

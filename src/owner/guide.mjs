@@ -1,7 +1,8 @@
 /* AG Refining owner dashboard: the first-use guide.
    A soft gold ring and a small hint sit by the one thing to tap on each screen and move along as he goes.
    It shows by itself for the first few sales on a device, and "Show Me How" in the menu brings it back.
-   The ring and the hint ignore taps (pointer-events: none), so a tap always lands on the real control. */
+   The ring and the hint ignore taps (pointer-events: none), so a tap always lands on the real control.
+   The hint only ever sits on empty background. If there is no free place for it, the ring shows alone. */
 
 const KEY = "agowner:guide";
 const AUTO_SALES = 3;                                  // it shows by itself for this many finished sales
@@ -32,26 +33,80 @@ function target() {
 
 export const guideOn = () => replay || (read().sales || 0) < AUTO_SALES;
 
+/* ---- where things are ----
+   The hint may only sit on empty background. Everything he reads or taps is an obstacle: every control, every
+   picture, the market block, the Owner View band, and every run of text that is showing on top. */
+const AIR = 6;                                         // clear space kept between the hint and anything else
+const SOLID = "button,a[href],input,select,textarea,svg,img,canvas,.s-silver,.s-owner-row,#ownerBand,.done-mark";
+const shown = (el) => (el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : el.getClientRects().length > 0);
+function onTop(el, r) {                                 // is it painted here, or under a sheet's backdrop?
+  const x = Math.min(window.innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(window.innerHeight - 1, Math.max(0, r.top + r.height / 2));
+  const hit = document.elementFromPoint(x, y);
+  return !!hit && (hit === el || el.contains(hit) || hit.contains(el));
+}
+function obstacles() {
+  const out = [], vw = window.innerWidth, vh = window.innerHeight;
+  const add = (el, r) => { if (r.width > 1 && r.height > 1 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw && onTop(el, r)) out.push(r); };
+  for (const el of document.querySelectorAll(SOLID)) { if (el === ring || el === hint || el.closest("#artDefs,.visually-hidden") || !shown(el)) continue; add(el, el.getBoundingClientRect()); }
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.nodeValue.trim()) continue;
+    const host = n.parentElement;
+    if (!host || host === hint || host.closest("script,style,.visually-hidden,#artDefs") || !shown(host)) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) add(host, r);
+  }
+  return out;
+}
+const hits = (a, o) => o.left < a.right && o.right > a.left && o.top < a.bottom && o.bottom > a.top;
+
+/* A free place for the hint right beside the ring: below or above it first, then to either side. It must touch
+   nothing, and it must sit next to the ring (within REACH), so the words are never read as belonging to some
+   other button. Null means there is no such place, and the ring shows alone. */
+const REACH = 24;
+function spot(box, w, h, obs, top) {
+  const vw = window.innerWidth, vh = window.innerHeight, m = 6;
+  const minX = m, maxX = vw - w - m, minY = top + m, maxY = vh - h - m;
+  if (maxX < minX || maxY < minY) return null;
+  const all = obs.concat([{ left: box.left - 3, top: box.top - 3, right: box.right + 3, bottom: box.bottom + 3 }]);
+  const free = (x, y) => x >= minX - .5 && x <= maxX + .5 && y >= minY - .5 && y <= maxY + .5 && !all.some((o) => hits({ left: x - AIR, top: y - AIR, right: x + w + AIR, bottom: y + h + AIR }, o));
+  const fit = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (last && last.words === hint.textContent) {                     // stay where it was, if that is still clear
+    const x = Math.round(box.left + last.dx), y = Math.round(box.top + last.dy);
+    const gap = Math.max(y - box.bottom, box.top - (y + h), x - box.right, box.left - (x + w));
+    if (gap <= REACH + 4 && free(x, y)) return { x, y };
+  }
+  const xs = [...new Set([box.left + box.width / 2 - w / 2, box.left, box.right - w].map((x) => Math.round(fit(x, minX, maxX))))];
+  const ys = [...new Set([box.top + box.height / 2 - h / 2, box.top, box.bottom - h].map((y) => Math.round(fit(y, minY, maxY))))];
+  for (let d = 8; d <= REACH; d += 4) {
+    for (const y of [box.bottom + 3 + d, box.top - 3 - d - h]) { if (y < minY || y > maxY) continue; for (const x of xs) if (free(x, Math.round(y))) return { x, y: Math.round(y) }; }
+    for (const x of [box.right + 3 + d, box.left - 3 - d - w]) { if (x < minX || x > maxX) continue; for (const y of ys) if (free(Math.round(x), y)) return { x: Math.round(x), y }; }
+  }
+  return null;
+}
+let last = null;
+
 function place() {
   const t = guideOn() ? target() : null;
-  if (!t || !visible(t[0])) { ring.classList.remove("is-on"); hint.classList.remove("is-on"); lastKey = ""; return; }
-  const [el, words] = t, r = el.getBoundingClientRect(), pad = 6;
-  ring.style.width = `${r.width + pad * 2}px`; ring.style.height = `${r.height + pad * 2}px`;
-  ring.style.transform = `translate(${r.left - pad}px, ${r.top - pad}px)`;
-  if (hint.textContent !== words) hint.textContent = words;
-  const h = hint.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
-  const band = document.getElementById("ownerBand"), top = band && band.getClientRects().length ? band.getBoundingClientRect().bottom : 0;
-  // The hint sits half on the edge of its target, so it never lands on something he needs to read.
-  // A single button carries it on its bottom edge (clear of the label and of the line above);
-  // a big group (the tiles, the pad) carries it on its top edge. If that would leave the screen, it takes the other edge.
-  const small = r.height < 150;                              // a single button: keep well clear of its label
-  const onBottom = small ? r.bottom - 8 : r.bottom - h.height / 2, onTop = small ? r.top - h.height + 12 : r.top - h.height / 2;
-  let side = small ? "below" : "above", y = side === "below" ? onBottom : onTop;
-  if (side === "below" && y + h.height > vh - 4) { side = "above"; y = onTop; }
-  if (side === "above" && y < top + 4) { side = "below"; y = Math.min(onBottom, vh - h.height - 4); }
-  const x = Math.max(8, Math.min(vw - h.width - 8, r.left + r.width / 2 - h.width / 2));
-  hint.dataset.side = side; hint.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
-  ring.classList.add("is-on"); hint.classList.add("is-on");
+  if (!t || !visible(t[0])) { ring.classList.remove("is-on"); hint.classList.remove("is-on"); lastKey = ""; last = null; delete ring.dataset.words; return; }
+  const [el, words] = t, r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+  // The ring: 6px outside its target where there is room. Near an edge of the screen it pulls in, so the gold line
+  // and its glow are always whole and never run off the screen.
+  const out = (room) => Math.max(0, Math.min(6, room - 10));
+  const box = { left: Math.max(8, r.left - out(r.left)), top: Math.max(8, r.top - out(r.top)), right: Math.min(vw - 8, r.right + out(vw - r.right)), bottom: Math.min(vh - 8, r.bottom + out(vh - r.bottom)) };
+  box.width = box.right - box.left; box.height = box.bottom - box.top;
+  const room = Math.min(box.left, box.top, vw - box.right, vh - box.bottom);
+  ring.style.setProperty("--g", `${Math.max(0, Math.min(vw >= 700 ? 18 : 12, Math.floor(room - 4)))}px`);   // how far the glow may reach past the 3px line
+  ring.style.width = `${box.width}px`; ring.style.height = `${box.height}px`;
+  ring.style.transform = `translate(${box.left}px, ${box.top}px)`;
+  ring.dataset.words = words;
+  if (hint.textContent !== words) { hint.textContent = words; last = null; }
+  const h = hint.getBoundingClientRect();
+  const band = document.getElementById("ownerBand"), top = band && band.getClientRects().length ? Math.max(0, band.getBoundingClientRect().bottom) : 0;
+  const at = spot(box, h.width, h.height, obstacles(), top);
+  ring.classList.add("is-on");
+  if (at) { hint.style.transform = `translate(${at.x}px, ${at.y}px)`; hint.classList.add("is-on"); last = { words, dx: at.x - box.left, dy: at.y - box.top }; }
+  else { hint.classList.remove("is-on"); last = null; }               // no free place: the ring alone
   lastKey = words;
 }
 /* Follow the target for a short while after anything changes (screens slide in, sheets rise), then rest. */

@@ -192,7 +192,7 @@ Measured from the ink of the glyphs (not the CSS line box) at 320x568, 390x844 a
 ### The guide
 
 - A soft gold ring with a slow pulse sits around the one thing to tap, with a small hint of one to four words: Tap Your Item, Tap The Coin, Type The Weight, Tap Next, Tap Pay Them, Tap How You Paid, Tap Print, Tap Next Customer.
-- It moves along as he goes. A single button carries the hint on its bottom edge; a big group (the tiles, the pad) carries it on its top edge, so it never sits on a label or a number.
+- It moves along as he goes. The hint sits beside the ring on empty background only (see Guide Placement Fix below).
 - It never takes a tap: the ring and hint ignore pointer events, so a tap always lands on the real control.
 - It shows by itself for the first three finished sales on a device (kept in `localStorage` under `agowner:guide`), then rests. Menu has a new row, Show Me How, which brings it back for one more sale.
 - It hides in Customer View, over Help and Menu, and over the save-customer steps.
@@ -202,3 +202,26 @@ Measured from the ink of the glyphs (not the CSS line box) at 320x568, 390x844 a
 
 - `node tests/owner-center.mjs` (new): ink-based centering of every pad digit, the weight at four lengths, the unit, Next, the pay amount at three lengths, the You Make row and Pay Them, at the three sizes, plus the `/sell` button labels.
 - `tests/owner-browser.mjs`: the guide's words and ring position at each step, that taps pass through, that it hides where it should, that it rests after three sales and returns from Show Me How, and that it holds still under reduced motion.
+
+## Guide Placement Fix
+
+Branch `owner-guide`. Jason's review: centering passed, but the hints covered content on tighter screens (the market block, the 0 key, Add Item and Change Price, Next Customer), and the ring's glow ran off the bottom at 320. Only `src/owner/guide.mjs`, `src/owner/guide.css` and the tests changed.
+
+- **The hint only sits on empty background.** Before it is placed, `guide.mjs` collects the box of every control, picture, run of text, the market block, the You Make row and the Owner View band that is showing on top. The hint goes in the nearest place that touches none of them, with 6px of clear space around it. It tries below the ring, then above, then either side.
+- **It stays next to its ring.** The hint is only shown within 24px of the ring. An earlier try let it travel further, and it landed under other buttons, where the words read as belonging to them.
+- **No free place, no words.** When there is nowhere clear beside the ring, the words are dropped and the soft ring shows alone. The button's own label already says what it does.
+- **The ring stays on the screen.** Near an edge the ring pulls in, and the reach of its glow (`--g`) is set from the room that is left, so the gold line and all of its glow are inside the screen at every step.
+
+Where the words show today:
+
+| Step | 320x568 | 390x844 | 820x1180 |
+|---|---|---|---|
+| Pick (market open or closed) | Ring only | Words | Words |
+| Item list and coin picker | Ring only | Words | Words |
+| Weigh, nothing typed | Ring only | Ring only | Ring only |
+| Weigh, weight typed | Ring only | Ring only | Words |
+| Pay | Ring only | Ring only | Ring only |
+| How you paid | Ring only | Ring only | Ring only |
+| Paid, and paid after printing | Ring only | Ring only | Ring only |
+
+Test: `node tests/owner-center.mjs` now walks every guide step at the three sizes (pick with the market open and closed, item list, coin picker, weigh empty and typed, pay with the market closed and open, how you paid, paid, paid after printing). At each one it intersects the hint's box with the box of everything on the screen and fails on any overlap, fails if the hint is off the screen, over the Owner View band or more than 30px from its ring, and fails if the ring's glow reaches past the screen or is lost. It prints one line per step. `--shots <dir>` saves a picture of each.
