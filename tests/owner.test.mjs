@@ -86,7 +86,7 @@ test("book: saves by phone, one order per receipt, never the private margin", ()
 });
 
 test("owner files: no em dashes, no pills, no Stage, noindex", () => {
-  for (const f of ["index.html", "owner.mjs", "owner.css", "sale.mjs", "sale.css", "base.css", "polish.css", "visual.css", "art.css", "flow.css", "icons.mjs", "art.mjs", "book.mjs", "pdf.mjs"]) {
+  for (const f of ["index.html", "owner.mjs", "owner.css", "sale.mjs", "sale.css", "base.css", "polish.css", "visual.css", "art.css", "flow.css", "easy.css", "icons.mjs", "art.mjs", "book.mjs", "pdf.mjs"]) {
     const s = readFileSync(new URL(`../src/owner/${f}`, import.meta.url), "utf8");
     assert.equal(/\u2014/.test(s), false, f);
     assert.equal(/class="[^"]*\b(pill|badge)\b/.test(s), false, f);

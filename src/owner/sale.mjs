@@ -234,9 +234,9 @@ function renderNow() {
   // the picked item, as a picture with its name, above the number he is typing
   const coinsNow = materialById(d.material).mode === "coins";
   const heroId = coinsNow ? d.coin : d.material;
-  if ($("#heroArt").dataset.id !== heroId) { $("#heroArt").dataset.id = heroId; $("#heroArt").innerHTML = art(heroId); }
+  if ($("#heroArt").dataset.id !== heroId) { $("#heroArt").dataset.id = heroId; $("#heroArt").innerHTML = art(heroId); $("#amtArt").innerHTML = art(heroId); }
   $("#heroName").textContent = coinsNow ? (COIN_TILE[d.coin] || [w.name])[0] : w.name;
-  $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtUnit").textContent = a.unit;
+  $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtVal").dataset.long = String(a.val.length >= 5); $("#amtUnit").textContent = a.unit;
   // the unit is the button: tap "Grams" to change it. A coin with no face value has nothing to change.
   $("#changeHow").disabled = coinsNow && !coinById(d.coin)?.face;
   $("#toPay").disabled = !draftHas();
@@ -354,8 +354,8 @@ function openConfirm() {
   const t = totals(); if (!(t.pay > 0)) return;
   lockIfNeeded();
   $("#confirmTitle").textContent = `Pay ${money(t.pay)}`;
-  $("#payName").value = S.name;
-  $$("#paidBy button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === S.paidBy)));
+  $("#payName").value = S.name; $("#nameBox").hidden = !S.name; $("#addName").hidden = !!S.name;
+  $$("#paidBy button").forEach(b => b.setAttribute("aria-pressed", "false"));
   openSheet("confirmSheet");
 }
 function pay() {
@@ -429,8 +429,9 @@ $("#items").addEventListener("click", e => {
 });
 $("#addAnother").onclick = addItem;
 $("#payBtn").onclick = openConfirm;
-$("#confirmYes").onclick = pay;
-$("#paidBy").onclick = e => { const b = e.target.closest("button"); if (b) { S.paidBy = b.dataset.p; $$("#paidBy button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); } };
+// one tap says how he paid and that he paid: Paid Cash, Paid Check or Paid Other
+$("#paidBy").onclick = e => { const b = e.target.closest("button"); if (b) { S.paidBy = b.dataset.p; pay(); } };
+$("#addName").onclick = () => { $("#nameBox").hidden = false; $("#addName").hidden = true; setTimeout(() => $("#payName").focus(), 60); };
 $("#useNew").onclick = () => { const sp = spotNow(); if (!sp) return; S.lock = { price: sp, at: market.manual?.at || market.silver?.fetchedAt || new Date().toISOString() }; repriceAll(sp); render(); toast(`Silver ${money(sp)}`); };
 $("#otherAmount").onclick = () => { const l = draftLine(); $("#otherInput").value = S.draft.override || ""; $("#otherInput").placeholder = l ? l.offer.toFixed(2) : "0.00"; openSheet("amountSheet"); setTimeout(() => $("#otherInput").focus(), 60); };
 $("#useOther").onclick = () => { const v = parseFloat($("#otherInput").value); if (v > 0) { S.draft.override = String(v); closeSheets(); render(); } };

@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/owner/visual.css">
 <link rel="stylesheet" href="/owner/art.css">
 <link rel="stylesheet" href="/owner/flow.css">
+<link rel="stylesheet" href="/owner/easy.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
 <body data-view="owner" data-screen="lock" data-auth="checking" data-phase="entry">
@@ -56,6 +57,11 @@
   <div class="nav shell">
     <button class="s-top s-back" type="button" id="backBtn" aria-label="Back" hidden><i data-ic="back"></i><span>Back</span></button>
     <a class="brand" href="#/" aria-label="Back to the sale"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word"><strong>AG</strong> Refining</span></a>
+    <ol class="s-dots" id="dots" aria-label="Steps">
+      <li data-step="item"><i data-ic="sterling"></i><span class="visually-hidden">Item</span></li>
+      <li data-step="weight"><i data-ic="scale"></i><span class="visually-hidden">Weight</span></li>
+      <li data-step="pay"><i data-ic="dollar"></i><span class="visually-hidden">Pay</span></li>
+    </ol>
     <div class="nav-right">
       <button class="s-top owner-only" type="button" id="helpBtn"><i data-ic="help"></i>Help</button>
       <button class="s-top owner-only" type="button" id="moreBtn"><i data-ic="menu"></i>Menu</button>
@@ -69,11 +75,6 @@
   <div class="s-wrap">
     <div class="s-topline">
       <button class="s-silver" id="silverLine" type="button" data-state="loading"><span class="mk-ic" id="marketIc" aria-hidden="true"></span><span class="mk-txt"><b id="marketWord">Checking</b><span class="num" id="silverText"></span></span></button>
-      <ol class="s-dots" id="dots" aria-label="Steps">
-        <li data-step="item"><i data-ic="sterling"></i><span class="visually-hidden">Item</span></li>
-        <li data-step="weight"><i data-ic="scale"></i><span class="visually-hidden">Weight</span></li>
-        <li data-step="pay"><i data-ic="dollar"></i><span class="visually-hidden">Pay</span></li>
-      </ol>
     </div>
 
     <!-- Before the customer is paid -->
@@ -90,6 +91,7 @@
         <h2 class="visually-hidden" id="howQ">Weight</h2>
         <button class="f-hero" id="heroBtn" type="button"><span class="s-hero-art" id="heroArt"></span><span class="s-hero-name" id="heroName">Sterling Silver</span></button>
         <div class="s-amount" id="amount">
+          <span class="s-amt-art" id="amtArt" aria-hidden="true"></span>
           <b class="num" id="amtVal">0</b>
           <button class="s-unit-btn" type="button" id="changeHow"><span id="amtUnit">Grams</span><i data-ic="down"></i></button>
         </div>
@@ -205,13 +207,15 @@
 <div class="sheet" id="confirmSheet" hidden><div class="sheet-card">
   <div class="sheet-head"><h2 id="confirmTitle">Pay</h2><button class="x" type="button" data-close>Close</button></div>
   <div class="v-tiles v-three" id="paidBy" role="group" aria-label="Paid by">
-    <button class="v-tile" type="button" data-p="Cash"><i data-art="cash"></i>Cash</button>
-    <button class="v-tile" type="button" data-p="Check"><i data-art="check"></i>Check</button>
-    <button class="v-tile" type="button" data-p="Other"><i data-art="other"></i>Other</button>
+    <button class="v-tile" type="button" data-p="Cash"><i data-art="cash"></i><span>Paid Cash</span></button>
+    <button class="v-tile" type="button" data-p="Check"><i data-art="check"></i><span>Paid Check</span></button>
+    <button class="v-tile" type="button" data-p="Other"><i data-art="other"></i><span>Paid Other</span></button>
   </div>
-  <label class="field" for="payName">Name</label>
-  <input class="input" id="payName" type="text" autocomplete="off" autocapitalize="words" placeholder="Optional">
-  <div class="actions"><button class="button button-pay big" type="button" id="confirmYes"><i data-ic="tick"></i>I Paid</button><button class="button button-secondary big" type="button" data-close>Back</button></div>
+  <button class="button button-secondary big wide" type="button" id="addName"><i data-ic="person"></i>Add Name</button>
+  <div id="nameBox" hidden>
+    <label class="field" for="payName">Customer Name</label>
+    <input class="input" id="payName" type="text" autocomplete="off" autocapitalize="words">
+  </div>
 </div></div>
 
 <div class="sheet" id="amountSheet" hidden><div class="sheet-card">
