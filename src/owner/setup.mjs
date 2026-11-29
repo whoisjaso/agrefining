@@ -134,9 +134,9 @@ export function createSetup({ host, backBtn, mats, main, get, save, spot, art, i
     if (mg.floor.on && mg.floor.amount > 0) extra.push(`<li class="n-card n-extra">${icon("bell")}<div><b>Small Sale Warning</b></div><p><span>Under</span><b class="num">${money0(mg.floor.amount)}</b></p></li>`);
     if (mg.tiers.on && mg.tiers.bands[main].over) extra.push(`<li class="n-card n-extra">${art(main)}<div><b>Big Lots</b><span>Over ${unitWords(m0, mg.tiers.bands[main].cut)}</span></div><p><span>You Pay</span><b class="num">${pct(mg.tiers.bands[main].over.pay)}</b></p></li>`);
     return `<h2 class="n-title">My Numbers</h2>
+      <a class="button button-primary big n-change" href="#/setup" id="changeAnswers">${set ? "Change My Answers" : "Set My Numbers"}</a>
       ${set ? "" : `<p class="m-note">Starting Numbers Only. Jason Still Has To Confirm The Real Ones With You.</p>`}
-      <ul class="n-list">${mats.map(card).join("")}${extra.join("")}</ul>
-      <a class="button button-primary big n-change" href="#/setup" id="changeAnswers">${set ? "Change My Answers" : "Set My Numbers"}</a>`;
+      <ul class="n-list">${mats.map(card).join("")}${extra.join("")}</ul>`;
   }
 
   return { start() { W = JSON.parse(JSON.stringify(get())); stack = []; done = new Set(); go({ id: "intro" }); }, summary, get page() { return cur()?.id || ""; } };

@@ -93,7 +93,7 @@ function route() {
   closeFlow(false);
   // Today and this week, for the owner only. Summed from the receipts; never stored on a customer.
   const made = ag.margins.madeText();
-  for (const el of [$("#bookMade"), $("#histMade"), $("#homeMade")]) { el.hidden = !made; el.innerHTML = made; }
+  $("#homeMade").hidden = !made; $("#homeMade").innerHTML = made;       // on Home (and as two figures on My Money), nowhere else
   if (name === "money") { const m = ag.margins.made();
     $("#moneyBody").innerHTML = `<div><span>Today You Made</span><b class="num">${wholeMoney(Math.round(m.today * 100))}</b></div><div><span>This Week</span><b class="num">${wholeMoney(Math.round(m.week * 100))}</b></div>`;
     $("#moneySummary").innerHTML = ag.margins.setup.summary(); }

@@ -56,7 +56,7 @@ body[data-screen="sale"] .o-header .s-back:not([hidden]) ~ .s-home,body[data-scr
   .h-card{align-items:flex-start;flex-direction:column;gap:2.5rem;justify-content:space-between;min-height:20rem;padding:2.5rem}
   .h-card span{font-size:2.15rem;white-space:nowrap}
   .h-card .art,.h-card .h-ic{height:7.5rem;width:7.5rem}
-  .h-card:hover{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 22px 50px rgba(12,34,56,.16);transform:translateY(-3px)}
+  .h-card:hover{box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 22px 50px rgba(12,34,56,.16)}   /* a deeper shadow only: the three cards always sit level */
 
   /* the header lines up with the wider page */
   .o-header .nav{max-width:76rem;padding-inline:3rem}
@@ -158,4 +158,15 @@ body[data-screen="sale"] .o-header .s-back:not([hidden]) ~ .s-home,body[data-scr
   body .s-pay .s-pay-btn{margin-top:.7rem}
   [data-screen-panel="sale"] .s-wrap{padding-bottom:.75rem;padding-top:.25rem}
   .d-sum{margin-top:.5rem;padding:1.5rem 1.75rem 1.75rem;gap:1.1rem}
+}
+
+/* a phone with more than one item on the sale: the pay screen tightens a little so it still fits without scrolling */
+@media (max-width:699px){
+  [data-step-panel="pay"]:has(.f-items[data-many="true"]){gap:.65rem}
+  .f-items[data-many="true"]{gap:.3rem}
+  .f-items[data-many="true"] .art{height:2.5rem;width:2.5rem}
+  [data-step-panel="pay"]:has(.f-items[data-many="true"]) .s-pay{gap:.3rem;padding-block:.9rem .85rem}
+  [data-step-panel="pay"]:has(.f-items[data-many="true"]) .s-pay .s-owner-row{gap:.3rem;padding-top:.7rem}
+  [data-step-panel="pay"]:has(.f-items[data-many="true"]) .s-pay .s-pay-btn{margin-top:.6rem}
+  [data-step-panel="pay"]:has(.f-items[data-many="true"]) .s-pay .s-margin b{font-size:2.2rem}
 }

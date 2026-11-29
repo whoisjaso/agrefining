@@ -118,3 +118,21 @@ body[data-screen="setup"] .o-header{display:none}
 /* the item list can be longer than a small screen: Done stays in reach at the bottom */
 .w-wide .w-yn{background:linear-gradient(to top,var(--canvas) 70%,transparent);bottom:0;padding:1rem 0 calc(.5rem + var(--safe-b));position:sticky}
 @media (min-width:1024px){.w-page{align-content:center}}
+
+/* the button sits at the top of My Numbers, in view without scrolling */
+.n-change{margin:0 0 1.25rem}
+.n-sum .m-note{margin:0 0 1.25rem}
+.n-list{margin-bottom:0}
+.n-sum{margin-bottom:2.5rem}
+/* wide screens: his numbers as a compact grid of pictures, five across */
+@media (min-width:1024px){
+  .n-list{gap:1rem;grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:0}
+  .n-card{align-content:start;column-gap:0;grid-template-columns:1fr;justify-items:center;min-height:0;padding:1.25rem .75rem 1.1rem;row-gap:.5rem;text-align:center}
+  .n-card > svg{height:3.75rem;width:3.75rem}
+  .n-card div b{font-size:1.2rem}
+  .n-card div span{display:none}
+  .n-card p{align-items:center;flex-direction:row;gap:.5rem}
+  .n-card p b{font-size:1.9rem}
+  .n-change{margin-bottom:1.5rem}
+}
+@media (min-width:1440px){.n-list{gap:1.25rem;grid-template-columns:repeat(5,minmax(0,1fr))}.n-card > svg{height:4.5rem;width:4.5rem}.n-card div span{display:block}}

@@ -389,3 +389,10 @@ Phones and the iPad stack the picture over the question. At 1024px and up the pi
 
 - `tests/owner-margin.test.mjs`: the choice sets, the losing-answer rule, the remembered setup flag, and that no jargon is on screen.
 - `tests/owner-browser.mjs`: the whole walkthrough at 320, 390 and 820 (every page checked for one question, a picture, few words, fit, 64px taps, 18px text, no jargon), an Other answer, a losing answer stopped, nothing saved until the end, the summary before and after, the sale using his answers, leaving partway, and Use Starting Numbers. The wide-screen run covers the two-column walkthrough and the summary grid at 1024 and 1440.
+
+### Polish after review
+
+- **Two items on a phone:** the Pay screen tightens (smaller pictures and gaps) when the sale has more than one item, so it fits 390x844 without scrolling. The test now checks it with the market open and with Market Closed showing, so the result does not depend on the day it runs.
+- **My Money:** Set My Numbers / Change My Answers sits at the top of My Numbers, right under the two figures, in view without scrolling on phones and wide screens. On wide screens the item cards are a compact grid of pictures, five across.
+- **Today and This Week** are on Home and My Money only. The line is gone from Customers and from Receipts (each receipt still shows what it made).
+- **Home on wide screens:** the three cards always sit level. The hover effect is a deeper shadow only; it used to lift the card under the pointer by 3px.
