@@ -110,6 +110,13 @@ async function run(label, viewport, isMobile, who) {
   assert.match(await page.innerText("#payBtn"), new RegExp(`Pay Them \\${bigPay}`));
   assert.match(await page.innerText("#marginLine"), /^You make about \$\d+/, "one plain margin line");
   assert.equal(await page.isVisible("#ownerBand"), true, "Owner View band shows");
+  if (label === "ipad") {
+    await page.waitForTimeout(700);
+    const fit = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return { y: Math.round(scrollY), head: r(".o-header").top, q1: r(".s-step").top, card: r(".s-pay").bottom, vh: innerHeight }; });
+    assert.equal(fit.y, 0, "iPad: typing a weight does not move the page");
+    assert.ok(fit.head >= 0 && fit.q1 > 0, "iPad: header, Help, Menu and question 1 stay on screen");
+    assert.ok(fit.card <= fit.vh, `iPad: the whole sale fits on one screen (pay card ends at ${fit.card} of ${fit.vh})`);
+  }
   await shot(page, tag("02-weight-typed-owner-view"), "#payBig");
   if (label === "ipad") { await page.setViewportSize({ width: 1180, height: 820 }); await shot(page, tag("02b-landscape-owner-view"), "#entry"); await page.setViewportSize(viewport); }
   await page.click("#toCustomer");
@@ -161,6 +168,10 @@ async function run(label, viewport, isMobile, who) {
   assert.match(await page.innerText("#receiptHost"), new RegExp(`${who.first} ${who.last}`));
   assert.equal(await page.isVisible("#printBtn"), true);
   assert.equal((await page.innerText("#printBtn")).trim(), "Print Receipt");
+  if (viewport.height >= 844) {
+    const nb = await page.evaluate(() => ({ bottom: document.querySelector("#nextCustomer").getBoundingClientRect().bottom, vh: innerHeight, y: scrollY }));
+    assert.ok(nb.y === 0 && nb.bottom <= nb.vh, `${label}: Next Customer is fully on the first paid screen (ends at ${nb.bottom} of ${nb.vh})`);
+  }
   await shot(page, tag("08-paid"), "#paid");
   await shot(page, tag("09-receipt"), "#receiptHost");
 

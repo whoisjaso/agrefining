@@ -51,3 +51,15 @@ Texts go from Dennis's own phone: the button is an `sms:` link with the message 
 
 ## Counter Sheet
 `docs/owner-how-to/how-to-use.html` is the one-page "Buying Silver In 60 Seconds" sheet for Dennis. Fonts and the logo sit beside it (copy `manrope-latin-wght.woff2`, `newsreader-latin-opsz.woff2` from `dist/assets/fonts` and `ag-mark-path.svg` from `dist/assets`), and `render.mjs` prints it to a Letter PDF with Chrome. It never prints the owner code.
+
+## Review Fixes After The Design Pass
+
+Five fixes from the review of `4a2b750`. Wording, flow, pricing, the receipt and the PDF are unchanged.
+
+1. **iPad portrait (820x1180):** the page no longer moves when a weight is typed. The glide that brings the pay card into view now runs only below 700px wide. The iPad paddings in `polish.css` were trimmed and the pad keys are 4.6rem tall there, so the band, header, Help, Menu, question 1, the weight, the number pad and the pay card all fit on one screen.
+2. **Bolder type:** "Sterling Silver" and the other item names are 640, the weight is 580, the big pay amount is 600, "Paid $..." is 620, questions are 520, pad digits are 680 and the Owner View title is 600.
+3. **Backspace key:** thicker strokes (2.6) in full navy.
+4. **Owner View band:** a 5px gold rule under the band replaces the silver hairline.
+5. **Phone paid screen (390x844):** a smaller check mark, tighter gaps and a slightly shorter Print Receipt button put Next Customer fully on the first screen.
+
+`tests/owner-browser.mjs` now also checks that the iPad page stays at the top with the pay card on screen after typing, and that Next Customer ends inside the first screen on the phone and iPad runs.

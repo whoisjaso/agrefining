@@ -260,7 +260,7 @@ function key(k) {
    part of the number pad, it lets go and drops back to its own place right under the pad, so
    every key (the 0 row included) stays clear. After a key press the page glides just far enough
    to show the pad and the pay card together. */
-const phoneLayout = matchMedia("(max-width: 899px)");
+const phoneLayout = matchMedia("(max-width: 899px)"), glideLayout = matchMedia("(max-width: 699px)");
 function clearPad() {
   const card = $(".s-pay"), pad = $("#pad");
   if (!card || !pad) return;
@@ -272,7 +272,7 @@ function clearPad() {
 }
 function showPayCard() {
   clearPad();
-  if (!phoneLayout.matches || S.paid) return;
+  if (!glideLayout.matches || S.paid) return;                // iPad and wider: the sale fits, so the page stays put
   const card = $(".s-pay"), vh = window.visualViewport?.height || window.innerHeight;
   const below = card.getBoundingClientRect().bottom - (vh - 8);
   if (below <= 0) return;
