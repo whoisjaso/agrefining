@@ -37,9 +37,9 @@ const taxonomy = [
 const expectedItems = taxonomy.flatMap(([, items]) => items);
 const expectedPaths = expectedItems.map(([, path]) => path);
 
-// The Buy Desk at /desk is a private counter app with its own tests, not a public page.
+// The Buy Desk at /desk and the owner dashboard at /owner are private apps with their own tests, not public pages.
 // The Buy Desk is a private app, and review.html is a bare redirect stub for the counter card.
-const isPrivateApp = (path) => /[\\/]dist[\\/](?:desk[\\/]|review\.html$)/.test(path);
+const isPrivateApp = (path) => /[\\/]dist[\\/](?:desk[\\/]|owner[\\/]|review\.html$)/.test(path);
 
 function walk(directory) {
   return readdirSync(directory).flatMap((name) => {

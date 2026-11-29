@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Owner | AG Refining</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<meta name="theme-color" content="#f1ede4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AG Owner">
+<link rel="icon" href="/assets/ag-mark-path.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/desk/icon-180.png">
+<link rel="stylesheet" href="/owner/calc.css">
+<link rel="stylesheet" href="/owner/owner.css">
+<style id="page-size">@page{size:letter;margin:0}</style>
+</head>
+<body data-view="owner" data-step="1" data-screen="lock" data-auth="checking">
+
+<!-- Sign in. The code is checked on the server (/api/owner); nothing here works until it says yes. -->
+<section class="o-lock" id="lock" aria-labelledby="lockTitle">
+  <div class="o-lock-card">
+    <img src="/assets/ag-mark-path.svg" alt="" width="64" height="64">
+    <h1 id="lockTitle">Owner Sign In</h1>
+    <p class="o-lede" id="lockLede">Type your owner code to open your dashboard.</p>
+    <form id="lockForm" autocomplete="off">
+      <label class="field" for="lockCode">Owner Code</label>
+      <input class="input xl" id="lockCode" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+      <p class="o-error" id="lockError" role="alert" hidden></p>
+      <button class="button button-primary big wide" type="submit" id="lockBtn">Open My Dashboard</button>
+    </form>
+  </div>
+</section>
+
+<div class="owner-band" id="ownerBand">
+  <div class="shell owner-band-inner">
+    <p>Owner View <span aria-hidden="true">·</span> Only You See This</p>
+    <button class="button-customer" type="button" id="toCustomer">Show Customer View</button>
+  </div>
+</div>
+<header class="site-header o-header">
+  <div class="nav shell">
+    <a class="brand o-home-link" href="#/" aria-label="Owner dashboard home"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word"><strong>AG</strong> Refining<small class="o-brand-sub">Owner</small></span></a>
+    <div class="nav-right">
+      <button class="market" id="marketBtn" type="button" data-state="loading" aria-label="Market price details">
+        <i aria-hidden="true"></i><span class="m-label">Market Price</span><b class="num" id="mPrice">…</b><small id="mTime">Checking</small>
+      </button>
+      <button class="view-toggle" id="viewBtn" type="button" role="switch" aria-checked="true"><span class="vt-text">Owner View</span></button>
+    </div>
+  </div>
+</header>
+
+<!-- Home -->
+<main class="o-screen o-home" data-screen-panel="home" aria-labelledby="homeTitle">
+  <div class="o-wrap">
+    <p class="o-eyebrow" id="homeDate"></p>
+    <h1 id="homeTitle">Good Day, Dennis</h1>
+    <button class="o-price" type="button" id="homePrice" aria-label="Silver market price">
+      <span class="o-price-label">Silver Today, Per Troy Ounce</span>
+      <strong class="num" id="homePriceVal">…</strong>
+      <span class="o-price-time" id="homePriceTime">Checking the market</span>
+    </button>
+    <nav class="o-tiles" aria-label="Dashboard">
+      <a class="o-tile o-tile-main" href="#/sale"><span class="o-tile-title">New Sale</span><span class="o-tile-sub">Weigh it, price it, pay and print the receipt.</span><span class="o-tile-arrow" aria-hidden="true">›</span></a>
+      <a class="o-tile" href="#/customers"><span class="o-tile-title">My Customers</span><span class="o-tile-sub" id="tileCustomers">Everyone you have bought from.</span><span class="o-tile-arrow" aria-hidden="true">›</span></a>
+      <a class="o-tile" href="#/receipts"><span class="o-tile-title">Receipts</span><span class="o-tile-sub" id="tileReceipts">Every paid receipt, ready to reprint.</span><span class="o-tile-arrow" aria-hidden="true">›</span></a>
+    </nav>
+    <p class="o-foot-note">Customers and receipts are saved on this device. <button class="o-link" type="button" id="signOut">Sign Out</button></p>
+  </div>
+</main>
+
+<!-- New Sale: the calculator -->
+<div class="o-screen" data-screen-panel="sale">
+<main class="shell app">
+  <section class="work">
+    <a class="o-back owner-only" href="#/">‹ Home</a>
+    <ol class="steps" id="steps">
+      <li><button type="button" data-go="1"><span>1</span>Customer</button></li>
+      <li><button type="button" data-go="2"><span>2</span>Add Item</button></li>
+      <li><button type="button" data-go="3"><span>3</span>Review</button></li>
+      <li><button type="button" data-go="4"><span>4</span>Pay &amp; Print</button></li>
+    </ol>
+
+    <div class="banner" id="moved" hidden></div>
+
+    <div class="step" data-step-panel="1">
+      <h1>Who Are We Buying From?</h1>
+      <label class="field" for="customer">Customer Name</label>
+      <input class="input xl" id="customer" type="text" autocomplete="off" autocapitalize="words" placeholder="Type A Name">
+      <div class="actions">
+        <button class="button button-primary big" type="button" data-go="2">Next: Add Item</button>
+        <button class="button button-secondary big" type="button" id="walkIn">Walk-In, No Name</button>
+      </div>
+    </div>
+
+    <div class="step" data-step-panel="2">
+      <div id="pick">
+        <h1>What Are They Selling?</h1>
+        <div class="tiles" id="tiles"></div>
+        <div class="soFar" id="soFar" hidden></div>
+      </div>
+      <div id="build" hidden>
+        <div class="build-head">
+          <button class="back" type="button" id="changeMat">‹ Change</button>
+          <h1 id="bTitle"></h1>
+        </div>
+        <div class="opt" id="purityBox"><span class="field-label">Purity</span><div class="chips" id="purities"></div></div>
+        <div class="opt" id="coinBox"><span class="field-label">Which Coin</span><div class="chips" id="coins"></div>
+          <div class="seg big-seg" id="coinMode" role="group" aria-label="Count or face value"><button type="button" data-cm="count">Count Coins</button><button type="button" data-cm="face">Face Value</button></div></div>
+        <div class="opt" id="unitBox"><span class="field-label">Weighed In</span><div class="seg big-seg" id="units"></div></div>
+
+        <div class="entry">
+          <div class="displays">
+            <button type="button" class="display active" id="dAmount" data-target="amount"><span id="dAmountLabel">Weight</span><b class="num" id="dAmountVal">0</b><em id="dAmountUnit">grams</em></button>
+            <button type="button" class="display owner-only" id="dPrice" data-target="price" hidden><span>Pay This Amount</span><b class="num" id="dPriceVal">$0</b><em>typed by you</em></button>
+          </div>
+          <div class="pad" id="pad">
+            <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+            <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+            <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+            <button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Delete">⌫</button>
+          </div>
+        </div>
+
+        <div class="owner-only opt">
+          <span class="field-label">How To Price It <em class="private">Private</em></span>
+          <div class="seg big-seg" id="modes" role="group">
+            <button type="button" data-mode="rate">Our Rate</button><button type="button" data-mode="price">My Price</button><button type="button" data-mode="stage">Stage</button>
+          </div>
+          <div class="stages" id="stages" hidden></div>
+        </div>
+
+        <div class="readout">
+          <div class="pay"><span class="pay-label"><span class="owner-only">Pay Customer</span><span class="customer-only">Your Payout</span></span><strong class="num" id="rPay">$0.00</strong></div>
+          <dl class="owner-only private-box" id="rPrivate">
+            <div><dt>Market Value</dt><dd class="num" id="rMelt">$0.00</dd></div>
+            <div><dt>Refinery Pays Us (Est.)</dt><dd class="num" id="rReturn">$0.00</dd></div>
+            <div class="margin" id="rMarginRow"><dt>Our Margin</dt><dd class="num"><b id="rMargin">$0.00</b> <span id="rMarginPct"></span></dd></div>
+            <div class="hint-row"><dt id="rRateNote"></dt></div>
+          </dl>
+        </div>
+        <div class="actions">
+          <button class="button button-pay big" type="button" id="addItem" disabled>Add To Receipt</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" data-step-panel="3">
+      <h1>Review The Items</h1>
+      <ul class="review" id="review"></ul>
+      <button class="button button-secondary big wide" type="button" data-go="2">+ Add Another Item</button>
+      <div class="sum">
+        <div class="pay"><span class="pay-label"><span class="owner-only">Total To Pay</span><span class="customer-only">Your Total Payout</span></span><strong class="num" id="tPay">$0.00</strong></div>
+        <dl class="owner-only private-box" id="tPrivate">
+          <div><dt>Market Value</dt><dd class="num" id="tMelt">$0.00</dd></div>
+          <div><dt>Refinery Pays Us (Est.)</dt><dd class="num" id="tReturn">$0.00</dd></div>
+          <div class="margin" id="tMarginRow"><dt>Our Margin</dt><dd class="num"><b id="tMargin">$0.00</b> <span id="tMarginPct"></span></dd></div>
+        </dl>
+      </div>
+      <div class="actions"><button class="button button-primary big" type="button" data-go="4" id="toPay">Next: Pay &amp; Print</button></div>
+    </div>
+
+    <div class="step" data-step-panel="4">
+      <div id="payForm">
+        <h1>Pay &amp; Print</h1>
+        <span class="field-label">Paid By</span>
+        <div class="seg big-seg" id="paidBy" role="group"><button type="button" data-p="Cash">Cash</button><button type="button" data-p="Check">Check</button><button type="button" data-p="Other">Other</button></div>
+        <div class="toggles">
+          <label class="tog"><input type="checkbox" id="optSpot" checked><span>Show Market Price On Receipt</span></label>
+          <label class="tog"><input type="checkbox" id="optSig" checked><span>Add Signature Lines</span></label>
+        </div>
+        <span class="field-label">Paper</span>
+        <div class="seg big-seg" id="paper" role="group"><button type="button" data-paper="letter">Letter</button><button type="button" data-paper="thermal">Receipt Printer</button></div>
+        <div class="confirm" id="confirm" hidden>
+          <p id="confirmText"></p>
+          <div class="actions"><button class="button button-pay big" type="button" id="confirmYes">Yes, Paid</button><button class="button button-secondary big" type="button" id="confirmNo">Go Back</button></div>
+        </div>
+        <div class="actions" id="payActions"><button class="button button-pay big wide" type="button" id="payBtn">Pay Customer</button></div>
+      </div>
+      <div id="done" hidden>
+        <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
+        <h1 class="done-title">Paid <span class="num" id="doneAmt"></span></h1>
+        <p class="done-sub" id="doneSub"></p>
+        <div class="actions">
+          <button class="button button-primary big" type="button" id="printBtn">Print</button>
+          <button class="button button-secondary big" type="button" id="pdfBtn">Download PDF</button>
+        </div>
+        <div class="o-save owner-only" id="saveBox">
+          <button class="button button-primary big wide" type="button" id="saveCustomer">Save To My Customers</button>
+          <p class="o-saved" id="savedLine" hidden></p>
+        </div>
+        <button class="button button-secondary big wide" type="button" id="nextCustomer">Start Next Customer</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="receipt-col" id="receiptCol" aria-label="Receipt preview">
+    <div class="receipt-label"><span>Receipt Preview</span><span class="muted">Customer Copy</span></div>
+    <div id="receiptHost"></div>
+  </aside>
+</main>
+</div>
+
+<!-- Receipts -->
+<main class="o-screen" data-screen-panel="receipts" aria-labelledby="receiptsTitle">
+  <div class="o-wrap">
+    <a class="o-back" href="#/">‹ Home</a>
+    <h1 id="receiptsTitle">Receipts</h1>
+    <p class="o-lede">Every paid receipt, newest first. Tap Reprint for a copy.</p>
+    <div id="historyBody"></div>
+  </div>
+</main>
+
+<!-- My Customers -->
+<main class="o-screen" data-screen-panel="customers" aria-labelledby="customersTitle">
+  <div class="o-wrap">
+    <a class="o-back" href="#/">‹ Home</a>
+    <h1 id="customersTitle">My Customers</h1>
+    <p class="o-lede" id="customersLede">Everyone you have bought from, newest first.</p>
+    <div class="o-search" id="searchWrap">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <label class="visually-hidden" for="search">Find A Customer</label>
+      <input id="search" type="search" placeholder="Find By Name Or Phone" autocomplete="off">
+    </div>
+    <ul class="o-list" id="customerList"></ul>
+    <div class="o-list-foot" id="listFoot">
+      <button class="o-link" type="button" id="addCustomer">Add A Customer</button>
+      <button class="o-link" type="button" id="exportCsv">Download A Copy</button>
+    </div>
+  </div>
+</main>
+
+<!-- One customer -->
+<main class="o-screen" data-screen-panel="customer" aria-label="Customer">
+  <div class="o-wrap">
+    <a class="o-back" href="#/customers">‹ My Customers</a>
+    <div id="customerDetail"></div>
+  </div>
+</main>
+
+<!-- Save customer and thank-you flow -->
+<div class="o-modal" id="flow" hidden>
+  <div class="o-scrim" data-close-flow></div>
+  <div class="o-sheet" role="dialog" aria-modal="true" aria-labelledby="flowTitle" id="flowSheet"></div>
+</div>
+
+<div class="sheet" id="marketSheet" hidden><div class="sheet-card">
+  <div class="sheet-head"><h2>Market Price</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div id="marketBody"></div>
+</div></div>
+<div class="sheet" id="reprintSheet" hidden><div class="sheet-card wide-card">
+  <div class="sheet-head"><h2 id="reprintTitle">Receipt</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="actions"><button class="button button-primary big" type="button" id="rpPrint">Print</button><button class="button button-secondary big" type="button" id="rpPdf">Download PDF</button></div>
+  <div id="reprintHost"></div>
+</div></div>
+
+<div class="toast" id="toast" hidden><span id="toastText"></span><button type="button" id="toastUndo">Undo</button></div>
+<div id="printHost" aria-hidden="true"></div>
+
+<script type="module" src="/owner/owner.js"></script>
+</body>
+</html>

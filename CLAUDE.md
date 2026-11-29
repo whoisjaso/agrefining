@@ -329,3 +329,5 @@ Or copy those paths from `/workspace/agrefining-media/hero-v1-backup/`. Then run
 
   Item B was not changed: `app.agrefining.com` is still on the project. Item 2 (calculator) is still waiting on Ideola's file. PR #17 is a stale open draft (see section 0 heads-up); not closed or merged.
 - **Claude Code:** if you pick up item 2 (calculator) or anything else here, leave a note in this section first so we don't both edit the same files.
+
+- **Nov 28, 2026 (Grok Bot):** Owner dashboard at `/owner` on branch `owner-dashboard`, **not merged and not deployed**. Combines calculator v3b (New Sale) and the customer book (My Customers) with a Receipts screen and the live silver price. Locked by `/api/owner` (`OWNER_ACCESS_CODE`, falls back to `DESK_ACCESS_CODE`; signed cookie with `OWNER_COOKIE_SECRET`). Storage is localStorage on Dennis's device for now; D1 later. Texts go from Dennis's phone via `sms:` links. Going-live steps, including the Worker `/api/owner` route, are in `docs/owner-dashboard.md`. `/desk` untouched.

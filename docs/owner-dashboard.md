@@ -1,0 +1,31 @@
+# Owner Dashboard (/owner)
+
+Private dashboard for Dennis on phone and iPad: New Sale (the v3b silver calculator), My Customers and Receipts, with the live silver price on the home screen. `noindex, nofollow`, not in the sitemap, the nav or `llms.txt`.
+
+## What is where
+- `src/owner/index.html`, `owner.mjs`, `owner.css`: sign-in, home, receipts, My Customers, customer page, save-customer and thank-you flow.
+- `src/owner/calc.mjs`, `calc.css`, `pdf.mjs`, `pdf-fonts.mjs`, `biz.mjs`: the calculator v3b, ported. Pricing is `src/desk/pricing.mjs`, imported as a module and copied unchanged into `dist/owner/pricing.js` by `scripts/build-owner.mjs`. Stage stays off (`ENABLE_STAGE_MODE: false`). Owner View band and toggle, price lock at the first item, receipts numbered from No. 1001, Letter and 80 mm PDF.
+- Market price: `/api/spot` every 10 minutes (and when the tab comes back), then `api.gold-api.com` straight from the browser if `/api/spot` fails, then the last known price or a price typed by hand.
+- `src/owner/book.mjs`: the customer book. `api/owner.js`: sign-in.
+
+## Sign-in
+`/api/owner` checks the code on the server against `OWNER_ACCESS_CODE` (or `DESK_ACCESS_CODE` when that is not set), with a timing-safe compare and 8 tries per 15 minutes per IP. On success it sets `ag_owner`, an HMAC-SHA256 signed cookie (`HttpOnly; Secure; SameSite=Strict; Path=/`, 90 days). The dashboard does not load the calculator or show any screen until `GET /api/owner` returns 200. Sign Out clears the cookie. The code is never in the repo.
+
+## Storage (this build)
+Everything Dennis saves is in the browser's localStorage on the device he uses:
+- `agowner:customers`: customers with their sales (receipt number, date, payment, items, total), consent to text or email and when, thank-you sends, STOP. Reserved for member sign-ups: `photo_url`, `account_status` ("guest"), `member_id`. Never stored: ID numbers, signatures, addresses, margins.
+- `agcalc:history`, `agcalc:next`, `agcalc:opts`, `agcalc:view`, `agcalc:silver`, `agcalc:gold`: the calculator's receipts (with the private margin, shown only in Owner View), next receipt number and settings.
+Clearing the browser or switching devices loses them. My Customers has Download A Copy (CSV). The plan is to move both to Cloudflare D1 behind `/api/owner` (schema in `/workspace/agrefining-crm/PLAN.md`).
+
+## Thank-you messages
+Texts go from Dennis's own phone: the button is an `sms:` link with the message filled in. Email opens his own mail app (`mailto:`). Nothing is sent by a server. The review link is `agrefining.com/r` (or `/resena` in Spanish), which already redirects to the Reviews page.
+
+## Tests
+`npm test` (includes `tests/owner.test.mjs`) and, after `npm run build`, `npm run test:owner` (headless phone and iPad run; `--shots <dir>` saves screenshots).
+
+## Going live (only after Jason says go)
+1. Set the secrets (Vercel project `agrefining`, Production): `OWNER_ACCESS_CODE` (the code Dennis types) and `OWNER_COOKIE_SECRET` (a long random string). Dennis or Jason types the code into the dashboard; it is never sent in chat.
+2. Merge the branch to `main`. Vercel builds it and runs `/api/owner`.
+3. The live site is the Cloudflare Worker, which only proxies the API paths it knows. In `/workspace/ag-cf/cloudflare/worker.mjs` add `"/api/owner": owner` (import `../api/owner.js`) to `API`, so it is proxied to Vercel like `/api/spot`. Optionally add `path.startsWith("/owner")` to the `noindex` / `no-store` header rule.
+4. Rebuild and upload the Worker the usual way: `npm run build`, copy `dist` into `/workspace/ag-cf/dist`, `node cloudflare/build.mjs`, run `.cf-deploy/kv*.js` then `.cf-deploy/deploy.js` with the Cloudflare MCP `execute` tool.
+5. Check `https://www.agrefining.com/owner` shows Owner Sign In, a wrong code is refused, `GET /api/owner` is 401 signed out, and `/`, `/sell`, `/desk`, `/api/spot` still return 200. Then Dennis adds it to his iPad home screen (Share, Add To Home Screen).
