@@ -638,6 +638,8 @@ async function runMargin(label, viewport, isMobile) {
   assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "My Margins does not open in Customer View");
   await go("#/money");
   assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "My Money does not open in Customer View");
+  await go("#/setup");
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "the walkthrough does not open in Customer View");
   await page.click("#viewBtn");
   await page.click("#homeBtn");
   await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
@@ -652,94 +654,138 @@ async function runMargin(label, viewport, isMobile) {
   await page.click("#homeMoney");
   await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
   assert.equal(await text("#moneyBody"), "Today You Made $703 This Week $703");
-  assert.deepEqual((await page.locator(".y-links > *").allInnerTexts()).map((t) => t.trim()), ["My Margins", "Receipts"]);
+  assert.deepEqual((await page.locator(".y-links > *").allInnerTexts()).map((t) => t.trim()), ["Receipts"]);
   await tapOk(page, `${label} money`, "[data-screen-panel=money]"); await textOk(page, `${label} money`, "[data-screen-panel=money]");
   await shot(page, tag("3b-my-money"));
 
-  // 3. My Margins: plain words, one row per item, with a live example
-  await page.click("#moneyMargins");
-  await page.waitForSelector("[data-screen-panel=margins]", { state: "visible" });
-  assert.match(await text("#marginsBody"), /These numbers decide what you pay and what you make\. They are starting numbers\. They can be changed\./);
-  assert.match(await text("#marginsBody"), /Starting Numbers Only\. Jason Still Has To Confirm The Real Ones With You\./);
-  assert.equal(await page.locator("#marginsBody .m-row").count(), 10, "one row for each item he buys");
-  assert.equal(await page.locator('#marginsBody [data-m="plated"]').count(), 0);
-  const row = () => text('#marginsBody [data-m="sterling"]');
-  assert.equal(await row(), "Sterling Silver Pay Them 80% I Get Back 95% 500 Grams: Pay $374.72, You Make $70");
-  assert.equal(/recovery|spread|basis/i.test(await text("[data-screen-panel=margins]")), false, "no jargon");
-  assert.equal(await page.getAttribute("#mFloor", "aria-pressed"), "false"); assert.equal(await page.getAttribute("#mTiers", "aria-pressed"), "false");
-  await tapOk(page, `${label} margins`, "[data-screen-panel=margins]"); await textOk(page, `${label} margins`, "[data-screen-panel=margins]");
-  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1, `${label}: My Margins does not run off the side`);
-  await shot(page, tag("4-my-margins"));
+  // 3. My Money shows his numbers as pictures and big figures. Until he answers, they are labeled as starting numbers.
+  const card = (name) => text(`#moneySummary .n-card:has-text("${name}")`);
+  assert.match(await text("#moneySummary"), /Starting Numbers Only\. Jason Still Has To Confirm The Real Ones With You\./);
+  assert.equal(await page.locator("#moneySummary .n-card").count(), 10, "one card for each item he buys");
+  assert.equal(await page.locator("#moneySummary .n-card svg").count(), 10, "each with its picture");
+  assert.equal(await card("Sterling Silver"), "Sterling Silver 500 Grams: You Make $70 You Pay 80%");
+  assert.equal(await text("#changeAnswers"), "Set My Numbers");
+  assert.equal(/recovery|melt|spread|margin|basis/i.test(await text("[data-screen-panel=money]")), false, "no jargon on My Money");
+  await tapOk(page, `${label} money, numbers`, "[data-screen-panel=money]"); await textOk(page, `${label} money, numbers`, "[data-screen-panel=money]");
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1, `${label}: My Money does not run off the side`);
 
-  // 4. Change Pay Them: the example moves at once, it is saved, and the next sale uses it
-  await page.click('#marginsBody [data-m="sterling"]');
-  await page.waitForSelector("#marginSheet", { state: "visible" });
-  assert.equal(await text("#marginTitle"), "Sterling Silver");
-  await tapOk(page, `${label} margin sheet`, "#marginSheet"); await textOk(page, `${label} margin sheet`, "#marginSheet");
-  for (let i = 0; i < 5; i++) await page.click('#marginSheet [data-step="base.pay"] [data-d="-1"]');
-  assert.equal(await text('#marginSheet [data-step="base.pay"] b'), "75%");
-  assert.equal(await text('#marginSheet [data-ex="base"]'), "500 Grams: Pay $351.30, You Make $94", "the example follows the percent");
-  await shot(page, tag("5-margin-item"));
-  await page.click("#marginSheet [data-close]");
-  assert.match(await row(), /Pay Them 75% I Get Back 95% 500 Grams: Pay \$351\.30, You Make \$94/);
-  assert.equal((await stored()).rates.sterling.pay, 0.75); assert.equal(await page.evaluate(() => localStorage.getItem("agdesk:settings")), null, "the Buy Desk's settings are never written");
+  // 4. The walkthrough: one question to a page, a picture, a few words, big taps
+  const q = () => text("#setupBody .w-q"), choices = async () => (await page.locator("#setupBody .w-choice").allInnerTexts()).map((t) => t.trim());
+  const pick = (label2) => page.locator("#setupBody .w-choice, #setupBody .button, #setupBody .w-tile", { hasText: new RegExp(`^\\s*${label2.replace(/[$.?]/g, "\\$&")}\\s*$`) }).first().click();
+  const onePage = async (what) => {                                     // every page: one question, a picture, nothing clipped, big taps, big words
+    const shape = await page.evaluate(() => { const b = document.querySelector("#setupBody"); return { qs: b.querySelectorAll("h1").length, pics: b.querySelectorAll(".w-pic svg, .w-tile svg").length, words: b.querySelector("h1").textContent.trim().split(/\s+/).length, over: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth, header: getComputedStyle(document.querySelector(".o-header")).display }; });
+    assert.equal(shape.qs, 1, `${label} ${what}: one question to a page`); assert.ok(shape.pics >= 1, `${label} ${what}: a picture`); assert.ok(shape.words <= 8, `${label} ${what}: a few words`);
+    assert.ok(shape.over <= 1 && shape.side <= 1, `${label} ${what}: fits the screen (${shape.over}px over)`); assert.equal(shape.header, "none", "nothing else on the screen");
+    assert.equal(/recovery|melt|spread|margin|basis/i.test(await text("[data-screen-panel=setup]")), false, `${label} ${what}: no jargon`);
+    await tapOk(page, `${label} ${what}`, "[data-screen-panel=setup]"); await textOk(page, `${label} ${what}`, "[data-screen-panel=setup]");
+  };
+  await page.click("#changeAnswers");
+  await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await settle(page, 450);
+  assert.equal(await q(), "Your Numbers"); await onePage("intro"); await shot(page, tag("4-setup-start"));
+  assert.equal(await page.locator("#setupBody [data-reset]").count(), 0, "nothing to go back to yet");
+  await pick("Start");
+  assert.equal(await q(), "When You Buy This, You Pay About…"); assert.deepEqual(await choices(), ["70%", "75%", "80%", "85%", "Other"]);
+  assert.equal(await text('#setupBody .w-choice[aria-pressed="true"]'), "80%", "his current number is marked"); assert.equal(await text("#setupBody .w-item"), "Sterling Silver");
+  await settle(page, 450); await onePage("you pay"); await shot(page, tag("5-setup-you-pay"));
+  await pick("75%");
+  assert.equal(await q(), "The Refiner Pays You About…"); assert.deepEqual(await choices(), ["90%", "93%", "95%", "98%", "Other"]);
+  await settle(page, 450); await onePage("refiner pays");
+  await pick("95%");
+  assert.equal(await q(), "On 500 Grams"); assert.equal(await text("#setupBody .w-two"), "You Pay $351.30 You Make $94", "the dollars, worked out for him");
+  await settle(page, 450); await onePage("check"); await shot(page, tag("6-setup-check"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("agcalc:margins")), null, "nothing is saved until the end");
+  await pick("Looks Right");
+  assert.equal(await q(), "Set Other Items Too?"); await settle(page, 450); await onePage("other items");
+  await pick("Yes");
+  assert.equal(await q(), "Which One?"); assert.equal(await page.locator("#setupBody .w-tile").count(), 9); assert.equal(await page.locator('#setupBody [data-item="plated"]').count(), 0);
+  await settle(page, 450); await tapOk(page, `${label} which one`, "[data-screen-panel=setup]"); await textOk(page, `${label} which one`, "[data-screen-panel=setup]"); await shot(page, tag("7-setup-which-one"));
+  // coins, with an in-between number through Other
+  await page.click('#setupBody [data-item="coins"]');
+  assert.deepEqual(await choices(), ["80%", "85%", "90%", "95%", "Other"]); assert.equal(await text("#setupBody .w-item"), "Silver Coins");
+  await pick("Other");
+  assert.equal(await text("#setupBody .w-step b"), "90%"); await settle(page, 450); await onePage("other number");
+  await page.click('#setupBody [data-d="-1"]'); await page.click('#setupBody [data-d="-1"]');
+  assert.equal(await text("#setupBody .w-step b"), "88%");
+  await pick("Next"); await pick("98%");
+  assert.equal(await q(), "On 40 Coins"); await pick("Looks Right");
+  assert.equal(await page.getAttribute('#setupBody [data-item="coins"]', "data-done"), "true", "the item he set is ticked");
+  // bars: an answer that would lose money is stopped on the spot
+  await page.click('#setupBody [data-item="bullion"]');
+  await pick("97%"); await pick("94%");
+  assert.equal(await q(), "This Loses Money"); assert.equal(await page.locator("#setupBody [data-yes]").count(), 0, "a losing answer cannot be accepted");
+  await settle(page, 450); await onePage("loses money"); await shot(page, tag("8-setup-loses-money"));
+  await pick("Pick Again");
+  assert.equal(await q(), "When You Buy This, You Pay About…"); await pick("92%"); await pick("99%"); await pick("Looks Right");
+  await pick("Done");
+  assert.equal(await q(), "Warn You On Small Sales?"); await settle(page, 450); await onePage("small sales");
+  await pick("Yes");
+  assert.equal(await q(), "Warn When You Make Under…"); assert.deepEqual(await choices(), ["$10", "$20", "$50", "Other"]);
+  await pick("$50");
+  assert.equal(await q(), "Pay More On Big Lots?"); await settle(page, 450); await onePage("big lots");
+  await pick("Yes");
+  assert.equal(await q(), "A Big Lot Is Over…"); assert.deepEqual(await choices(), ["500 Grams", "1,000 Grams", "2,000 Grams", "Other"]);
+  await pick("500 Grams");
+  assert.equal(await q(), "On Big Lots, You Pay About…"); assert.deepEqual(await choices(), ["77%", "80%", "83%", "Other"], "more than he pays now, less than the refiner pays him");
+  await pick("Other");
+  for (let i = 0; i < 5; i++) await page.click('#setupBody [data-d="1"]');
+  assert.equal(await text("#setupBody .w-step b"), "85%"); await pick("Next");
+  assert.equal(await q(), "On 1,000 Grams"); assert.equal(await text("#setupBody .w-two"), "You Pay $796.27 You Make $94");
+  assert.equal(await page.evaluate(() => localStorage.getItem("agcalc:margins")), null, "still nothing saved");
+  await pick("Looks Right");
+  assert.equal(await q(), "All Set"); await settle(page, 450); await onePage("all set");
+  const saved = await stored();
+  assert.deepEqual([saved.rates.sterling, saved.rates.coins, saved.rates.bullion, saved.rates.scrap], [{ pay: 0.75, back: 0.95 }, { pay: 0.88, back: 0.98 }, { pay: 0.92, back: 0.99 }, { pay: 0.75, back: 0.93 }], "his answers, and the starting numbers where he did not answer");
+  assert.deepEqual([saved.floor, saved.tiers.on, saved.tiers.bands.sterling, saved.setup.done], [{ on: true, amount: 50 }, true, { cut: 500, over: { pay: 0.85, back: 0.95 } }, true]);
+  assert.equal(await page.evaluate(() => localStorage.getItem("agdesk:settings")), null, "the Buy Desk's settings are never written");
+  await pick("See My Money");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal((await text("#moneySummary")).includes("Starting Numbers Only"), false, "they are his numbers now");
+  assert.equal(await text("#changeAnswers"), "Change My Answers");
+  assert.equal(await card("Sterling Silver"), "Sterling Silver 500 Grams: You Make $94 You Pay 75%");
+  assert.equal(await card("Small Sale Warning"), "Small Sale Warning Under $50"); assert.equal(await card("Big Lots"), "Big Lots Over 500 Grams You Pay 85%");
+  await tapOk(page, `${label} money, his numbers`, "[data-screen-panel=money]"); await textOk(page, `${label} money, his numbers`, "[data-screen-panel=money]");
+  await shot(page, tag("9-my-money-his-numbers"));
+
+  // 5. The sale just shows the right numbers: his share, the small-sale warning, and the big-lot numbers
   await go("#/sale");
   await page.click('#quick [data-mat="sterling"]');
   for (const k of ["1", "0", "0"]) await page.click(`#pad [data-k="${k}"]`);
   await page.click("#toPay");
-  assert.equal(await text("#payBig"), "$70.26"); assert.equal(await text("#marginLine"), "You Make $19 · 20%", "the sale uses his new number");
-  const receipt = await page.evaluate(() => window.__ag.history()[0]);
-  assert.equal(receipt.total, 3747.17, "the receipt already paid keeps the numbers it was saved with"); assert.equal(Math.round(receipt.private.spread), 703);
-
-  // 5. Minimum I Make: off by default; on, it warns and leaves the payout alone
-  await go("#/margins");
-  await page.click("#mFloor");
-  assert.equal(await page.getAttribute("#mFloor", "aria-pressed"), "true"); assert.equal(await text('#marginsBody [data-step="floor"] b'), "$0", "he picks the amount, not us");
-  for (let i = 0; i < 10; i++) await page.click('#marginsBody [data-step="floor"] [data-d="1"]');
-  assert.equal(await text('#marginsBody [data-step="floor"] b'), "$50");
-  await tapOk(page, `${label} margins, minimum on`, "[data-screen-panel=margins]");
-  await go("#/sale");
+  assert.equal(await text("#payBig"), "$70.26"); assert.equal(await text("#marginLine"), "You Make $19 · 20%", "the sale uses his answer");
   await page.evaluate(() => { window.__ag.market.status = "closed"; window.__ag.paintMarket(); });   // the fullest the pay card gets
   assert.equal(await text("#floorLine"), "This Sale Makes Less Than Your Minimum");
-  assert.equal(await text("#payBig"), "$70.26", "the warning never changes what he pays"); assert.equal(await page.isEnabled("#payBtn"), true, "he can still pay");
+  assert.equal(await page.isEnabled("#payBtn"), true, "a warning only: he can still pay, and the amount is unchanged");
   assert.equal(await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#floorLine")).color.match(/\d+/g).map(Number); return c[0] > 200 && c[1] > 170 && c[2] < 180; }), true, "the warning is amber");
   await tapOk(page, `${label} pay, warning`); await textOk(page, `${label} pay, warning`); await fits("pay, with the warning");
-  await shot(page, tag("6-pay-below-minimum"));
+  await shot(page, tag("6b-pay-below-minimum"));
   await page.click("#toCustomer");
   assert.equal(await page.isVisible("#floorLine"), false, "the warning is hidden in Customer View");
   await page.click("#viewBtn");
   await weigh(5000);
+  assert.equal(await text("#payBig"), "$3,981.37"); assert.equal(await text("#marginLine"), "You Make $468 · 10%", "over 500 grams uses the big-lot number");
   assert.equal(await page.isVisible("#floorLine"), false, "a big lot clears the minimum");
-
-  // 6. Larger Lots: off by default; on, nothing changes until the second set is typed
-  const before = await text("#payBig");
-  await go("#/margins");
-  await page.click("#mTiers");
-  assert.equal(await page.getAttribute("#mTiers", "aria-pressed"), "true");
-  assert.match(await row(), /Up To 500 Grams Pay Them 75% I Get Back 95% .* Over 500 Grams Pay Them 75% I Get Back 95% 1,000 Grams: Pay \$702\.59/);
-  await go("#/sale"); assert.equal(await text("#payBig"), before, "turning Larger Lots on changes nothing by itself");
-  await go("#/margins");
-  await page.click('#marginsBody [data-m="sterling"]');
-  for (let i = 0; i < 10; i++) await page.click('#marginSheet [data-step="over.pay"] [data-d="1"]');
-  assert.equal(await text('#marginSheet [data-step="over.pay"] b'), "85%"); assert.equal(await text('#marginSheet [data-step="base.pay"] b'), "75%");
-  await tapOk(page, `${label} margin sheet, larger lots`, "#marginSheet"); await textOk(page, `${label} margin sheet, larger lots`, "#marginSheet");
-  await page.click("#marginSheet [data-close]");
-  await shot(page, tag("7-my-margins-larger-lots"));
-  await go("#/sale");
-  assert.equal(await text("#payBig"), "$3,981.37"); assert.equal(await text("#marginLine"), "You Make $468 · 10%", "over 500 grams uses the larger-lot numbers");
   await weigh(500);
-  assert.equal(await text("#payBig"), "$351.30", "exactly 500 grams is still Up To 500"); assert.equal(await text("#marginLine"), "You Make $94 · 20%");
+  assert.equal(await text("#payBig"), "$351.30", "exactly 500 grams is not a big lot"); assert.equal(await text("#marginLine"), "You Make $94 · 20%");
+  const receipt = await page.evaluate(() => window.__ag.history()[0]);
+  assert.equal(receipt.total, 3747.17, "the receipt already paid keeps the numbers it was saved with"); assert.equal(Math.round(receipt.private.spread), 703);
 
-  // 7. Back To Starting Numbers, with a confirm
-  await go("#/margins");
-  await page.click("#mReset"); await page.waitForSelector("#resetSheet", { state: "visible" });
-  await tapOk(page, `${label} reset`, "#resetSheet");
-  await page.click("#resetSheet .button-secondary[data-close]");
-  assert.equal((await stored()).rates.sterling.pay, 0.75, "Keep Mine keeps his numbers");
-  await page.click("#mReset"); await page.click("#mResetYes");
-  assert.equal(await row(), "Sterling Silver Pay Them 80% I Get Back 95% 500 Grams: Pay $374.72, You Make $70");
+  // 6. Leaving partway changes nothing
+  await go("#/setup"); await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await pick("Start"); await pick("70%");
+  assert.equal(await page.isVisible("#setupBack"), true); await page.click("#setupBack");
+  assert.equal(await q(), "When You Buy This, You Pay About…", "Back goes one page back");
+  await pick("70%"); await page.click("#setupClose");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal((await stored()).rates.sterling.pay, 0.75, "closing partway keeps what he had");
+
+  // 7. He can go back to the starting numbers
+  await page.click("#changeAnswers"); await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await pick("Use Starting Numbers");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
   const fresh = await stored();
-  assert.deepEqual([fresh.rates.sterling, fresh.tiers.on, fresh.tiers.bands.sterling.over, fresh.floor], [{ pay: 0.8, back: 0.95 }, false, null, { on: false, amount: 0 }]);
+  assert.deepEqual([fresh.rates.sterling, fresh.rates.coins, fresh.tiers.on, fresh.tiers.bands.sterling.over, fresh.floor, fresh.setup.done], [{ pay: 0.8, back: 0.95 }, { pay: 0.9, back: 0.98 }, false, null, { on: false, amount: 0 }, false]);
+  assert.equal(await text("#changeAnswers"), "Set My Numbers");
   await go("#/sale"); assert.equal(await text("#payBig"), "$374.72", "the sale in hand goes back too"); assert.equal(await text("#marginLine"), "You Make $70 · 15%");
 
   // 8. The book and the receipts say what he made; the customer record never does
@@ -842,27 +888,36 @@ async function runDesk(label, viewport) {
   await page.waitForFunction(() => /Sample Customer 5/.test(document.querySelector("#customerPane").textContent));
   assert.equal(await page.locator("#custNote").count(), 1, "one customer open at a time");
 
-  // My Money, then My Margins as a grid
+  // My Money: the two figures, then his numbers as a grid of pictures
   await page.click("[data-screen-panel=customers] .o-back");
   await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
   assert.equal(await text("#homeMade"), "Today You Made $703 · This Week $703");
   await page.click("#homeMoney");
   await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
   assert.equal(await text("#moneyBody"), "Today You Made $703 This Week $703");
-  await tapOk(page, `${label} money`, "[data-screen-panel=money]"); await textOk(page, `${label} money`, "[data-screen-panel=money]"); await noSideScroll("money"); await fits("money");
+  assert.equal(await cols("#moneySummary .n-card"), viewport.width >= 1440 ? 3 : 2, `${label}: his numbers are a grid`);
+  await tapOk(page, `${label} money`, "[data-screen-panel=money]"); await textOk(page, `${label} money`, "[data-screen-panel=money]"); await noSideScroll("money");
   await shot(page, tag("7-my-money"));
-  await page.click("#moneyMargins");
-  await page.waitForSelector("[data-screen-panel=margins]", { state: "visible" });
-  assert.equal(await cols("#marginsBody .m-row"), viewport.width >= 1440 ? 3 : 2, `${label}: My Margins is a grid`);
-  await tapOk(page, `${label} margins`, "[data-screen-panel=margins]"); await textOk(page, `${label} margins`, "[data-screen-panel=margins]"); await noSideScroll("margins");
-  await shot(page, tag("8-my-margins"));
-  await page.click('#marginsBody [data-m="sterling"]'); await page.waitForSelector("#marginSheet", { state: "visible" });
-  await page.click('#marginSheet [data-step="base.pay"] [data-d="-1"]');
-  assert.equal(await text('#marginSheet [data-step="base.pay"] b'), "79%");
-  await page.click("#marginSheet [data-close]");
-  await page.click("[data-screen-panel=margins] .o-back");
+
+  // The walkthrough: the picture on the left, the question and its answers on the right
+  const pick = (label2) => page.locator("#setupBody .w-choice, #setupBody .button", { hasText: new RegExp(`^\\s*${label2}\\s*$`) }).first().click();
+  const wide = async (what) => { const pic = await box("#setupBody .w-pic"), ask = await box("#setupBody .w-ask"); if (!(pic.right + 24 <= ask.left && pic.width >= 180 && ask.width >= viewport.width * 0.35)) layout.push(`${label} ${what}: picture and question side by side (${Math.round(pic.width)}, ${Math.round(ask.width)})`);
+    await settle(page, 450); await fits(what); await noSideScroll(what); await tapOk(page, `${label} ${what}`, "[data-screen-panel=setup]"); await textOk(page, `${label} ${what}`, "[data-screen-panel=setup]"); };
+  await page.click("#changeAnswers");
+  await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await wide("setup start"); await pick("Start");
+  await wide("setup you pay"); await shot(page, tag("8-setup-you-pay"));
+  await pick("80%"); await wide("setup refiner pays"); await pick("95%");
+  assert.equal(await text("#setupBody .w-two"), "You Pay $374.72 You Make $70");
+  await wide("setup check"); await shot(page, tag("9-setup-check"));
+  await pick("Looks Right"); await wide("setup other items"); await pick("Not Now");
+  await wide("setup small sales"); await pick("No");
+  await wide("setup big lots"); await pick("No");
+  assert.equal(await text("#setupBody .w-q"), "All Set"); await wide("setup all set");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agcalc:margins")).setup.done), true);
+  await pick("See My Money");
   await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
-  assert.equal(await page.evaluate(() => document.body.dataset.screen), "money", "My Margins goes back to My Money");
+  assert.equal(await text("#changeAnswers"), "Change My Answers");
   assert.deepEqual(layout, [], `${label} layout`);
   assert.deepEqual(errors, [], `${label} console errors`);
   await context.close();

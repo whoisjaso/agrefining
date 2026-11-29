@@ -27,7 +27,8 @@ export function startingMargins(mats = MATERIALS) {
     rates: Object.fromEntries(mats.map((m) => [m.id, { pay: m.payout, back: m.recovery }])),
     // "over" is null until he sets it, which means "same as the main numbers": turning Larger Lots on changes nothing by itself.
     tiers: { on: false, bands: Object.fromEntries(mats.map((m) => [m.id, { cut: START_CUT[bandUnit(m)], over: null }])) },
-    floor: { on: false, amount: 0 }
+    floor: { on: false, amount: 0 },
+    setup: { done: false }                        // true once he has answered the walkthrough himself
   };
 }
 
@@ -46,6 +47,7 @@ export function cleanMargins(raw, mats = MATERIALS) {
   out.tiers.on = r.tiers?.on === true;
   const amount = Number(r.floor?.amount);
   out.floor = { on: r.floor?.on === true, amount: Number.isFinite(amount) && amount > 0 ? Math.min(FLOOR_MAX, Math.round(amount * 100) / 100) : 0 };
+  out.setup = r.setup?.done === true ? { done: true, at: typeof r.setup.at === "string" ? r.setup.at : null } : { done: false };
   return out;
 }
 

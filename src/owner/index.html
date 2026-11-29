@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="/owner/calm.css">
 <link rel="stylesheet" href="/owner/margin.css">
 <link rel="stylesheet" href="/owner/home.css">
+<link rel="stylesheet" href="/owner/setup.css">
 <link rel="stylesheet" href="/owner/guide.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
@@ -177,12 +178,11 @@
   </div>
 </main>
 
-<!-- My Margins: what he pays and what he gets back, per item -->
-<main class="o-screen" data-screen-panel="margins" aria-labelledby="marginsTitle">
-  <div class="o-wrap">
-    <a class="o-back" href="#/money"><i data-ic="back"></i> My Money</a>
-    <h1 id="marginsTitle"><i data-ic="dollar"></i>My Margins</h1>
-    <div id="marginsBody"></div>
+<!-- My Numbers: a short walkthrough, one question to a page -->
+<main class="o-screen" data-screen-panel="setup" aria-label="My Numbers">
+  <div class="w-wrap">
+    <div class="w-bar"><button class="s-top" type="button" id="setupBack" hidden><i data-ic="back"></i><span>Back</span></button><a class="s-top w-close" href="#/money" id="setupClose">Close</a></div>
+    <div id="setupBody"></div>
   </div>
 </main>
 
@@ -192,8 +192,8 @@
     <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
     <h1 id="moneyTitle"><i data-ic="dollar"></i>My Money</h1>
     <div class="y-two" id="moneyBody"></div>
+    <section class="n-sum" id="moneySummary" aria-label="My Numbers"></section>
     <nav class="s-menu y-links" aria-label="My Money">
-      <a href="#/margins" id="moneyMargins"><i data-ic="dollar"></i><span>My Margins</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
       <a href="#/receipts" id="moneyReceipts"><i data-ic="receipt"></i><span>Receipts</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
     </nav>
   </div>
@@ -290,16 +290,6 @@
     <li><i data-art="ask"></i><span>Ask Before Texting</span></li>
   </ul>
   <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
-</div></div>
-
-<div class="sheet" id="marginSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2 id="marginTitle">Item</h2><button class="x" type="button" data-close>Done</button></div>
-  <div id="marginBody"></div>
-</div></div>
-
-<div class="sheet" id="resetSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Back To Starting Numbers?</h2><button class="x" type="button" data-close>Close</button></div>
-  <div class="actions m-reset"><button class="button button-primary big" type="button" id="mResetYes">Yes, Start Over</button><button class="button button-secondary big" type="button" data-close>Keep Mine</button></div>
 </div></div>
 
 <div class="sheet" id="moreSheet" hidden><div class="sheet-card">

@@ -6,6 +6,7 @@ import test from "node:test";
 import { MATERIALS, materialById, priceItem } from "../src/desk/pricing.mjs";
 import { MARGIN_KEY, startingMargins, cleanMargins, ratesFor, priceWith, quantityFor, exampleFor, belowFloor, madeTotals } from "../src/owner/margins.mjs";
 import { createBook, orderFromReceipt } from "../src/owner/book.mjs";
+import { payChoices, backChoices, bigLotChoices, losesMoney, FLOOR_CHOICES } from "../src/owner/setup.mjs";
 
 const MATS = MATERIALS.filter((m) => m.id !== "plated");
 const sterling = materialById("sterling");
@@ -136,7 +137,7 @@ test("the customer book still keeps no margin: no private, spread, melt or retur
 });
 
 test("owner files: the margin work keeps the house rules", () => {
-  for (const f of ["margins.mjs", "margin.css", "sale.mjs", "index.html", "owner.mjs"]) {
+  for (const f of ["margins.mjs", "margin.css", "setup.mjs", "setup.css", "home.css", "sale.mjs", "index.html", "owner.mjs"]) {
     const s = readFileSync(new URL(`../src/owner/${f}`, import.meta.url), "utf8");
     assert.equal(s.includes(String.fromCharCode(0x2014)), false, `${f}: no em dashes`);
     assert.equal(/class="[^"]*\b(pill|badge)\b/.test(s), false, `${f}: no pills or badges`);
@@ -144,10 +145,14 @@ test("owner files: the margin work keeps the house rules", () => {
     assert.equal(s.includes("agdesk:"), false, `${f}: never touches the Buy Desk's own settings`);
   }
   const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), sale = readFileSync(new URL("../src/owner/sale.mjs", import.meta.url), "utf8");
-  assert.match(html, /<span>My Margins<\/span>/);
-  assert.match(sale, /Starting Numbers Only\. Jason Still Has To Confirm The Real Ones With You\./, "the defaults are labeled as placeholders");
-  assert.match(sale, /These numbers decide what you pay and what you make\. They are starting numbers\. They can be changed\./);
-  for (const jargon of ["Recovery", "Spread", "Basis Points"]) assert.equal(new RegExp(`>[^<]*\\b${jargon}\\b`).test(html), false, `no "${jargon}" on screen`);
+  const walk = readFileSync(new URL("../src/owner/setup.mjs", import.meta.url), "utf8");
+  assert.match(walk, /Starting Numbers Only\. Jason Still Has To Confirm The Real Ones With You\./, "until he answers, the numbers are labeled as placeholders");
+  for (const q of ["When You Buy This, You Pay About", "The Refiner Pays You About", "Set Other Items Too?", "Warn You On Small Sales?", "Pay More On Big Lots?", "Change My Answers"]) assert.ok(walk.includes(q), q);
+  // plain words only: nothing he reads says recovery, melt, spread or margin
+  const shown = [...walk.matchAll(/>([A-Z][A-Za-z ,.?'%:]+)</g), ...walk.matchAll(/"([A-Z][^"]*)"/g)].map((m) => m[1]).join(" | ") + " " + html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
+  assert.ok(shown.includes("Set Other Items Too?") && shown.includes("Hi Dennis"), "the check reads the words on screen");
+  for (const jargon of ["Recovery", "Melt", "Spread", "Margin", "Basis Points"]) assert.equal(new RegExp(`\\b${jargon}`, "i").test(shown), false, `no "${jargon}" on screen`);
+  assert.equal(html.includes('data-screen-panel="margins"') || html.includes("marginSheet"), false, "the settings screen is gone");
   // the receipt and the PDF never carry what he makes
   const pdf = readFileSync(new URL("../src/owner/pdf.mjs", import.meta.url), "utf8");
   assert.equal(/private|spread|You Make/.test(pdf), false, "the PDF has no margin");
@@ -155,4 +160,23 @@ test("owner files: the margin work keeps the house rules", () => {
   assert.ok(receipt.length > 200); assert.equal(/private|spread|You Make/.test(receipt), false, "the printed receipt has no margin");
   const owner = readFileSync(new URL("../src/owner/owner.mjs", import.meta.url), "utf8");
   assert.match(owner, /One thank-you text with a review link\. Reply STOP to opt out\. Msg &amp; data rates may apply\.|One thank-you text with a review link\. Reply STOP to opt out\. Msg & data rates may apply\./, "the consent line is unchanged");
+});
+
+test("the walkthrough offers big choices around the starting number, and never lets a losing answer through", () => {
+  assert.deepEqual(payChoices(sterling), [0.7, 0.75, 0.8, 0.85]);
+  assert.deepEqual(backChoices(sterling), [0.9, 0.93, 0.95, 0.98]);
+  for (const m of MATS) { assert.ok(payChoices(m).includes(m.payout), m.id); assert.ok(backChoices(m).includes(m.recovery), m.id); assert.ok([...payChoices(m), ...backChoices(m)].every((v) => v > 0 && v <= 1), m.id); }
+  assert.deepEqual(FLOOR_CHOICES, [10, 20, 50]);
+  // a big-lot choice is always more than he pays now and less than the refiner pays him
+  assert.deepEqual(bigLotChoices(0.8, 0.95), [0.82, 0.85, 0.88]);
+  assert.deepEqual(bigLotChoices(0.9, 0.95), [0.92], "choices that would lose money are not offered");
+  assert.equal(losesMoney({ pay: 0.8, back: 0.95 }), false);
+  assert.equal(losesMoney({ pay: 0.95, back: 0.95 }), true, "paying what the refiner pays makes nothing");
+  assert.equal(losesMoney({ pay: 0.97, back: 0.95 }), true);
+});
+
+test("the settings remember whether he has been through the walkthrough", () => {
+  assert.deepEqual(startingMargins(MATS).setup, { done: false });
+  assert.deepEqual(cleanMargins({ setup: { done: true, at: "2026-11-29T20:00:00.000Z" } }, MATS).setup, { done: true, at: "2026-11-29T20:00:00.000Z" });
+  assert.deepEqual(cleanMargins({ setup: { done: "yes" } }, MATS).setup, { done: false });
 });

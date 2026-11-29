@@ -345,3 +345,47 @@ Designed layouts, not the phone column stretched. Phones (320, 390) and the iPad
 
 - `tests/owner-browser.mjs`: Home (greeting, exactly three choices, fits, guide), the way back Home, and a new wide-screen run at **1024x768 and 1440x900** covering Home in a row, the two-column sale with the live summary, Customers side by side, My Money and the My Margins grid, with the 64px tap and 18px text checks and no scrolling on the sale steps. `--desk-only` runs just these.
 - `tests/owner-center.mjs`: the guide overlap test now includes Home at 320, 390 and 820.
+
+## My Numbers: The Walkthrough
+
+Same branch (`owner-margin`, draft PR #26). **Not merged and not deployed.** Dennis has trouble reading, so the My Margins settings screen is gone. In its place is a short walkthrough he taps through once, and a picture summary on My Money. New files: `src/owner/setup.mjs`, `src/owner/setup.css`.
+
+### How it goes
+
+One question to a page, a big picture, a few words, big taps. The dashboard header is hidden so nothing else is on the screen. Back goes one page back; Close leaves.
+
+1. **Your Numbers** (Start).
+2. A picture of sterling: **"When You Buy This, You Pay About…"** with 70%, 75%, 80%, 85% and Other. His current number is outlined in gold.
+3. **"The Refiner Pays You About…"** with 90%, 93%, 95%, 98% and Other.
+4. A check page in dollars: **"On 500 Grams"**, You Pay $351.30, You Make $94. Looks Right, or Change.
+5. **"Set Other Items Too?"** Yes opens "Which One?", a grid of item pictures. He taps only what he buys; each item is the same two questions and the check page, and gets a tick when done. Not Now skips it and the other items keep their starting numbers.
+6. **"Warn You On Small Sales?"** Yes asks "Warn When You Make Under…" ($10, $20, $50, Other).
+7. **"Pay More On Big Lots?"** Yes asks "A Big Lot Is Over…" (500, 1,000 or 2,000 Grams, Other) and "On Big Lots, You Pay About…", then shows the dollars on a big lot.
+8. **All Set**, then See My Money.
+
+"Other" opens one big number with plus and minus (1% a tap, $5 for the warning). The choices for each item sit around that item's starting number, so sterling offers 70 to 85 and coins offer 80 to 95.
+
+### Exact, and in his favor
+
+- The math is unchanged: his two answers are handed to the Buy Desk engine (`src/desk/pricing.mjs`) for each line, and every dollar on the check pages and in the sale comes from it.
+- **An answer that would lose money is stopped on the spot.** If what he pays is the same as, or more than, what the refiner pays him, the page says "This Loses Money" and offers only Pick Again. Big-lot choices that would lose money are not offered at all.
+- **Nothing is saved until All Set.** Closing partway leaves his numbers as they were.
+- Items he does not answer keep the starting numbers. The small-sale warning and the big-lot numbers are off unless he says yes. A lot of exactly the cutoff is not a big lot.
+- The small-sale warning never changes what he pays. Payouts still round to the cent as the engine always has; no rounding rule was added.
+- **Big lots are asked for sterling only.** Nobody has said how he treats big lots of other items, so none was invented.
+- The starting numbers are still the engine's catalog rates and are still placeholders. Until he finishes the walkthrough, My Money says "Starting Numbers Only. Jason Still Has To Confirm The Real Ones With You."
+
+### My Money afterwards
+
+Today You Made and This Week, then **My Numbers**: one card per item with its picture, "You Pay 80%" as the big number and the dollars he makes on a sample lot. A gold-edged card appears for the Small Sale Warning and for Big Lots when they are on. One button, **Change My Answers**, runs the walkthrough again; its first page also offers Use Starting Numbers. Receipts is below.
+
+`#/margins` now opens My Money. The old rows, steppers, switches and reset sheet are removed. Words like recovery, melt, spread and margin do not appear on any owner screen.
+
+### Sizes
+
+Phones and the iPad stack the picture over the question. At 1024px and up the picture is on the left and the question and answers on the right, and the summary is a grid (two across, three at 1440). Every page of the walkthrough fits the screen at 320x568, 390x844, 820x1180, 1024x768 and 1440x900 except "Which One?" on phones, where the list scrolls and Done stays at the bottom.
+
+### Tests
+
+- `tests/owner-margin.test.mjs`: the choice sets, the losing-answer rule, the remembered setup flag, and that no jargon is on screen.
+- `tests/owner-browser.mjs`: the whole walkthrough at 320, 390 and 820 (every page checked for one question, a picture, few words, fit, 64px taps, 18px text, no jargon), an Other answer, a losing answer stopped, nothing saved until the end, the summary before and after, the sale using his answers, leaving partway, and Use Starting Numbers. The wide-screen run covers the two-column walkthrough and the summary grid at 1024 and 1440.

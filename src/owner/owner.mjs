@@ -77,7 +77,8 @@ function parseHash() {
 function route() {
   if (document.body.dataset.auth !== "ok") return;
   let { name, id } = parseHash();
-  if (!["home", "sale", "money", "receipts", "customers", "customer", "margins"].includes(name)) name = "home";
+  if (name === "margins") name = "money";                              // the old settings screen is gone: My Money holds his numbers
+  if (!["home", "sale", "money", "setup", "receipts", "customers", "customer"].includes(name)) name = "home";
   // While the customer is looking at the screen, stay on the sale.
   if (ag.state.view === "customer" && name !== "sale") {
     ag.toast("Owner View First");
@@ -94,8 +95,9 @@ function route() {
   const made = ag.margins.madeText();
   for (const el of [$("#bookMade"), $("#histMade"), $("#homeMade")]) { el.hidden = !made; el.innerHTML = made; }
   if (name === "money") { const m = ag.margins.made();
-    $("#moneyBody").innerHTML = `<div><span>Today You Made</span><b class="num">${wholeMoney(Math.round(m.today * 100))}</b></div><div><span>This Week</span><b class="num">${wholeMoney(Math.round(m.week * 100))}</b></div>`; }
-  if (name === "margins") ag.margins.paint();
+    $("#moneyBody").innerHTML = `<div><span>Today You Made</span><b class="num">${wholeMoney(Math.round(m.today * 100))}</b></div><div><span>This Week</span><b class="num">${wholeMoney(Math.round(m.week * 100))}</b></div>`;
+    $("#moneySummary").innerHTML = ag.margins.setup.summary(); }
+  if (name === "setup" && changed) ag.margins.setup.start();
   if (name === "receipts") ag.openHistory();
   if (name === "customers") { renderList(beside ? id : null); $("#customerDetail").innerHTML = "";
     if (beside) renderDetail(id, $("#customerPane")); else $("#customerPane").innerHTML = wide.matches && book.all().length ? `<p class="c-pane-empty">Tap A Customer</p>` : ""; }
