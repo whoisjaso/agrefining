@@ -157,3 +157,17 @@ Jason's note: "market closed needs to be a lot more obvious, the text is too muc
 - Sale math, storage, the `/api` routes, the Worker and `/desk` are unchanged.
 
 `tests/owner-browser.mjs` forces the market closed and open, so the checks do not depend on the day of the week. It checks the words, the price text, the gold fill, the block's size and weight, that the block and the dots sit side by side on four phone sizes, the owner-only note on Pay, and that every screen still fits.
+
+## Easy Pass
+
+Branch `owner-easy`, from `owner-market`. The aim: Dennis, one hand, phone or iPad, understands each screen in a second. Sale math, storage, the owner code and auth, the `/api` routes, the Worker and `/desk` are unchanged. New file: `src/owner/easy.css` (loaded last).
+
+- **Paying is one tap.** The pay sheet used to ask how he paid, offer a name field, and then need "I Paid". Now it is three big rows: Paid Cash (green, on top), Paid Check and Paid Other. Tapping one records how he paid and finishes the sale. The name field is behind a quiet Add Name button.
+- **Weigh and Pay have a clear header.** Back and the three progress dots share the header there; Help and Menu show on Pick and Paid only. This removed a whole row, which is what lets the small phone fit.
+- **Pick shows only what matters.** The market block has the row to itself and is bigger; the dots do not show on the first screen.
+- **Saving a customer asks for less.** Phone, first name and last name only. The email field is gone from this step (it is still in Edit), so the consent step has one thing to say yes to. The language switch shows once, not twice. The consent line is unchanged: "One thank-you text with a review link. Reply STOP to opt out. Msg & data rates may apply."
+- **Bigger targets and type.** Every control is at least 64px tall (was 56px), pad keys included. No text is under 18px. The typed weight is larger, and a long number steps down a size so it is never cut off.
+- **Fit.** No sale screen clips or scrolls at 320x568, 390x664, 390x844 or iPad 820x1180. On 320x568 the Weigh screen shows the whole pad and Next, and the Pay screen shows Add Item and Change Price in full. On phones 700px tall and under, the Pick heading and the large item picture on Weigh are hidden to make room (a small picture sits beside the number, except on 320px-wide phones).
+- **Market block:** unchanged in look and wording, a little larger.
+
+`tests/owner-browser.mjs` now checks 64px targets and an 18px text floor on every sale screen, the pay sheet, Help, Menu and the consent step; the one-tap pay; the three-field save form; that the typed number is never cut off; and that nothing clips at the sizes above (375x548 is allowed 40px).

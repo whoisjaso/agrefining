@@ -239,15 +239,14 @@ function renderFlow() {
       <label class="o-field"><span>Phone</span><input data-f="phone" inputmode="tel" value="${esc(c.phone)}" placeholder="(713) 555-0100" autocomplete="off"></label>
       ${match ? `<div class="o-returning"><b>Welcome Back, ${esc(fullName(match))}</b></div>` : ""}
       <div class="o-two"><label class="o-field"><span>First Name</span><input data-f="first" value="${esc(c.first)}" autocomplete="off" autocapitalize="words"></label>
-      <label class="o-field"><span>Last Name</span><input data-f="last" value="${esc(c.last)}" autocomplete="off" autocapitalize="words"></label></div>
-      <label class="o-field"><span>Email <em>(Optional)</em></span><input data-f="email" type="email" value="${esc(c.email)}" autocomplete="off"></label>`;
+      <label class="o-field"><span>Last Name</span><input data-f="last" value="${esc(c.last)}" autocomplete="off" autocapitalize="words"></label></div>`;
     foot = `<button class="button button-secondary big" type="button" data-close-flow>Cancel</button><button class="button button-primary big" type="button" data-next ${c.first && digits ? "" : "disabled"}>Next</button>`;
   } else if (f.step === 2) {
     head = flowHead(f.existing && !r ? "Thank You" : "Save Customer", f.existing && !r ? 0 : 2);
     body = `<h2 id="flowTitle">OK To Thank?</h2>
       <p class="o-script">Ask: <b>"Can I text you a thank you with a review link? Just the one text."</b></p>
       <label class="o-check"><input type="checkbox" data-c="ok_text" ${c.ok_text ? "checked" : ""}><span><b>Yes, Text</b><small>${digits ? `${esc(formatPhone(digits))}<br>` : ""}One thank-you text with a review link. Reply STOP to opt out. Msg &amp; data rates may apply.</small></span></label>
-      <label class="o-check"><input type="checkbox" data-c="ok_email" ${c.ok_email ? "checked" : ""} ${c.email ? "" : "disabled"}><span><b>Yes, Email</b><small>${c.email ? esc(c.email) : "No Email"}</small></span></label>
+      ${c.email ? `<label class="o-check"><input type="checkbox" data-c="ok_email" ${c.ok_email ? "checked" : ""}><span><b>Yes, Email</b><small>${esc(c.email)}</small></span></label>` : ""}
       <span class="o-field-label">Language</span>${langSeg}`;
     foot = `<button class="button button-secondary big" type="button" data-back>${f.existing && !r ? "Cancel" : "Back"}</button><button class="button button-primary big" type="button" data-next>${c.ok_text || (c.ok_email && c.email) ? "Next" : "Save"}</button>`;
   } else if (f.step === 3) {
@@ -255,7 +254,6 @@ function renderFlow() {
     const sms = c.ok_text && digits ? smsHref(cust, lang) : "", mail = c.ok_email && c.email ? mailtoHref(cust, lang) : "";
     head = flowHead("Thank You", f.existing && !r ? 0 : 3);
     body = `<h2 id="flowTitle">Send Thank You</h2>
-      ${langSeg}
       ${sms ? `<div class="o-bubble-wrap"><div class="o-bubble">${esc(thankYouMessage(cust, lang))}</div></div>` : ""}
       <div class="o-stack">
         ${sms ? `<a class="button button-primary big wide" href="${esc(sms)}" data-send="sms-own-phone">${icon("text")}Send Text</a>` : ""}
