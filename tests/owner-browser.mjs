@@ -124,8 +124,21 @@ async function run(label, viewport, isMobile, who) {
 
   // 1. Pick: only the picture tiles, with the silver price and the quiet dots
   assert.equal(await step(), "pick"); await onlyPanel("pick");
-  assert.match((await page.innerText("#silverText")).trim(), /^Silver \$31\.50 \/ oz(, Market Closed)?$/);
-  assert.equal(await page.isVisible("#silverLine"), true, "the silver price shows on the pick screen");
+  assert.equal((await page.innerText("#silverText")).trim(), "$31.50 / oz", "the price is just the number");
+  assert.equal(await page.isVisible("#silverLine"), true, "the market block shows on the pick screen");
+  // the market block: closed is a gold block with a moon and two words; open is a calm green mark
+  const mk = (status) => page.evaluate((st) => { window.__ag.market.status = st; window.__ag.paintMarket(); const b = document.querySelector("#silverLine"), cs = getComputedStyle(b), r = b.getBoundingClientRect();
+    return { word: document.querySelector("#marketWord").innerText.trim(), price: document.querySelector("#silverText").innerText.trim(), bg: cs.backgroundImage, h: Math.round(r.height), w: Math.round(r.width), right: r.right, vw: innerWidth, icon: document.querySelector("#marketIc svg").getBoundingClientRect().height, px: parseFloat(getComputedStyle(document.querySelector("#marketWord")).fontSize), weight: +getComputedStyle(document.querySelector("#marketWord")).fontWeight, text: b.innerText.replace(/\s+/g, " ").trim() }; }, status);
+  const closedMk = await mk("closed");
+  assert.equal(closedMk.word, "Market Closed"); assert.equal(closedMk.text, "Market Closed $31.50 / oz", "two words and the price, nothing else");
+  assert.match(closedMk.bg, /gradient/, "closed is a filled gold block");
+  assert.ok(closedMk.h >= 60 && closedMk.w >= 150 && closedMk.icon >= 30 && closedMk.px >= 16 && closedMk.weight >= 700, `the closed block is big and bold (${JSON.stringify(closedMk)})`);
+  assert.ok(closedMk.right <= closedMk.vw, "the market block stays on the screen");
+  await tapOk(page, "pick screen, market closed"); await fits("pick, market closed");
+  await shot(page, tag("01a-pick-market-closed"));
+  const openMk = await mk("live");
+  assert.equal(openMk.word, "Market Open"); assert.equal(openMk.text, "Market Open $31.50 / oz");
+  assert.equal(openMk.bg, "none", "open is calm, not a gold block");
   assert.match(await page.innerText("#ownerBand"), /Owner View\s+Only You See This/);
   assert.deepEqual((await page.locator("#quick .v-tile > span").allInnerTexts()).map((t) => t.trim()), ["Sterling", "Coins", "Bars", "Scrap", "More"]);
   assert.equal(await page.locator("#quick .v-tile svg.art").count(), 5, "every item tile has a picture");
@@ -178,12 +191,16 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.isVisible("#ownerBand"), true, "Owner View band shows");
   assert.equal(await dots(), "done,done,now");
   assert.equal(await words(page, "#entry"), true, "no sentences on the pay screen");
+  assert.equal(await page.isVisible("#payClosed"), false, "no closed note while the market is open");
+  await page.evaluate(() => { window.__ag.market.status = "closed"; window.__ag.paintMarket(); });
+  assert.equal((await page.innerText("#payClosed")).trim(), "Market Closed", "the owner sees Market Closed on the pay card");
   await tapOk(page, "pay screen"); await fits("pay");
   await shot(page, tag("03-pay-owner-view"));
   await page.click("#toCustomer");
   assert.equal(await page.evaluate(() => document.body.dataset.view), "customer");
   assert.equal(await page.isVisible("#ownerBand"), false);
   assert.equal(await page.isVisible("#marginLine"), false, "margin hidden in Customer View");
+  assert.equal(await page.isVisible("#payClosed"), false, "the Market Closed note is owner only");
   assert.equal(await page.isVisible("#otherAmount"), false, "Change Price hidden in Customer View");
   assert.equal(await page.isVisible("#moreBtn"), false, "Menu hidden in Customer View");
   assert.equal(await page.isVisible("#payBig"), true, "the payout stays");
@@ -388,7 +405,9 @@ async function runPad(label, viewport) {
   await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
   const over = (what) => page.evaluate(() => ({ extra: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth })).then((f) => { assert.ok(f.extra <= slack, `${label} ${what}: fits the screen (${f.extra}px over, ${slack} allowed)`); assert.ok(f.side <= 1, `${label} ${what}: nothing runs off the side (${f.side}px)`); });
   const inView = (sel) => page.evaluate((q) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), band = document.querySelector("#ownerBand").getBoundingClientRect().bottom; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= band - 1 && r.bottom <= innerHeight + 0.5 && !!hit && (el === hit || el.contains(hit)); }, sel);
-  // Pick
+  // Pick, with the market closed (the biggest state of the market block)
+  await page.evaluate(() => { window.__ag.market.status = "closed"; window.__ag.paintMarket(); });
+  assert.equal(await page.evaluate(() => { const b = document.querySelector("#silverLine").getBoundingClientRect(), d = document.querySelector("#dots").getBoundingClientRect(); return b.right <= d.left && d.right <= innerWidth && document.querySelector("#marketWord").scrollWidth <= document.querySelector("#marketWord").clientWidth + 0.5; }), true, `${label}: the market block and the dots sit side by side without clipping`);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#quick .v-tile > span")].every((x) => x.scrollWidth <= x.parentElement.clientWidth + 0.5)), true, `${label}: tile labels fit`);
   await tapOk(page, `${label} pick`); await over("pick");
   if (shots && viewport.height < 700) await page.screenshot({ path: join(shots, `small-${viewport.width}x${viewport.height}-1-pick.png`) });

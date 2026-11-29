@@ -107,10 +107,21 @@ async function loadMarket() {
   if (market.manual) market.status = "manual";
   paintMarket(); render();
 }
+// The market block on the Pick screen: one picture, one or two words, and the price. Closed is a gold block with a moon
+// that he cannot miss; open is a calm green mark. The longer explanation lives in the Silver Price sheet.
+const MARKET_WORD = { live: "Market Open", closed: "Market Closed", stale: "Last Price", manual: "Your Price", off: "Set Price", loading: "Checking" };
+const MARKET_IC = {
+  live: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#256a43"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  closed: '<svg viewBox="0 0 48 48"><path d="M33 5a20 20 0 1 0 10 31A17 17 0 0 1 33 5z" fill="#102a43"/><circle cx="37" cy="11" r="2.4" fill="#102a43"/><circle cx="43" cy="20" r="1.7" fill="#102a43"/></svg>',
+  other: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="#102a43" stroke-width="4"/><path d="M24 12v13l8 5" fill="none" stroke="#102a43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
 function paintMarket() {
-  const sp = spotNow(), at = market.manual?.at || market.silver?.fetchedAt, p = sp ? money(sp) : "";
-  const line = { off: "Set Silver Price", loading: "Silver" }[market.status] || `Silver ${p} / oz${market.status === "closed" ? ", Market Closed" : ""}`;   // the dot's color says live, closed or typed; the words are in the sheet
-  $("#silverText").textContent = line; $("#silverLine").dataset.state = market.status; $("#silverLine").title = at ? `Updated ${tTime(at)}` : "";
+  const sp = spotNow(), at = market.manual?.at || market.silver?.fetchedAt, st = market.status;
+  $("#marketWord").textContent = MARKET_WORD[st] || "Checking";
+  $("#silverText").textContent = sp && st !== "off" && st !== "loading" ? `${money(sp)} / oz` : "";
+  if ($("#marketIc").dataset.for !== st) { $("#marketIc").dataset.for = st; $("#marketIc").innerHTML = MARKET_IC[st] || MARKET_IC.other; }
+  $("#silverLine").dataset.state = st; $("#silverLine").title = at ? `Updated ${tTime(at)}` : "";
+  $("#payClosed").hidden = st !== "closed";
   if (!$("#silverSheet").hidden) paintSilverSheet();
   document.dispatchEvent(new CustomEvent("ag:market", { detail: { market, spot: spotNow() } }));
 }
@@ -437,4 +448,4 @@ function linkReceipt(no, customerId) {   // remember which customer a saved rece
   const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
 }
 const receiptHistory = () => store.get("history", []);
-window.__ag = { S, setStep, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { S, setStep, paintMarket, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };

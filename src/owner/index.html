@@ -68,7 +68,7 @@
 <main class="o-screen" data-screen-panel="sale">
   <div class="s-wrap">
     <div class="s-topline">
-      <button class="s-silver" id="silverLine" type="button" data-state="loading"><span id="silverText">Silver</span></button>
+      <button class="s-silver" id="silverLine" type="button" data-state="loading"><span class="mk-ic" id="marketIc" aria-hidden="true"></span><span class="mk-txt"><b id="marketWord">Checking</b><span class="num" id="silverText"></span></span></button>
       <ol class="s-dots" id="dots" aria-label="Steps">
         <li data-step="item"><i data-ic="sterling"></i><span class="visually-hidden">Item</span></li>
         <li data-step="weight"><i data-ic="scale"></i><span class="visually-hidden">Weight</span></li>
@@ -108,7 +108,10 @@
         <section class="s-pay" aria-live="polite">
           <h2 class="s-q"><i data-art="cash" data-art-class="art s-pay-art"></i><span>Pay</span></h2>
           <strong class="num s-pay-big" id="payBig">$0.00</strong>
-          <p class="s-margin owner-only" id="marginLine" data-tone="none" hidden></p>
+          <div class="s-owner-row owner-only">
+            <p class="s-margin" id="marginLine" data-tone="none" hidden></p>
+            <p class="s-closed" id="payClosed" hidden><i data-ic="moon"></i>Market Closed</p>
+          </div>
           <p class="s-moved owner-only" id="movedLine" hidden><span id="movedText"></span> <button class="o-link" type="button" id="useNew">Update Price</button></p>
           <button class="button button-pay big s-pay-btn" type="button" id="payBtn" disabled>Pay Them</button>
         </section>
