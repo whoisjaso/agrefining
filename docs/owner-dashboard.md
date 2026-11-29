@@ -1,6 +1,14 @@
 # Owner Dashboard (/owner)
 
-Private dashboard for Dennis on phone and iPad. After sign-in it opens straight on ONE sale screen with three numbered steps ("1. What are they selling?", "2. How much does it weigh?", "3. Pay them"). Sterling silver in grams is the default; Change opens the other materials, purities and units. My Customers, Receipts, Silver Price and Sign Out sit behind one More button, and Help shows a three-line how-to. The live silver price is one small line. `noindex, nofollow`, not in the sitemap, the nav or `llms.txt`.
+Private dashboard for Dennis on phone and iPad. After sign-in it opens straight on ONE sale screen with three numbered steps ("1. What are they selling?", "2. How much does it weigh?", "3. Pay them"). Sterling silver in grams is the default; Change opens the other materials, purities and units. My Customers, Receipts, Silver Price and Sign Out sit behind one Menu button, and Help shows a three-line how-to. The live silver price is one small line. `noindex, nofollow`, not in the sitemap, the nav or `llms.txt`.
+
+## Plain-Words Pass (Nov 29, 2026)
+Dennis said the first version was confusing. This pass keeps the same screens and the same pricing, receipt and PDF code, and makes each screen say one thing:
+- **Owner View band:** taller, "Owner View" in large type with "Only You See This" under it, and one button, Hide My Numbers. In the customer's view the header button reads Back To Owner View.
+- **Sale:** the two buttons that both said Change now differ: Change (what they are selling) and Not Grams? (the unit). Add Another Item is a full-width button that appears only once a weight is typed.
+- **Number pad:** on phones the pay card rides the bottom of the screen, but it lets go and drops under the pad whenever it would cover any key, so the 0 row is never hidden. After a key press the page glides to show the weight, the pad and the pay amount together. `tests/owner-browser.mjs` checks every key at every scroll position on four phone sizes.
+- **After paying:** one main button at a time. Print Receipt is the only filled button, under the line "Now print their receipt." Once it is tapped, Next Customer becomes the filled green button. Save A PDF Copy is a text link.
+- **Words:** Menu (was More), Close (was an X in a circle), Print Again and See Customer on receipts, "How Did You Pay?", "Open" on sign-in, and a plainer line under Sterling Silver. Small grey text is larger and darker.
 
 ## What is where
 - `src/owner/index.html`, `owner.mjs`, `owner.css`: sign-in, receipts, My Customers, customer page, save-customer and thank-you flow (no home screen; the sale is the front page).

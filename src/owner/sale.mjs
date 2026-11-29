@@ -173,11 +173,13 @@ function receiptHTML(r, kind = "letter") {
 }
 
 /* ===================== rendering ===================== */
+// Plain words for the line under the item name. Display only: the pricing engine is untouched.
+const PLAIN_NOTES = { sterling: "Forks, spoons, jewelry marked 925", bullion: "Bars and rounds marked .999", industrial: "Flake, grain, contacts and other shop silver", solder: "Silver solder wire, rod and strip" };
 function whatText() {
   const d = S.draft, m = materialById(d.material);
   if (m.mode === "coins") { const c = coinById(d.coin); return { name: "Silver Coins", note: title(c?.label || "") }; }
   const p = purityText(m, d.purity);
-  return { name: title(m.name), note: d.purity !== m.purity && p ? `${p}` : m.note };
+  return { name: title(m.name), note: d.purity !== m.purity && p ? `${p}` : PLAIN_NOTES[m.id] || m.note };
 }
 function amountText() {
   const d = S.draft, m = materialById(d.material), a = d.amount || "0";
@@ -185,6 +187,10 @@ function amountText() {
   return { q: "How much does it weigh?", val: a, unit: UNIT_LABELS[d.unit] };
 }
 function render() {
+  renderNow();
+  onPadFrame();
+}
+function renderNow() {
   document.body.dataset.view = S.view;
   const owner = S.view === "owner", paid = !!S.paid;
   document.body.dataset.phase = paid ? "paid" : "entry";
@@ -195,6 +201,10 @@ function render() {
   const w = whatText(), a = amountText(), d = S.draft;
   $("#whatName").textContent = w.name; $("#whatNote").textContent = w.note;
   $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtUnit").textContent = a.unit;
+  // the button beside the number says what it changes ("Not Grams?"), so the two Change buttons never read the same
+  const coinsNow = materialById(d.material).mode === "coins";
+  $("#changeHow").textContent = coinsNow ? "Change" : `Not ${title(a.unit)}?`;
+  $("#changeHow").hidden = coinsNow && !coinById(d.coin)?.face;
 
   // the items already on this sale
   $("#itemsBox").hidden = !S.items.length;
@@ -221,6 +231,12 @@ function renderPaid() {
   $("#paperText").textContent = thermal ? "Printing on a receipt printer." : "Printing on regular paper.";
   $("#paperLink").textContent = thermal ? "Use Regular Paper" : "Use A Receipt Printer";
   $("#receiptHost").innerHTML = receiptHTML(r, S.opts.paper);
+  // one main thing at a time: first Print Receipt, then Next Customer
+  const printed = !!S.paid.printed;
+  $("#paid").dataset.printed = printed ? "yes" : "no";
+  $("#doNext").textContent = printed ? "Receipt sent to the printer. Ready for the next customer." : "Now print their receipt.";
+  $("#printBtn").classList.toggle("button-primary", !printed); $("#printBtn").classList.toggle("button-secondary", printed);
+  $("#nextCustomer").classList.toggle("button-pay", printed); $("#nextCustomer").classList.toggle("button-secondary", !printed);
 }
 
 /* ===================== number pad ===================== */
@@ -236,7 +252,41 @@ function key(k) {
   if (v && !S.lock) lockIfNeeded();                         // the price is locked from the first number typed
   if (!v && !S.items.length) S.lock = null;
   render();
+  showPayCard();
 }
+
+/* ===================== phone: the pay card never covers the number pad =====================
+   On phones the pay card rides at the bottom of the screen. Whenever it would sit on top of any
+   part of the number pad, it lets go and drops back to its own place right under the pad, so
+   every key (the 0 row included) stays clear. After a key press the page glides just far enough
+   to show the pad and the pay card together. */
+const phoneLayout = matchMedia("(max-width: 899px)");
+function clearPad() {
+  const card = $(".s-pay"), pad = $("#pad");
+  if (!card || !pad) return;
+  if (!phoneLayout.matches || S.paid || document.body.dataset.screen !== "sale") { card.classList.remove("is-let-go"); return; }
+  const vh = window.visualViewport?.height || window.innerHeight;
+  const p = pad.getBoundingClientRect();
+  const stuckTop = vh - 8 - card.offsetHeight;             // where the card would sit if it rode the bottom edge
+  card.classList.toggle("is-let-go", p.top < vh && p.bottom > stuckTop - 6);
+}
+function showPayCard() {
+  clearPad();
+  if (!phoneLayout.matches || S.paid) return;
+  const card = $(".s-pay"), vh = window.visualViewport?.height || window.innerHeight;
+  const below = card.getBoundingClientRect().bottom - (vh - 8);
+  if (below <= 0) return;
+  const band = $("#ownerBand").getBoundingClientRect(), room = $("#amount").getBoundingClientRect().top - Math.max(0, band.bottom) - 6;
+  const by = Math.min(below, Math.max(0, room));            // never push the number he is typing off the top
+  if (by > 1) window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+}
+let padTick = false;
+const onPadFrame = () => { if (padTick) return; padTick = true; requestAnimationFrame(() => { padTick = false; clearPad(); }); };
+window.addEventListener("scroll", onPadFrame, { passive: true });
+window.addEventListener("resize", onPadFrame, { passive: true });
+window.visualViewport?.addEventListener("resize", onPadFrame, { passive: true });
+if ("ResizeObserver" in window) new ResizeObserver(onPadFrame).observe($(".s-pay"));
+
 
 /* ===================== sheets ===================== */
 function openSheet(id) { $$(".sheet").forEach(s => { if (s.id !== id) s.hidden = true; }); $("#" + id).hidden = false; if (id === "silverSheet") paintSilverSheet(); if (id === "whatSheet") paintWhatSheet(); if (id === "howSheet") paintHowSheet(); }
@@ -331,7 +381,7 @@ function newCustomer() { Object.assign(S, freshState()); hideToast(); closeSheet
 function openHistory() {
   const h = store.get("history", []);
   $("#historyBody").innerHTML = (h.length ? `<ul class="hist">${h.map((r, i) => `<li><div><div class="no">No. ${r.no}</div><div class="who">${esc(r.customer)} · ${tShort(r.at)}, ${tTime(r.at)}${S.view === "owner" && r.private ? ` · <span class="owner-only">Made ${money0(r.private.spread)}</span>` : ""}</div></div>
-      <div class="amt num">${money(r.total)}</div><div class="hist-actions"><button class="button button-secondary" type="button" data-open="${i}">Reprint</button>${r.customerId ? `<button class="button button-secondary" type="button" data-customer="${esc(r.customerId)}">Customer</button>` : `<button class="button button-secondary" type="button" data-save-receipt="${i}">Save Customer</button>`}</div></li>`).join("")}</ul>`
+      <div class="amt num">${money(r.total)}</div><div class="hist-actions"><button class="button button-secondary" type="button" data-open="${i}">Print Again</button>${r.customerId ? `<button class="button button-secondary" type="button" data-customer="${esc(r.customerId)}">See Customer</button>` : `<button class="button button-secondary" type="button" data-save-receipt="${i}">Save Customer</button>`}</div></li>`).join("")}</ul>`
     : `<p class="mk-note">No receipts yet. Paid receipts are saved here on this device.</p>`) +
     `<div class="settings owner-only"><label class="field" for="startNo">Next Receipt Number</label><div class="row"><div style="flex:1"><input class="input" id="startNo" inputmode="numeric" value="${nextNo()}"></div><button class="button button-secondary big" type="button" id="saveNo">Save</button></div>
      <p class="mk-note">Receipts are numbered on this device and saved only here. Clearing the browser clears them.</p></div>`;
@@ -342,7 +392,7 @@ let reprintRec = null;
 function openReprint(r) { reprintRec = r; $("#reprintTitle").textContent = `Receipt No. ${r.no}`; $("#reprintHost").innerHTML = receiptHTML(r, S.opts.paper); openSheet("reprintSheet"); }
 
 /* ===================== wire up ===================== */
-function toggleView() { S.view = S.view === "owner" ? "customer" : "owner"; store.set("view", S.view); closeSheets(); render(); toast(S.view === "owner" ? "Owner View: only you see what you make" : "Customer View: your numbers are hidden"); }
+function toggleView() { S.view = S.view === "owner" ? "customer" : "owner"; store.set("view", S.view); closeSheets(); render(); toast(S.view === "owner" ? "Owner View. Only you see what you make." : "Your numbers are hidden. Safe to show the customer."); }
 $("#viewBtn").onclick = toggleView;
 $("#toCustomer").onclick = toggleView;
 $("#silverLine").onclick = () => openSheet("silverSheet");
@@ -369,7 +419,7 @@ $("#useNew").onclick = () => { const sp = spotNow(); if (!sp) return; S.lock = {
 $("#otherAmount").onclick = () => { const l = draftLine(); $("#otherInput").value = S.draft.override || ""; $("#otherInput").placeholder = l ? l.offer.toFixed(2) : "0.00"; openSheet("amountSheet"); setTimeout(() => $("#otherInput").focus(), 60); };
 $("#useOther").onclick = () => { const v = parseFloat($("#otherInput").value); if (v > 0) { S.draft.override = String(v); closeSheets(); render(); } };
 $("#clearOther").onclick = () => { S.draft.override = ""; closeSheets(); render(); };
-$("#printBtn").onclick = () => doPrint(current(), S.opts.paper);
+$("#printBtn").onclick = () => { doPrint(current(), S.opts.paper); if (S.paid) { S.paid.printed = true; renderPaid(); } };
 $("#pdfBtn").onclick = () => doPdf(current(), S.opts.paper);
 $("#paperLink").onclick = () => { S.opts.paper = S.opts.paper === "thermal" ? "letter" : "thermal"; store.set("opts", S.opts); render(); };
 $("#rpPrint").onclick = () => reprintRec && doPrint(reprintRec, S.opts.paper);

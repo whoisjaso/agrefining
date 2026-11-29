@@ -276,7 +276,60 @@ async function run(label, viewport, isMobile, who) {
   console.log(`${label}: ok`);
 }
 
+// The number pad must never sit under the pay card. On short phones the card rides the bottom edge,
+// so every key (the 0 row above all) is hit-tested at every scroll position, before and after typing.
+async function runPad(label, viewport) {
+  const { context, page, errors } = await open(viewport, true);
+  await page.goto(`${base}/owner`);
+  await page.waitForSelector("#lock", { state: "visible" });
+  await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
+  const covered = () => page.evaluate(async () => {
+    const out = []; const max = document.documentElement.scrollHeight - innerHeight;
+    for (let y = 0; y <= max + 40; y += 40) {
+      scrollTo(0, Math.min(y, max));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      for (const key of document.querySelectorAll("#pad button")) {
+        const r = key.getBoundingClientRect();
+        for (const [x, yy] of [[r.left + r.width / 2, r.top + 4], [r.left + r.width / 2, r.bottom - 4]]) {
+          if (yy < 0 || yy > innerHeight) continue;                    // off screen is fine; under the pay card is not
+          const hit = document.elementFromPoint(x, yy);
+          if (hit && hit.closest(".s-pay")) out.push(`${key.dataset.k}@${Math.round(scrollY)}`);
+        }
+      }
+    }
+    scrollTo(0, 0);
+    return [...new Set(out)];
+  });
+  assert.deepEqual(await covered(), [], `${label}: no key under the pay card before typing`);
+  await typePad(page, "500");
+  await settle(page, 900);
+  // after typing, the 0 key, the weight and the pay amount are all on screen together and nothing covers the 0
+  const seen = await page.evaluate(() => {
+    const zero = document.querySelector('#pad [data-k="0"]').getBoundingClientRect();
+    const pay = document.querySelector("#payBig").getBoundingClientRect();
+    const band = document.querySelector("#ownerBand").getBoundingClientRect();
+    const hit = document.elementFromPoint(zero.left + zero.width / 2, zero.top + zero.height / 2);
+    return { zeroOnScreen: zero.top >= band.bottom && zero.bottom <= innerHeight, zeroHit: !!hit && hit.dataset.k === "0", payOnScreen: pay.top >= band.bottom && pay.bottom <= innerHeight, zeroHeight: Math.round(zero.height) };
+  });
+  assert.equal(seen.zeroOnScreen && seen.zeroHit, true, `${label}: the 0 key is on screen and clear after typing`);
+  assert.ok(seen.zeroHeight >= 44, `${label}: pad keys are at least 44px tall`);
+  if (viewport.height >= 640) assert.equal(seen.payOnScreen, true, `${label}: the pay amount is on screen with the pad`);
+  assert.deepEqual(await covered(), [], `${label}: no key under the pay card after typing`);
+  await page.click("#addAnother"); await typePad(page, "20");
+  await settle(page, 900);
+  assert.deepEqual(await covered(), [], `${label}: no key under the pay card with an item on the sale`);
+  assert.deepEqual(errors, [], `${label} console errors`);
+  await context.close();
+  console.log(`${label}: ok`);
+}
+
 try {
+  await runPad("pad 390x844", { width: 390, height: 844 });
+  await runPad("pad 390x664", { width: 390, height: 664 });
+  await runPad("pad 375x548", { width: 375, height: 548 });
+  await runPad("pad 320x568", { width: 320, height: 568 });
   await run("phone", { width: 390, height: 844 }, true, { first: "Sample", last: "Customer 1", phone: "(713) 555-0101", email: "sample1@example.com" });
   await run("ipad", { width: 820, height: 1180 }, false, { first: "Sample", last: "Customer 2", phone: "(281) 555-0102", email: "sample2@example.com" });
   console.log("OWNER_BROWSER_OK");

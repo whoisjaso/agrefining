@@ -23,20 +23,20 @@
   <div class="o-lock-card">
     <img src="/assets/ag-mark-path.svg" alt="" width="64" height="64">
     <h1 id="lockTitle">Owner Sign In</h1>
-    <p class="o-lede" id="lockLede">Type your owner code to open your dashboard.</p>
+    <p class="o-lede" id="lockLede">Type your code, then tap Open.</p>
     <form id="lockForm" autocomplete="off">
       <label class="field" for="lockCode">Owner Code</label>
       <input class="input xl" id="lockCode" name="code" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
       <p class="o-error" id="lockError" role="alert" hidden></p>
-      <button class="button button-primary big wide" type="submit" id="lockBtn">Open My Dashboard</button>
+      <button class="button button-primary big wide" type="submit" id="lockBtn">Open</button>
     </form>
   </div>
 </section>
 
 <div class="owner-band" id="ownerBand">
   <div class="shell owner-band-inner">
-    <p>Owner View <span aria-hidden="true">·</span> Only You See This</p>
-    <button class="button-customer" type="button" id="toCustomer">Show Customer View</button>
+    <p><strong>Owner View</strong> <span>Only You See This</span></p>
+    <button class="button-customer" type="button" id="toCustomer">Hide My Numbers</button>
   </div>
 </div>
 
@@ -45,8 +45,8 @@
     <a class="brand" href="#/" aria-label="Back to the sale"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word"><strong>AG</strong> Refining</span></a>
     <div class="nav-right">
       <button class="s-top owner-only" type="button" id="helpBtn">Help</button>
-      <button class="s-top owner-only" type="button" id="moreBtn">More</button>
-      <button class="view-toggle" id="viewBtn" type="button" role="switch" aria-checked="true"><span class="vt-text">Owner View</span></button>
+      <button class="s-top owner-only" type="button" id="moreBtn">Menu</button>
+      <button class="view-toggle" id="viewBtn" type="button" role="switch" aria-checked="true"><span class="vt-text">Back To Owner View</span></button>
     </div>
   </div>
 </header>
@@ -76,7 +76,7 @@
           <h2 class="s-q"><span class="s-n">2.</span> <span id="howQ">How much does it weigh?</span></h2>
           <div class="s-amount" id="amount">
             <b class="num" id="amtVal">0</b><span id="amtUnit">grams</span>
-            <button class="o-link" type="button" id="changeHow">Change</button>
+            <button class="s-unit-btn" type="button" id="changeHow">Not Grams?</button>
           </div>
           <div class="pad" id="pad" role="group" aria-label="Number pad">
             <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
@@ -97,7 +97,7 @@
             <button class="button button-pay big s-pay-btn" type="button" id="payBtn" disabled>Pay Them</button>
 </section>
           <div class="s-more-links">
-              <button class="o-link" type="button" id="addAnother" disabled>Add Another Item</button>
+              <button class="button button-secondary s-add" type="button" id="addAnother" disabled>Add Another Item</button>
               <button class="o-link owner-only" type="button" id="otherAmount">Pay A Different Amount</button>
           </div>
       </div>
@@ -109,14 +109,15 @@
         <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
         <h1 class="s-paid-title">Paid <span class="num" id="doneAmt"></span></h1>
         <p class="s-paid-sub" id="doneSub"></p>
-        <button class="button button-primary big s-print" type="button" id="printBtn">Print Receipt</button>
-        <button class="button button-secondary big wide" type="button" id="pdfBtn">Save A PDF Copy</button>
+        <p class="s-do-next" id="doNext">Now print their receipt.</p>
+        <button class="button button-primary big s-print" type="button" id="printBtn"><svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true" focusable="false"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Print Receipt</button>
         <p class="s-paper"><span id="paperText"></span> <button class="o-link" type="button" id="paperLink"></button></p>
         <div class="o-save owner-only" id="saveBox">
           <button class="button button-secondary big wide" type="button" id="saveCustomer">Save To My Customers</button>
           <p class="o-saved" id="savedLine" hidden></p>
         </div>
-        <button class="button button-pay big wide s-next" type="button" id="nextCustomer">Next Customer</button>
+        <button class="button button-secondary big wide s-next" type="button" id="nextCustomer">Next Customer</button>
+        <button class="o-link s-pdf" type="button" id="pdfBtn">Save A PDF Copy</button>
       </div>
       <div class="s-receipt"><p class="s-small">Customer Copy</p><div id="receiptHost"></div></div>
     </div>
@@ -128,7 +129,7 @@
   <div class="o-wrap">
     <a class="o-back" href="#/">‹ Back To The Sale</a>
     <h1 id="receiptsTitle">Receipts</h1>
-    <p class="o-lede">Every paid receipt, newest first. Tap Reprint for a copy.</p>
+    <p class="o-lede">Every paid receipt, newest first. Tap Print Again for a copy.</p>
     <div id="historyBody"></div>
   </div>
 </main>
@@ -168,7 +169,7 @@
 
 <!-- Sheets -->
 <div class="sheet" id="whatSheet" hidden><div class="sheet-card wide-card">
-  <div class="sheet-head"><h2>What Are They Selling?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-head"><h2>What Are They Selling?</h2><button class="x" type="button" data-close>Close</button></div>
   <div class="tiles" id="whatTiles"></div>
   <div class="s-opt" id="purityBox"><span class="field-label">How Pure Is It?</span><div class="chips" id="purities"></div></div>
   <div class="s-opt" id="coinBox"><span class="field-label">Which Coin?</span><div class="chips" id="coins"></div></div>
@@ -176,23 +177,23 @@
 </div></div>
 
 <div class="sheet" id="howSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2 id="howTitle">How Are You Measuring?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-head"><h2 id="howTitle">How Are You Measuring?</h2><button class="x" type="button" data-close>Close</button></div>
   <div class="s-opt" id="unitBox"><div class="chips s-wide" id="units"></div></div>
   <div class="s-opt" id="coinMode" hidden><div class="chips s-wide"><button type="button" data-cm="count">Count The Coins</button><button type="button" data-cm="face">Add Up The Face Value</button></div></div>
   <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
 </div></div>
 
 <div class="sheet" id="confirmSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2 id="confirmTitle">Pay Them</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-  <label class="field" for="payName">Their Name <em class="s-opt-note">(Optional, Goes On The Receipt)</em></label>
+  <div class="sheet-head"><h2 id="confirmTitle">Pay Them</h2><button class="x" type="button" data-close>Close</button></div>
+  <label class="field" for="payName">Their Name <em class="s-opt-note">(You Can Skip This)</em></label>
   <input class="input" id="payName" type="text" autocomplete="off" autocapitalize="words" placeholder="Type A Name">
-  <span class="field-label">Paid By</span>
+  <span class="field-label">How Did You Pay?</span>
   <div class="chips s-wide" id="paidBy" role="group"><button type="button" data-p="Cash">Cash</button><button type="button" data-p="Check">Check</button><button type="button" data-p="Other">Other</button></div>
   <div class="actions"><button class="button button-pay big" type="button" id="confirmYes">Yes, I Paid Them</button><button class="button button-secondary big" type="button" data-close>Go Back</button></div>
 </div></div>
 
 <div class="sheet" id="amountSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Pay A Different Amount</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-head"><h2>Pay A Different Amount</h2><button class="x" type="button" data-close>Close</button></div>
   <p class="s-help-line">Type what you will pay for this item. Only you see this.</p>
   <label class="field" for="otherInput">Dollars</label>
   <input class="input xl" id="otherInput" inputmode="decimal" placeholder="0.00" autocomplete="off">
@@ -200,9 +201,9 @@
 </div></div>
 
 <div class="sheet" id="helpSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>How To Use This</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-head"><h2>How To Use This</h2><button class="x" type="button" data-close>Close</button></div>
   <ol class="s-help">
-    <li><b>1.</b><span>Tap Change if it is not sterling silver. Then type the weight.</span></li>
+    <li><b>1.</b><span>Type the weight. If it is not sterling silver, tap Change first.</span></li>
     <li><b>2.</b><span>The big green number is what you pay them.</span></li>
     <li><b>3.</b><span>Tap Pay Them, then Print Receipt.</span></li>
   </ol>
@@ -210,8 +211,8 @@
 </div></div>
 
 <div class="sheet" id="moreSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>More</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-  <nav class="s-menu" aria-label="More">
+  <div class="sheet-head"><h2>Menu</h2><button class="x" type="button" data-close>Close</button></div>
+  <nav class="s-menu" aria-label="Menu">
     <a href="#/customers"><span>My Customers</span><i aria-hidden="true">›</i></a>
     <a href="#/receipts"><span>Receipts</span><i aria-hidden="true">›</i></a>
     <button type="button" id="menuSilver"><span>Silver Price</span><i aria-hidden="true">›</i></button>
@@ -221,12 +222,12 @@
 </div></div>
 
 <div class="sheet" id="silverSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Silver Price</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-head"><h2>Silver Price</h2><button class="x" type="button" data-close>Close</button></div>
   <div id="silverBody"></div>
 </div></div>
 
 <div class="sheet" id="reprintSheet" hidden><div class="sheet-card wide-card">
-  <div class="sheet-head"><h2 id="reprintTitle">Receipt</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <div class="sheet-head"><h2 id="reprintTitle">Receipt</h2><button class="x" type="button" data-close>Close</button></div>
   <div class="actions"><button class="button button-primary big" type="button" id="rpPrint">Print Receipt</button><button class="button button-secondary big" type="button" id="rpPdf">Save A PDF Copy</button></div>
   <div id="reprintHost"></div>
 </div></div>
