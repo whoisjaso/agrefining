@@ -661,7 +661,7 @@ async function runMargin(label, viewport, isMobile) {
 
   // 3. My Money shows his numbers as pictures and big figures. Until he answers, they are labeled as starting numbers.
   const card = (name) => text(`#moneySummary .n-card:has-text("${name}")`);
-  assert.match(await text("#moneySummary"), /Starting Numbers Only\. Jason Still Has To Confirm The Real Ones With You\./);
+  assert.equal(await text("#moneySummary .m-note"), "Tap Set My Numbers To Start");
   assert.equal(await page.locator("#moneySummary .n-card").count(), 10, "one card for each item he buys");
   assert.equal(await page.locator("#moneySummary .n-card svg").count(), 10, "each with its picture");
   assert.equal(await card("Sterling Silver"), "Sterling Silver 500 Grams: You Make $70 You Pay 80%");
@@ -743,7 +743,7 @@ async function runMargin(label, viewport, isMobile) {
   assert.equal(await page.evaluate(() => localStorage.getItem("agdesk:settings")), null, "the Buy Desk's settings are never written");
   await pick("See My Money");
   await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
-  assert.equal((await text("#moneySummary")).includes("Starting Numbers Only"), false, "they are his numbers now");
+  assert.equal(await page.locator("#moneySummary .m-note").count(), 0, "the note goes once he has finished the walkthrough");
   assert.equal(await text("#changeAnswers"), "Change My Answers"); assert.equal(await buttonUp(), true, `${label}: Change My Answers is in view without scrolling`);
   assert.equal(await card("Sterling Silver"), "Sterling Silver 500 Grams: You Make $94 You Pay 75%");
   assert.equal(await card("Small Sale Warning"), "Small Sale Warning Under $50"); assert.equal(await card("Big Lots"), "Big Lots Over 500 Grams You Pay 85%");

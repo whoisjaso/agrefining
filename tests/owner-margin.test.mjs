@@ -146,7 +146,7 @@ test("owner files: the margin work keeps the house rules", () => {
   }
   const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), sale = readFileSync(new URL("../src/owner/sale.mjs", import.meta.url), "utf8");
   const walk = readFileSync(new URL("../src/owner/setup.mjs", import.meta.url), "utf8");
-  assert.match(walk, /Starting Numbers Only\. Jason Still Has To Confirm The Real Ones With You\./, "until he answers, the numbers are labeled as placeholders");
+  assert.match(walk, /<p class="m-note">Tap Set My Numbers To Start<\/p>/, "until he answers, My Money points him to the walkthrough");
   for (const q of ["When You Buy This, You Pay About", "The Refiner Pays You About", "Set Other Items Too?", "Warn You On Small Sales?", "Pay More On Big Lots?", "Change My Answers"]) assert.ok(walk.includes(q), q);
   // plain words only: nothing he reads says recovery, melt, spread or margin
   const shown = [...walk.matchAll(/>([A-Z][A-Za-z ,.?'%:]+)</g), ...walk.matchAll(/"([A-Z][^"]*)"/g)].map((m) => m[1]).join(" | ") + " " + html.replace(/<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ");
