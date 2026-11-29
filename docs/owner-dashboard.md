@@ -314,3 +314,34 @@ Jason asked that profit read as part of the same calm flow and not as an add-on.
 - **Pay card:** one gold line under the amount. A small "You Make", the dollars large in Newsreader, the share small beside it, with space above and below. Market Closed sits under it in a quieter grey so the gold line is the only accent.
 - **Today and This Week:** a light line with the two figures in Newsreader and a small gold dot between them. No boxes.
 - **My Margins:** one item to a row with two plain numbers (Pay Them, I Get Back) in large Newsreader, a hairline, then the example in quiet text. More room between rows. The steppers in the editor are larger.
+
+## Home, My Money And Wide Screens
+
+Same branch (`owner-margin`, draft PR #26). **Not merged and not deployed.** Jason said the dashboard still felt complex. New file: `src/owner/home.css`. Sale math, storage keys, auth, the `/api` routes, the receipt, the PDF, the consent line and `/desk` are unchanged.
+
+### Home
+
+- After the code, Dennis lands on **Home**: "Hi Dennis" and exactly three big choices, **Start A Sale**, **Customers** and **My Money**. Help and Menu stay small in the corner.
+- **Start A Sale** opens the same step-by-step sale as before (Pick, Weigh, Pay, how he paid, Print). The Pick and Paid screens have a **Home** button where the logo used to be; Weigh and Pay keep Back.
+- **My Money** holds two figures, Today You Made and This Week, and two rows, My Margins and Receipts. My Margins goes back to My Money.
+- The Today line is **off the Pick screen**. It now sits under the greeting on Home (once there is a sale that week) and on My Money, so the sale steps carry nothing extra.
+- Menu is now Home, Receipts, Silver Price, Paper, Sound, Show Me How, Sign Out. Customers and My Margins left the menu because Home and My Money hold them.
+- The guide starts on Home with "Tap Start A Sale" and carries on through the sale as before. Show Me How starts the lesson from Home.
+- In Customer View, Home, My Money and My Margins do not open; the screen stays on the sale.
+- Routes: `#/` Home, `#/sale`, `#/customers`, `#/customer/<id>`, `#/money`, `#/margins`, `#/receipts`.
+
+### Wide screens (1024px and up, and again at 1440px)
+
+Designed layouts, not the phone column stretched. Phones (320, 390) and the iPad (820) keep the layouts they had.
+
+- **Home:** three large cards side by side with generous margins.
+- **The sale:** two columns. The step is on the left (item tiles, the number pad, or the pay card). On the right, "This Sale" follows along as he types: the item and weight, Pay, and You Make with the share, plus the silver price. On the Pay step the amount is said once, on the card, so the right side keeps to the items. You Make is hidden there in Customer View too. The paid screen stands alone, centered.
+- **Customers:** the list on the left, the customer he tapped on the right, on one screen. The open customer is outlined in the list.
+- **My Margins:** a grid, two across at 1024 and three across at 1440.
+- **My Money and Receipts:** a wider, calmer column.
+- A short laptop (1024x768) still shows each sale step whole: the tiles, pad and pay card size to the height of the screen.
+
+### Tests
+
+- `tests/owner-browser.mjs`: Home (greeting, exactly three choices, fits, guide), the way back Home, and a new wide-screen run at **1024x768 and 1440x900** covering Home in a row, the two-column sale with the live summary, Customers side by side, My Money and the My Margins grid, with the 64px tap and 18px text checks and no scrolling on the sale steps. `--desk-only` runs just these.
+- `tests/owner-center.mjs`: the guide overlap test now includes Home at 320, 390 and 820.

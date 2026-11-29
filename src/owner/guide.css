@@ -49,7 +49,7 @@
 @keyframes gPulse{0%,100%{box-shadow:0 0 0 3px #c4a35a,0 0 0 calc(3px + var(--g) * .55) rgba(196,163,90,.26),0 0 calc(var(--g) * .4) calc(3px + var(--g) * .3) rgba(196,163,90,.26)}50%{box-shadow:0 0 0 3px #c4a35a,0 0 0 calc(3px + var(--g)) rgba(196,163,90,.16),0 0 calc(var(--g) * .55) calc(3px + var(--g) * .45) rgba(196,163,90,.4)}}
 .g-hint{background:#fffdf8;border:1.5px solid #c4a35a;border-radius:10px;box-shadow:0 8px 22px rgba(12,34,56,.22);color:#102a43;font-family:var(--sans);font-size:1.2rem;font-weight:800;letter-spacing:-.01em;line-height:1;opacity:0;padding:.55rem .8rem;transition:opacity 500ms ease,transform 500ms cubic-bezier(.22,1,.36,1);white-space:nowrap}
 .g-hint.is-on{opacity:1}
-body[data-view="customer"] .g-ring,body[data-view="customer"] .g-hint,body:not([data-screen="sale"]) .g-ring,body:not([data-screen="sale"]) .g-hint{display:none}
+body[data-view="customer"] .g-ring,body[data-view="customer"] .g-hint,body:not([data-screen="sale"]):not([data-screen="home"]) .g-ring,body:not([data-screen="sale"]):not([data-screen="home"]) .g-hint{display:none}
 @media (min-width:700px){.g-hint{font-size:1.5rem;padding:.7rem 1rem}.g-ring{border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.g-ring,.g-hint{transition:none}.g-ring.is-on{animation:none}}
 

@@ -121,7 +121,8 @@ for (const [label, width, height, isMobile] of SIZES) {
   const measure = (sel, boxSel) => page.evaluate(`(${MEASURE})(${JSON.stringify(sel)}, ${JSON.stringify(boxSel || null)})`);
   await page.goto(`${base}/owner`);
   await page.fill("#lockCode", CODE); await page.click("#lockBtn");
-  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  await page.click("#homeSale"); await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
   await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
   await page.evaluate(() => document.fonts.ready);
   await page.click('#quick [data-mat="sterling"]');
@@ -181,7 +182,7 @@ for (const [label, width, height, isMobile] of SIZES) {
   await page.route("**/api/spot", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ price: 31.5, source: "test", updatedAt: new Date().toISOString(), fetchedAt: new Date().toISOString() }) }));
   await page.goto(`${base}/owner`);
   await page.fill("#lockCode", CODE); await page.click("#lockBtn");
-  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
   await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
   await page.evaluate(() => document.fonts.ready);
   const step = async (name, words) => {
@@ -198,6 +199,8 @@ for (const [label, width, height, isMobile] of SIZES) {
     if (g.reach < 6) failures.push(`${label} guide, ${name}: the ring has lost its glow (${g.reach}px)`);
     if (g.hintOn && g.px < 18) failures.push(`${label} guide, ${name}: hint text is ${g.px}px`);
   };
+  await step("home", "Tap Start A Sale");
+  await page.click("#homeSale"); await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
   for (const market of ["open", "closed"]) {
     await page.evaluate((m) => { window.__ag.market.status = m; window.__ag.paintMarket(); window.__ag.guide.update(); }, market);
     await step(`pick, market ${market}`, "Tap Your Item");

@@ -18,7 +18,9 @@ const open = (id) => { const s = document.getElementById(id); return !!s && !s.h
 function target() {
   const st = getState ? getState() : null; if (!st) return null;
   const body = document.body.dataset;
-  if (body.screen !== "sale" || body.view === "customer") return null;
+  if (body.view === "customer") return null;
+  if (body.screen === "home") return document.querySelector(".o-modal:not([hidden]), .sheet:not([hidden])") ? null : [document.querySelector("#homeSale"), "Tap Start A Sale"];
+  if (body.screen !== "sale") return null;
   const q = (s) => document.querySelector(s);
   if (document.querySelector(".o-modal:not([hidden])")) return null;
   if (open("whatSheet")) { if (visible(q("#coins"))) return [q("#coins"), "Tap The Coin"]; if (visible(q("#whatTiles"))) return [q("#whatTiles"), "Tap Your Item"]; return null; }

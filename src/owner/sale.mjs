@@ -260,8 +260,14 @@ function renderNow() {
     : `<span>You Make</span> <b class="num">${money0(t.spread)}</b><span class="dot"> · </span><small class="num">${t.melt > 0 ? Math.round((t.spread / t.melt) * 100) : 0}%</small>`;
   $("#floorLine").hidden = !belowFloor(MG, t.spread, has);   // a warning only: what he pays never changes by itself
   document.body.dataset.floor = $("#floorLine").hidden ? "no" : "yes";
-  const made = S.step === "pick" && owner ? madeText() : "";
-  $("#madeLine").hidden = !made; $("#madeLine").innerHTML = made; document.body.dataset.made = made ? "yes" : "no";
+  // Wide screens: the sale so far sits beside the step he is on, and follows every key he types.
+  const makeHTML = ml.innerHTML;
+  $("#deskSum").innerHTML = `<h2>This Sale</h2>${has
+    ? `<ul class="d-items">${lines.map(l => { const x = describe(l); return `<li><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></li>`; }).join("")}</ul>
+       <div class="d-pay"><span>Pay</span><b class="num">${money(t.pay)}</b></div>
+       <p class="d-make owner-only" data-tone="${ml.dataset.tone}">${makeHTML}</p>`
+    : `<p class="d-empty">${S.step === "weigh" ? `${esc(w.name)}` : "Nothing Yet"}</p>`}
+    ${spotUsed() ? `<p class="d-spot">Silver <b class="num">${money(spotUsed())}</b> / oz</p>` : ""}`;
   const live = spotNow(), moved = S.lock && live && Math.abs(live - S.lock.price) >= 0.005 && !S.paid && owner;
   $("#movedLine").hidden = !moved;
   if (moved) $("#movedText").textContent = `Silver Now ${money(live)}`;
@@ -422,7 +428,7 @@ $("#quick").addEventListener("click", e => {
   setStep("weigh");
 });
 $("#backBtn").onclick = goBack;
-$("#showGuide").onclick = () => { closeSheets(); if (S.paid) newCustomer(); else setStep("pick"); guideReplay(); };
+$("#showGuide").onclick = () => { closeSheets(); if (S.paid) newCustomer(); else setStep("pick"); guideReplay(); location.hash = "#/"; };   // the lesson starts from Home
 $("#toPay").onclick = () => setStep("pay");
 $("#heroBtn").onclick = () => { const m = materialById(S.draft.material); if (m.mode === "coins") openWhat("coin"); else if (m.purities?.length > 1) openWhat("purity"); };
 $("#changeHow").onclick = () => openSheet("howSheet");
@@ -526,4 +532,4 @@ function linkReceipt(no, customerId) {   // remember which customer a saved rece
   const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
 }
 const receiptHistory = () => store.get("history", []);
-window.__ag = { margins: { get: () => MG, paint: paintMargins, madeText }, S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { margins: { get: () => MG, paint: paintMargins, madeText, made: () => madeTotals(store.get("history", []), new Date(), CONFIG.TZ) }, S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };

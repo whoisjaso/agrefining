@@ -22,6 +22,7 @@ function ago(iso) {
 const when = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" });
 const wholeMoney = (cents) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const shortDay = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
+const wide = matchMedia("(min-width: 1024px)");                        // room for two columns
 const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 const book = createBook();
@@ -71,33 +72,40 @@ async function start() {
 /* ---------------- screens ---------------- */
 function parseHash() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  return { name: parts[0] || "sale", id: parts[1] ? decodeURIComponent(parts[1]) : null };
+  return { name: parts[0] || "home", id: parts[1] ? decodeURIComponent(parts[1]) : null };
 }
 function route() {
   if (document.body.dataset.auth !== "ok") return;
   let { name, id } = parseHash();
-  if (!["sale", "receipts", "customers", "customer", "margins"].includes(name)) name = "sale";
+  if (!["home", "sale", "money", "receipts", "customers", "customer", "margins"].includes(name)) name = "home";
   // While the customer is looking at the screen, stay on the sale.
   if (ag.state.view === "customer" && name !== "sale") {
     ag.toast("Owner View First");
-    if (location.hash !== "#/") history.replaceState(null, "", "#/");
+    if (location.hash !== "#/sale") history.replaceState(null, "", "#/sale");
     name = "sale";
   }
-  const changed = document.body.dataset.screen !== name || name === "customer";
+  // On a wide screen the customer he tapped opens beside the list, on the same screen.
+  const beside = name === "customer" && wide.matches;
+  if (beside) name = "customers";
+  const changed = document.body.dataset.screen !== name || (name === "customer" && !beside);
   document.body.dataset.screen = name;
   closeFlow(false);
   // Today and this week, for the owner only. Summed from the receipts; never stored on a customer.
   const made = ag.margins.madeText();
-  for (const el of [$("#bookMade"), $("#histMade")]) { el.hidden = !made; el.innerHTML = made; }
+  for (const el of [$("#bookMade"), $("#histMade"), $("#homeMade")]) { el.hidden = !made; el.innerHTML = made; }
+  if (name === "money") { const m = ag.margins.made();
+    $("#moneyBody").innerHTML = `<div><span>Today You Made</span><b class="num">${wholeMoney(Math.round(m.today * 100))}</b></div><div><span>This Week</span><b class="num">${wholeMoney(Math.round(m.week * 100))}</b></div>`; }
   if (name === "margins") ag.margins.paint();
   if (name === "receipts") ag.openHistory();
-  if (name === "customers") renderList();
-  if (name === "customer") renderDetail(id);
+  if (name === "customers") { renderList(beside ? id : null); $("#customerDetail").innerHTML = "";
+    if (beside) renderDetail(id, $("#customerPane")); else $("#customerPane").innerHTML = wide.matches && book.all().length ? `<p class="c-pane-empty">Tap A Customer</p>` : ""; }
+  if (name === "customer") { $("#customerPane").innerHTML = ""; renderDetail(id); }
   if (name === "sale") renderSaveBox();
   if (changed) window.scrollTo(0, 0);
   const h1 = $(`[data-screen-panel="${name}"] h1`); if (changed && h1 && !touch) { h1.setAttribute("tabindex", "-1"); h1.focus({ preventScroll: true }); }
 }
 addEventListener("hashchange", route);
+wide.addEventListener("change", () => route());
 
 /* ---------------- More menu ---------------- */
 // Any link inside a sheet closes it, so the next screen is not covered.
@@ -129,7 +137,7 @@ $("#historyBody").addEventListener("click", (e) => {
 });
 
 /* ---------------- My Customers ---------------- */
-function renderList() {
+function renderList(openId = null) {
   const all = book.all(), rows = book.search(query), sum = bookSummary(all);
   // the front of the book: three big numbers, then a plain list
   $("#bookSum").hidden = !all.length;
@@ -147,13 +155,13 @@ function renderList() {
   }
   if (!rows.length) { list.innerHTML = `<li class="o-empty"><h2>No Match</h2></li>`; return; }
   list.innerHTML = rows.map((c) => { const o = lastOrder(c);
-    return `<li><a class="o-row c-row" href="#/customer/${encodeURIComponent(c.id)}">
+    return `<li><a class="o-row c-row" href="#/customer/${encodeURIComponent(c.id)}"${c.id === openId ? ' aria-current="true"' : ""}>
       <span class="o-name">${esc(fullName(c))}</span>
       <span class="c-last">${o ? `Last Visit ${esc(ago(o.sold_at))}` : "No Sales Yet"}</span>
       <span class="num o-total">${money(totalCents(c))}</span>
     </a></li>`; }).join("");
 }
-$("#search").addEventListener("input", (e) => { query = e.target.value; renderList(); });
+$("#search").addEventListener("input", (e) => { query = e.target.value; renderList(wide.matches ? parseHash().id : null); });
 $("#customerList").addEventListener("click", (e) => { if (e.target.closest("[data-add]")) openFlow({}); });
 $("#addCustomer").addEventListener("click", () => openFlow({}));
 $("#exportCsv").addEventListener("click", () => {
@@ -163,8 +171,8 @@ $("#exportCsv").addEventListener("click", () => {
 });
 
 let moreOpen = false;
-function renderDetail(id) {
-  const c = book.get(id), host = $("#customerDetail");
+function renderDetail(id, host = $("#customerDetail")) {
+  const c = book.get(id);
   if (!c) { host.innerHTML = `<div class="o-empty"><h2>Not Found</h2></div>`; return; }
   const lastThanks = c.thanks.length ? c.thanks[c.thanks.length - 1] : null;
   const orders = [...c.orders].sort((a, b) => new Date(b.sold_at) - new Date(a.sold_at));
@@ -202,20 +210,22 @@ function renderDetail(id) {
     </div>` : ""}
   </div>`;
 }
-$("#customerDetail").addEventListener("click", (e) => {
+for (const detailHost of [$("#customerDetail"), $("#customerPane")]) detailHost.addEventListener("click", (e) => {
   const id = parseHash().id, c = book.get(id); if (!c) return;
   const rc = e.target.closest("[data-receipt]");
   if (rc && ag) { const r = ag.history().find((x) => String(x.no) === rc.dataset.receipt); if (r) ag.openReprint(r); }
   if (e.target.closest("[data-thank]")) openFlow({ customerId: id, step: 3 });
   if (e.target.closest("[data-ask]")) openFlow({ customerId: id, step: 2 });
   if (e.target.closest("[data-edit]")) openFlow({ customerId: id, edit: true });
-  if (e.target.closest("[data-more]")) { moreOpen = !moreOpen; renderDetail(id); }
-  if (e.target.closest("[data-stop]")) { book.stop(id); ag.toast("No More Messages"); renderDetail(id); }
+  if (e.target.closest("[data-more]")) { moreOpen = !moreOpen; renderDetail(id, detailHost); }
+  if (e.target.closest("[data-stop]")) { book.stop(id); ag.toast("No More Messages"); renderDetail(id, detailHost); }
 });
 
 // Notes save as he types, and say so once when he leaves the box.
-$("#customerDetail").addEventListener("input", (e) => { if (e.target.id === "custNote") book.setNote(parseHash().id, e.target.value); });
-$("#customerDetail").addEventListener("change", (e) => { if (e.target.id === "custNote" && ag) ag.toast("Saved"); });
+for (const detailHost of [$("#customerDetail"), $("#customerPane")]) {
+  detailHost.addEventListener("input", (e) => { if (e.target.id === "custNote") book.setNote(parseHash().id, e.target.value); });
+  detailHost.addEventListener("change", (e) => { if (e.target.id === "custNote" && ag) ag.toast("Saved"); });
+}
 
 /* ---------------- save customer and thank-you flow ---------------- */
 let flow = null;

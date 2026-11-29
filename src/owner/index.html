@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="/owner/easy.css">
 <link rel="stylesheet" href="/owner/calm.css">
 <link rel="stylesheet" href="/owner/margin.css">
+<link rel="stylesheet" href="/owner/home.css">
 <link rel="stylesheet" href="/owner/guide.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
@@ -57,6 +58,7 @@
 
 <header class="site-header o-header">
   <div class="nav shell">
+    <a class="s-top s-home owner-only" id="homeBtn" href="#/"><i data-ic="home"></i><span>Home</span></a>
     <button class="s-top s-back" type="button" id="backBtn" aria-label="Back" hidden><i data-ic="back"></i><span>Back</span></button>
     <ol class="s-dots" id="dots" aria-label="Steps">
       <li data-step="item"><i data-ic="sterling"></i><span class="visually-hidden">Item</span></li>
@@ -71,14 +73,25 @@
   </div>
 </header>
 
+<!-- Home: a greeting and three choices -->
+<main class="o-screen" data-screen-panel="home" aria-labelledby="homeTitle">
+  <div class="h-wrap">
+    <h1 id="homeTitle">Hi Dennis</h1>
+    <p class="c-made h-made" id="homeMade" hidden></p>
+    <nav class="h-cards" aria-label="Home">
+      <a class="h-card" id="homeSale" href="#/sale"><i data-art="sterling"></i><span>Start A Sale</span></a>
+      <a class="h-card" id="homeCustomers" href="#/customers"><i data-ic="people" data-ic-class="ic h-ic"></i><span>Customers</span></a>
+      <a class="h-card" id="homeMoney" href="#/money"><i data-art="cash"></i><span>My Money</span></a>
+    </nav>
+  </div>
+</main>
+
 <!-- The sale: one job per screen. Pick, weigh, pay, then the paid screen. -->
 <main class="o-screen" data-screen-panel="sale">
   <div class="s-wrap">
     <div class="s-topline">
       <button class="s-silver" id="silverLine" type="button" data-state="loading"><span class="mk-ic" id="marketIc" aria-hidden="true"></span><span class="mk-txt"><b id="marketWord">Checking</b><span class="num" id="silverText"></span></span></button>
     </div>
-
-    <p class="s-made owner-only" id="madeLine" hidden></p>
 
     <!-- Before the customer is paid -->
     <div id="entry">
@@ -128,6 +141,9 @@
       </section>
     </div>
 
+    <!-- Wide screens only: the sale so far, beside the step he is on -->
+    <aside class="d-sum" id="deskSum" aria-label="This Sale"></aside>
+
     <!-- After the customer is paid -->
     <div id="paid" hidden>
       <div class="s-paid">
@@ -154,7 +170,7 @@
 <!-- Receipts -->
 <main class="o-screen" data-screen-panel="receipts" aria-labelledby="receiptsTitle">
   <div class="o-wrap">
-    <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
+    <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
     <h1 id="receiptsTitle"><i data-ic="receipt"></i>Receipts</h1>
     <p class="c-made" id="histMade" hidden></p>
     <div id="historyBody"></div>
@@ -164,16 +180,29 @@
 <!-- My Margins: what he pays and what he gets back, per item -->
 <main class="o-screen" data-screen-panel="margins" aria-labelledby="marginsTitle">
   <div class="o-wrap">
-    <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
+    <a class="o-back" href="#/money"><i data-ic="back"></i> My Money</a>
     <h1 id="marginsTitle"><i data-ic="dollar"></i>My Margins</h1>
     <div id="marginsBody"></div>
   </div>
 </main>
 
+<!-- My Money: what he made, and the numbers behind it -->
+<main class="o-screen" data-screen-panel="money" aria-labelledby="moneyTitle">
+  <div class="o-wrap">
+    <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
+    <h1 id="moneyTitle"><i data-ic="dollar"></i>My Money</h1>
+    <div class="y-two" id="moneyBody"></div>
+    <nav class="s-menu y-links" aria-label="My Money">
+      <a href="#/margins" id="moneyMargins"><i data-ic="dollar"></i><span>My Margins</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
+      <a href="#/receipts" id="moneyReceipts"><i data-ic="receipt"></i><span>Receipts</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
+    </nav>
+  </div>
+</main>
+
 <!-- Customers -->
 <main class="o-screen" data-screen-panel="customers" aria-labelledby="customersTitle">
-  <div class="o-wrap">
-    <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
+  <div class="o-wrap c-book"><div class="c-list-col">
+    <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
     <h1 id="customersTitle"><i data-ic="people"></i>Customers</h1>
     <div class="c-sum" id="bookSum" aria-label="Summary"></div>
     <p class="c-made" id="bookMade" hidden></p>
@@ -187,6 +216,9 @@
       <button class="o-link" type="button" id="addCustomer"><i data-ic="plus"></i>Add</button>
       <button class="o-link" type="button" id="exportCsv"><i data-ic="pdf"></i>Download</button>
     </div>
+  </div>
+  <!-- Wide screens only: the customer he tapped, beside the list -->
+  <aside class="c-pane" id="customerPane" aria-label="Customer"></aside>
   </div>
 </main>
 
@@ -273,9 +305,8 @@
 <div class="sheet" id="moreSheet" hidden><div class="sheet-card">
   <div class="sheet-head"><h2>Menu</h2><button class="x" type="button" data-close>Close</button></div>
   <nav class="s-menu" aria-label="Menu">
-    <a href="#/customers"><i data-ic="people"></i><span>Customers</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
+    <a href="#/" id="menuHome"><i data-ic="home"></i><span>Home</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
     <a href="#/receipts"><i data-ic="receipt"></i><span>Receipts</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
-    <a href="#/margins" id="menuMargins"><i data-ic="dollar"></i><span>My Margins</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
     <button type="button" id="menuSilver"><i data-ic="bullion"></i><span>Silver Price</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
     <button type="button" id="paperLink"><i data-ic="paper"></i><span id="paperText">Paper: Regular</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
     <button type="button" id="soundLink" aria-pressed="true"><i data-ic="sound"></i><span id="soundText">Sound: On</span><i data-ic="go" data-ic-class="ic s-go"></i></button>

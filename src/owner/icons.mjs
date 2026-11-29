@@ -42,6 +42,7 @@ const P = {
   pdf: '<path d="M24 6v24M14 21l10 10 10-10M8 40h32" fill="none"/>',
   next: '<path d="M7 24h32M28 12l12 12-12 12" fill="none"/>',
   back: '<path d="M41 24H9M20 12L8 24l12 12" fill="none"/>',
+  home: '<path d="M6 23L24 7l18 16" fill="none"/><path d="M11 20v20h26V20" fill="none"/><path d="M20 40V29h8v11" fill="none"/>',
   minus: '<path d="M8 24h32" fill="none"/>',
   plus: '<path d="M24 8v32M8 24h32" fill="none"/>',
   tick: '<path d="M8 25l11 11 21-23" fill="none"/>',
