@@ -225,3 +225,33 @@ Where the words show today:
 | Paid, and paid after printing | Ring only | Ring only | Ring only |
 
 Test: `node tests/owner-center.mjs` now walks every guide step at the three sizes (pick with the market open and closed, item list, coin picker, weigh empty and typed, pay with the market closed and open, how you paid, paid, paid after printing). At each one it intersects the hint's box with the box of everything on the screen and fails on any overlap, fails if the hint is off the screen, over the Owner View band or more than 30px from its ring, and fails if the ring's glow reaches past the screen or is lost. It prints one line per step. `--shots <dir>` saves a picture of each.
+
+## Calm Pass
+
+Branch `owner-calm`, from `main`. Sale math, storage keys, the owner code and auth, the `/api` routes, the Worker, the receipt and PDF output, the consent line and `/desk` are unchanged. New files: `src/owner/calm.css`, `src/owner/sound.mjs`, `src/owner/sounds/` (three WAV files and their licence note).
+
+### Pick Item
+
+- **No logo.** The logo is gone from every owner screen, the sign-in card included. The header on Pick is just Help and Menu. The printed receipt keeps its mark, since that is the customer's copy.
+- **Market status is one line.** A small moon and "Market Closed" in deep gold, then the price; a small green check and "Market Open" when open. No fill, border or shadow. It is still a full-height tap target and still opens Silver Price.
+- **More air.** Wider gaps between the item tiles and around the heading. Tiles stay as large as the screen allows, and no sale screen clips at 320x568, 390x844 or 820x1180.
+- The guide and the centered digits are untouched. The guide overlap test still passes at all three sizes.
+
+### Tap sounds
+
+- A soft click on buttons, a lighter tick on the number pad, and a gentle chime when a customer is paid and when a receipt prints.
+- Three short recorded files (1 KB, 5 KB and 28 KB), loaded when the dashboard opens and played through Web Audio at a low level. The pad ticks the moment a finger lands; other buttons sound on the tap, so scrolling a list is silent.
+- Menu has a new row, **Sound: On / Sound: Off**. The choice is kept on the device (`localStorage`, key `agowner:sound`).
+- The files are from Kenney's Interface Sounds pack, which is CC0 (public domain); see `src/owner/sounds/LICENSE.txt`. The repo had no sound files before.
+- A sound can never block a tap: every call is wrapped and a failure is silent. Phones on silent stay silent.
+
+### Customer book
+
+- **Front:** three big numbers (Customers, Sales, Paid Out), the search box, then one row per customer with the name, the last visit and the total. The initials circle, phone number and item line are off the row.
+- **One tap down:** the customer page shows three numbers (Visits, Paid Out, Last Visit) and then every sale as its own card: the date, each item with its weight and purity, the payout for each item and for the sale, how it was paid, and a button that opens that receipt. Under the sales is a Notes box that saves as he types.
+- **Data:** nothing was removed. Each customer now also carries a `note`, and the download (CSV) has two more columns at the end, Weights and Notes. Still never stored: ID numbers, signatures, addresses or private margin numbers.
+
+### Tests
+
+- `tests/owner-browser.mjs`: the market line (one line, no fill, 64px tap height, 18px text), no logo, the Sound row and that the three sounds load and play at the right moments, the front of the book, and the full customer page (items, weights, payouts, payment, receipt opens, note saved), with the 64px and 18px checks on both book screens.
+- `tests/owner-center.mjs`: unchanged, still passes (centering and the guide overlap test).

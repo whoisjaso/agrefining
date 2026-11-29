@@ -1,0 +1,10 @@
+Owner dashboard tap sounds
+
+tap.wav   click_002 from Kenney "Interface Sounds" (1.0)
+key.wav   tick_004 from Kenney "Interface Sounds" (1.0)
+done.wav  confirmation_001 from Kenney "Interface Sounds" (1.0)
+
+Created and distributed by Kenney (www.kenney.nl).
+License: Creative Commons Zero (CC0), public domain.
+http://creativecommons.org/publicdomain/zero/1.0/
+No attribution is required. The files are unchanged apart from their names.

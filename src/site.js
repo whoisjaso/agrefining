@@ -192,6 +192,47 @@ function initializeReviewStars() {
   window.addEventListener("resize", () => { wrap(); aim(); }, { passive: true });
 }
 initializeReviewStars();
+initializeProcessSteps();
+
+// "Six Steps From Silver To Cash": the steps come in one after another, each number ticking up from the one before,
+// only while the section is on screen. When it leaves the screen it resets, so it plays again next time.
+// Only opacity and transform move, so nothing shifts. Reduced motion, or no script, shows all six as they are.
+function initializeProcessSteps() {
+  const box = document.querySelector(".process-six");
+  if (!box || !("IntersectionObserver" in window)) return;
+  const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const steps = Array.from(box.querySelectorAll("article"));
+  const nums = steps.map((step) => step.querySelector("span"));
+  const finals = nums.map((num) => (num ? num.textContent : ""));
+  let timers = [];
+  let playing = false;
+  const later = (fn, ms) => { timers.push(window.setTimeout(fn, ms)); };
+  const reset = () => {
+    timers.forEach((id) => window.clearTimeout(id));
+    timers = [];
+    playing = false;
+    box.classList.remove("is-playing");
+    steps.forEach((step, i) => { step.classList.remove("is-in"); if (nums[i]) nums[i].textContent = finals[i]; });
+  };
+  const arm = () => { reset(); box.classList.toggle("is-armed", !quiet.matches); };
+  const play = () => {
+    if (playing || quiet.matches) return;
+    playing = true;
+    box.classList.add("is-playing");
+    steps.forEach((step, i) => later(() => {
+      if (i > 0 && nums[i]) { nums[i].textContent = finals[i - 1]; later(() => { nums[i].textContent = finals[i]; }, 150); }
+      step.classList.add("is-in");
+    }, 140 + i * 260));
+  };
+  arm();
+  if (quiet.addEventListener) quiet.addEventListener("change", arm);
+  new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) reset();
+      else if (entry.intersectionRatio >= 0.25) play();
+    }
+  }, { threshold: [0, 0.25] }).observe(box);
+}
 
 const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
