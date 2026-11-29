@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="/owner/flow.css">
 <link rel="stylesheet" href="/owner/easy.css">
 <link rel="stylesheet" href="/owner/calm.css">
+<link rel="stylesheet" href="/owner/margin.css">
 <link rel="stylesheet" href="/owner/guide.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
@@ -77,6 +78,8 @@
       <button class="s-silver" id="silverLine" type="button" data-state="loading"><span class="mk-ic" id="marketIc" aria-hidden="true"></span><span class="mk-txt"><b id="marketWord">Checking</b><span class="num" id="silverText"></span></span></button>
     </div>
 
+    <p class="s-made owner-only" id="madeLine" hidden></p>
+
     <!-- Before the customer is paid -->
     <div id="entry">
       <!-- 1. Pick: only the pictures -->
@@ -114,6 +117,7 @@
             <p class="s-margin" id="marginLine" data-tone="none" hidden></p>
             <p class="s-closed" id="payClosed" hidden><i data-ic="moon"></i>Market Closed</p>
           </div>
+          <p class="s-floor owner-only" id="floorLine" hidden>This Sale Makes Less Than Your Minimum</p>
           <p class="s-moved owner-only" id="movedLine" hidden><span id="movedText"></span> <button class="o-link" type="button" id="useNew">Update Price</button></p>
           <button class="button button-pay big s-pay-btn" type="button" id="payBtn" disabled>Pay Them</button>
         </section>
@@ -152,7 +156,17 @@
   <div class="o-wrap">
     <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
     <h1 id="receiptsTitle"><i data-ic="receipt"></i>Receipts</h1>
+    <p class="c-made" id="histMade" hidden></p>
     <div id="historyBody"></div>
+  </div>
+</main>
+
+<!-- My Margins: what he pays and what he gets back, per item -->
+<main class="o-screen" data-screen-panel="margins" aria-labelledby="marginsTitle">
+  <div class="o-wrap">
+    <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
+    <h1 id="marginsTitle"><i data-ic="dollar"></i>My Margins</h1>
+    <div id="marginsBody"></div>
   </div>
 </main>
 
@@ -162,6 +176,7 @@
     <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
     <h1 id="customersTitle"><i data-ic="people"></i>Customers</h1>
     <div class="c-sum" id="bookSum" aria-label="Summary"></div>
+    <p class="c-made" id="bookMade" hidden></p>
     <div class="o-search" id="searchWrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <label class="visually-hidden" for="search">Find A Customer</label>
@@ -245,11 +260,22 @@
   <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
 </div></div>
 
+<div class="sheet" id="marginSheet" hidden><div class="sheet-card">
+  <div class="sheet-head"><h2 id="marginTitle">Item</h2><button class="x" type="button" data-close>Done</button></div>
+  <div id="marginBody"></div>
+</div></div>
+
+<div class="sheet" id="resetSheet" hidden><div class="sheet-card">
+  <div class="sheet-head"><h2>Back To Starting Numbers?</h2><button class="x" type="button" data-close>Close</button></div>
+  <div class="actions m-reset"><button class="button button-primary big" type="button" id="mResetYes">Yes, Start Over</button><button class="button button-secondary big" type="button" data-close>Keep Mine</button></div>
+</div></div>
+
 <div class="sheet" id="moreSheet" hidden><div class="sheet-card">
   <div class="sheet-head"><h2>Menu</h2><button class="x" type="button" data-close>Close</button></div>
   <nav class="s-menu" aria-label="Menu">
     <a href="#/customers"><i data-ic="people"></i><span>Customers</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
     <a href="#/receipts"><i data-ic="receipt"></i><span>Receipts</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
+    <a href="#/margins" id="menuMargins"><i data-ic="dollar"></i><span>My Margins</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
     <button type="button" id="menuSilver"><i data-ic="bullion"></i><span>Silver Price</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
     <button type="button" id="paperLink"><i data-ic="paper"></i><span id="paperText">Paper: Regular</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
     <button type="button" id="soundLink" aria-pressed="true"><i data-ic="sound"></i><span id="soundText">Sound: On</span><i data-ic="go" data-ic-class="ic s-go"></i></button>

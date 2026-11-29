@@ -76,7 +76,7 @@ function parseHash() {
 function route() {
   if (document.body.dataset.auth !== "ok") return;
   let { name, id } = parseHash();
-  if (!["sale", "receipts", "customers", "customer"].includes(name)) name = "sale";
+  if (!["sale", "receipts", "customers", "customer", "margins"].includes(name)) name = "sale";
   // While the customer is looking at the screen, stay on the sale.
   if (ag.state.view === "customer" && name !== "sale") {
     ag.toast("Owner View First");
@@ -86,6 +86,10 @@ function route() {
   const changed = document.body.dataset.screen !== name || name === "customer";
   document.body.dataset.screen = name;
   closeFlow(false);
+  // Today and this week, for the owner only. Summed from the receipts; never stored on a customer.
+  const made = ag.margins.madeText();
+  for (const el of [$("#bookMade"), $("#histMade")]) { el.hidden = !made; el.innerHTML = made; }
+  if (name === "margins") ag.margins.paint();
   if (name === "receipts") ag.openHistory();
   if (name === "customers") renderList();
   if (name === "customer") renderDetail(id);

@@ -255,3 +255,54 @@ Branch `owner-calm`, from `main`. Sale math, storage keys, the owner code and au
 
 - `tests/owner-browser.mjs`: the market line (one line, no fill, 64px tap height, 18px text), no logo, the Sound row and that the three sounds load and play at the right moments, the front of the book, and the full customer page (items, weights, payouts, payment, receipt opens, note saved), with the 64px and 18px checks on both book screens.
 - `tests/owner-center.mjs`: unchanged, still passes (centering and the guide overlap test).
+
+## My Margins
+
+Branch `owner-margin`, from `main` (`da33b6a`). **Not merged and not deployed.** New files: `src/owner/margins.mjs`, `src/owner/margin.css`, `tests/owner-margin.test.mjs`. Screenshots: `docs/owner-margin-shots/` (one sheet each for 320x568, 390x844 and 820x1180).
+
+### Why
+
+Jason saw "You Make" sitting near the same number and asked whether profit was fixed. It is not: there is no flat amount, cap or stale weight in the calculator, and the dollars already grow with the lot. What was fixed is the **share**, one pair of percents per item, with no way to see or change it on `/owner`. Every earlier screenshot also used the same 500 gram sterling sale. This pass makes the share visible and editable, and adds Today and This Week.
+
+### What did not change
+
+- The math. It is still the Buy Desk engine, `src/desk/pricing.mjs`, imported unchanged. `margins.mjs` only chooses which two percents to hand `priceItem` for a line.
+- `/desk`, its screen and its own saved settings. The owner settings live under a separate key, `agcalc:margins`, and never read or write the Buy Desk's.
+- The receipt, the PDF and Customer View: none of them show what he makes, the share, the minimum warning, Today, This Week or My Margins.
+- The customer book: still no margin on a customer and none in the CSV. Today and This Week are summed from the saved receipts (`agcalc:history`) each time.
+- Receipts already paid keep the numbers they were saved with.
+- Stage mode and the unit-price formula from the older calculator are not back. This does not close AR-4.
+
+### The starting numbers are placeholders
+
+The defaults are the engine's catalog rates. They are **not** Dennis's confirmed rates. The screen says so: "Starting Numbers Only. Jason Still Has To Confirm The Real Ones With You." Jason still has to confirm the real ones with Dennis.
+
+| Item | Pay Them | I Get Back | He Keeps |
+|---|---|---|---|
+| Sterling Silver | 80% | 95% | 15% |
+| Silver Coins | 90% | 98% | 8% |
+| Bars And Rounds | 92% | 99% | 7% |
+| Scrap And Jewelry | 75% | 93% | 18% |
+| Industrial Silver | 80% | 95% | 15% |
+| Silver Solder | 70% | 90% | 20% |
+| Laboratory Silver | 65% | 88% | 23% |
+| Dental Scrap | 60% | 85% | 25% |
+| Watch Batteries | 55% | 85% | 30% |
+| X-Ray Film | 50% | 80% | 30% |
+
+Silver plate stays excluded on `/owner`.
+
+### What he sees now
+
+- **Menu, My Margins.** One screen. A one-line explanation, then one row per item with Pay Them, I Get Back and a live example ("500 Grams: Pay $374.72, You Make $70") at the current silver price. Tapping a row opens two big plus and minus steppers (1% a tap); the example changes at once and the change is saved as he taps. The sale in hand reprices.
+- **Minimum I Make.** Off by default, amount $0 until he sets one ($5 a tap). When a sale would make less, the pay card says "This Sale Makes Less Than Your Minimum" in amber. It is a warning only: the payout does not change and he can still pay, or use Change Price.
+- **Larger Lots.** Off by default and visually secondary. When on, each item has a second set of numbers for lots over a cutoff, in that item's usual unit (coins are counted). The second set follows the main numbers until he types one, so turning it on changes nothing by itself. **A lot of exactly the cutoff is "Up To"; "Over" means more than the cutoff.** Placeholder cutoffs: 500 grams, 100 pennyweight, 25 troy ounces, 10 pounds, 100 coins.
+- **Back To Starting Numbers**, with a confirm (Yes, Start Over / Keep Mine).
+- **Pay card, Owner View:** "You Make $703 · 15%". The dollars, and the share of the silver's value he keeps.
+- **Pick screen, Owner View:** one slim line under the market line, "Today You Made $X · This Week $Y". Shop time (America/Chicago), week starts Monday. Hidden until there is a sale this week. On a narrow phone it sets as two short lines.
+- **Customer book and Receipts:** the same line, under the three numbers and at the top of Receipts. Four numbers crowded a phone, so it is a line.
+
+### Tests
+
+- `tests/owner-margin.test.mjs` (13 tests, part of `npm test`): starting numbers price exactly as the engine does; 500 g at $31.50 pays $374.72 and makes $70; 5,000 g makes ten times 500 g within a cent; changing a percent changes the result and reset restores it; Larger Lots off, on, the boundary and unit conversion; the minimum; cleaning of stored settings; Today and This Week across midnight and week edges; no margin in the book or CSV; no margin in the receipt or PDF; house rules.
+- `tests/owner-browser.mjs` has a My Margins run at 320x568, 390x844 and 820x1180: small lot against large lot, Customer View hiding everything, the Today line and the guide, the My Margins screen, a percent change carried into the next sale, the minimum warning, Larger Lots, reset, the book and Receipts. `--margin-only` runs just these.

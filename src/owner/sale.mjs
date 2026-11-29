@@ -6,6 +6,7 @@ import { buildReceiptPdf } from "./pdf.mjs";
 import { BIZ } from "./biz.mjs";
 import { icon } from "./icons.mjs";
 import { art } from "./art.mjs";
+import { cleanMargins, startingMargins, priceWith, exampleFor, bandRates, bandUnit, belowFloor, madeTotals, CUT_STEP, UNIT_WORD, FLOOR_STEP, FLOOR_MAX } from "./margins.mjs";
 import { guideInit, guideUpdate, guideSaleDone, guideReplay, guideOn, guideDebug } from "./guide.mjs";
 
 /* ===================== CONFIG ===================== */
@@ -53,6 +54,7 @@ const S = {
   view: store.get("view", "owner"), ...freshState(),
   opts: { spot: true, sig: true, ...store.get("opts", {}) }          // the receipt shows the silver price and a signature line, as before
 };
+let MG = cleanMargins(store.get("margins", null), MATS);            // My Margins: his own Pay Them / I Get Back numbers
 let market = { silver: store.get("silver", null), status: "loading", manual: null, checkedAt: null };
 
 /* ===================== pricing ===================== */
@@ -61,7 +63,7 @@ const spotUsed = () => S.lock?.price || spotNow();
 function priceDraft(d, spot) {
   const m = materialById(d.material); if (!m) return null;
   const item = { material: m.id, mode: m.mode, unit: d.unit, purity: d.purity, coin: d.coin, byFace: d.byFace, amount: parseFloat(d.amount) || 0 };
-  const base = priceItem(item, spot);                       // Buy Desk rate
+  const base = priceWith(m, item, spot, MG);                // the Buy Desk engine, with his My Margins numbers
   const custom = parseFloat(d.override) > 0;
   const offer = custom ? roundCents(parseFloat(d.override)) : base.offer;
   const spread = roundCents(base.expectedReturn - offer);
@@ -253,7 +255,12 @@ function renderNow() {
   $("#otherAmount").hidden = !draftHas();
   const ml = $("#marginLine");
   ml.hidden = !has; ml.dataset.tone = tone(t.spread, t.def, has);
-  ml.textContent = !has ? "" : t.spread <= 0 ? `You Lose ${money0(Math.abs(t.spread))}` : `You Make ${money0(t.spread)}`;
+  // the dollars, and the share of the silver's value he keeps: the share is what tells a big lot from a small one
+  ml.textContent = !has ? "" : t.spread <= 0 ? `You Lose ${money0(Math.abs(t.spread))}` : `You Make ${money0(t.spread)} · ${t.melt > 0 ? Math.round((t.spread / t.melt) * 100) : 0}%`;
+  $("#floorLine").hidden = !belowFloor(MG, t.spread, has);   // a warning only: what he pays never changes by itself
+  document.body.dataset.floor = $("#floorLine").hidden ? "no" : "yes";
+  const made = S.step === "pick" && owner ? madeText() : "";
+  $("#madeLine").hidden = !made; $("#madeLine").innerHTML = made; document.body.dataset.made = made ? "yes" : "no";
   const live = spotNow(), moved = S.lock && live && Math.abs(live - S.lock.price) >= 0.005 && !S.paid && owner;
   $("#movedLine").hidden = !moved;
   if (moved) $("#movedText").textContent = `Silver Now ${money(live)}`;
@@ -446,9 +453,76 @@ $("#rpPdf").onclick = () => reprintRec && doPdf(reprintRec, S.opts.paper);
 $("#nextCustomer").onclick = newCustomer;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (!market.checkedAt || Date.now() - new Date(market.checkedAt) > CONFIG.REFRESH_MS)) loadMarket(); });
 
+/* ===================== My Margins ===================== */
+const pctText = v => `${Math.round(v * 1000) / 10}%`;
+// Today and this week, from the saved receipts. Empty until there is a sale this week.
+function madeText() {
+  const t = madeTotals(store.get("history", []), new Date(), CONFIG.TZ);
+  return t.weekSales ? `<span>Today You Made ${money0(t.today)}</span><span class="dot"> · </span><span>This Week ${money0(t.week)}</span>` : "";
+}
+function saveMargins() {
+  store.set("margins", MG);
+  if (S.items.length) repriceAll(spotUsed());               // the sale in hand follows the new numbers; paid receipts keep theirs
+  render(); paintMargins();
+}
+const cutWords = m => `${formatNumber(MG.tiers.bands[m.id].cut, 0)} ${UNIT_WORD[bandUnit(m)]}`;
+function exampleText(m, band) {
+  const sp = spotUsed(); if (!sp) return "No Silver Price Yet";
+  const x = exampleFor(m, sp, MG, band), n = formatNumber(x.item.amount, 0);
+  return `${m.mode === "coins" ? `${n} Quarters` : `${n} ${UNIT_WORD[x.item.unit]}`}: Pay ${money(x.offer)}, ${x.spread < 0 ? `You Lose ${money0(-x.spread)}` : `You Make ${money0(x.spread)}`}`;
+}
+const ratesText = (m, band) => { const r = bandRates(m, MG, band); return `<span>Pay Them ${pctText(r.pay)}</span><span>I Get Back ${pctText(r.back)}</span>`; };
+const stepper = (key, value, label) => `<div class="m-step" data-step="${key}"><button type="button" data-d="-1" aria-label="${label} Less">${icon("minus")}</button><b class="num">${value}</b><button type="button" data-d="1" aria-label="${label} More">${icon("plus")}</button></div>`;
+function paintMargins() {
+  const host = $("#marginsBody"); if (!host || document.body.dataset.screen !== "margins") return;
+  const tiers = MG.tiers.on;
+  host.innerHTML = `<p class="m-lede">These numbers decide what you pay and what you make. They are starting numbers. They can be changed.</p>
+    <p class="m-note">Starting Numbers Only. Jason Still Has To Confirm The Real Ones With You.</p>
+    <ul class="m-list">${MATS.map(m => `<li><button class="m-row" type="button" data-m="${m.id}">${art(m.id)}
+      <span class="m-name">${esc(title(m.name))}</span>
+      ${tiers ? `<span class="m-band">Up To ${cutWords(m)}</span>` : ""}<span class="m-rates">${ratesText(m, "base")}</span><span class="m-ex">${exampleText(m, "base")}</span>
+      ${tiers ? `<span class="m-band">Over ${cutWords(m)}</span><span class="m-rates">${ratesText(m, "over")}</span><span class="m-ex">${exampleText(m, "over")}</span>` : ""}
+    </button></li>`).join("")}</ul>
+    <section class="m-opt"><div class="m-opt-head"><h2>Minimum I Make</h2><button class="button button-secondary m-switch" type="button" id="mFloor" aria-pressed="${MG.floor.on}">${MG.floor.on ? "On" : "Off"}</button></div>
+      ${MG.floor.on ? `${stepper("floor", money0(MG.floor.amount), "Minimum")}<p class="m-ex">${MG.floor.amount > 0 ? "You Get A Warning When A Sale Makes Less" : "Set An Amount To Get A Warning"}</p>` : ""}</section>
+    <section class="m-opt m-quiet"><div class="m-opt-head"><h2>Larger Lots</h2><button class="button button-secondary m-switch" type="button" id="mTiers" aria-pressed="${tiers}">${tiers ? "On" : "Off"}</button></div>
+      ${tiers ? `<p class="m-ex">Each Item Has A Second Set Of Numbers For Bigger Lots</p>` : ""}</section>
+    <p class="m-foot"><button class="o-link" type="button" id="mReset">Back To Starting Numbers</button></p>`;
+}
+let marginId = null;
+function paintMarginSheet() {
+  const m = materialById(marginId); if (!m) return;
+  const tiers = MG.tiers.on;
+  const block = band => { const r = bandRates(m, MG, band);
+    return `<div class="m-edit"><span>Pay Them</span>${stepper(`${band}.pay`, pctText(r.pay), "Pay Them")}</div>
+      <div class="m-edit"><span>I Get Back</span>${stepper(`${band}.back`, pctText(r.back), "I Get Back")}</div>
+      <p class="m-ex m-live" data-ex="${band}">${exampleText(m, band)}</p>`; };
+  $("#marginTitle").textContent = title(m.name);
+  $("#marginBody").innerHTML = (tiers ? `<h3 class="m-band">Up To ${cutWords(m)}</h3>` : "") + block("base")
+    + (tiers ? `<h3 class="m-band">Over ${cutWords(m)}</h3>${block("over")}<div class="m-edit m-cut"><span>Larger Lots Start Over</span>${stepper("cut", formatNumber(MG.tiers.bands[m.id].cut, 0), "Cutoff")}</div>` : "");
+}
+const nudge = (v, d) => Math.min(1, Math.max(0, Math.round((v + d * 0.01) * 100) / 100));
+function stepMargin(key, d) {
+  if (key === "floor") { MG.floor.amount = Math.min(FLOOR_MAX, Math.max(0, MG.floor.amount + d * FLOOR_STEP)); return; }
+  const m = materialById(marginId); if (!m) return; const band = MG.tiers.bands[m.id];
+  if (key === "cut") { const s = CUT_STEP[bandUnit(m)]; band.cut = Math.max(s, band.cut + d * s); return; }
+  const [which, field] = key.split(".");
+  if (which === "over") { band.over = band.over || { ...MG.rates[m.id] }; band.over[field] = nudge(band.over[field], d); }
+  else MG.rates[m.id][field] = nudge(MG.rates[m.id][field], d);
+}
+document.addEventListener("click", e => {
+  const step = e.target.closest(".m-step button"), row = e.target.closest(".m-row");
+  if (step) { stepMargin(step.parentElement.dataset.step, +step.dataset.d); saveMargins(); if (!$("#marginSheet").hidden) paintMarginSheet(); return; }
+  if (row) { marginId = row.dataset.m; paintMarginSheet(); openSheet("marginSheet"); return; }
+  if (e.target.closest("#mFloor")) { MG.floor.on = !MG.floor.on; return saveMargins(); }
+  if (e.target.closest("#mTiers")) { MG.tiers.on = !MG.tiers.on; return saveMargins(); }
+  if (e.target.closest("#mReset")) return openSheet("resetSheet");
+  if (e.target.closest("#mResetYes")) { MG = startingMargins(MATS); closeSheets(); saveMargins(); toast("Starting Numbers"); }
+});
+
 guideInit(() => S); paintPaper(); render(); paintMarket(); loadMarket(); setInterval(loadMarket, CONFIG.REFRESH_MS);
 function linkReceipt(no, customerId) {   // remember which customer a saved receipt belongs to
   const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
 }
 const receiptHistory = () => store.get("history", []);
-window.__ag = { S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { margins: { get: () => MG, paint: paintMargins, madeText }, S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
