@@ -1,0 +1,154 @@
+/* AG Refining owner dashboard: the finish. Loaded last, over base.css, owner.css and sale.css.
+   Calm, crisp and quiet: Newsreader for numbers and headings, Manrope for everything he taps,
+   spacing on an 8pt grid, hairline borders, soft shadows and one restrained silver accent.
+   No wording, flow or tap size changes here, and the printed receipt (.rc) is not touched. */
+
+:root{
+  --silver:#c5ccd5;--silver-deep:#8e9aa8;--silver-soft:#e8ecf0;--navy-deep:#0c2238;--band:#14365a;
+  --hair:rgba(16,42,67,.12);--hair-strong:rgba(16,42,67,.22);
+  --paid-deep:#256a43;--mint:#a9e5c2;
+  --r:14px;--r-ctl:10px;
+  --card-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 1px 2px rgba(16,42,67,.05),0 8px 24px rgba(16,42,67,.06);
+  --key-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 2px 0 rgba(16,42,67,.11),0 4px 10px rgba(16,42,67,.05);
+  --lift-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 2px 4px rgba(12,34,56,.16),0 12px 28px rgba(12,34,56,.16);
+  --press:90ms;
+}
+body{font-feature-settings:"ss01","cv11";text-rendering:optimizeLegibility}
+.num,.s-pay-big,.s-amount b,.s-paid-title,.o-total{font-variant-numeric:lining-nums tabular-nums}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+/* ---------- the Owner View band: deep blue, one silver line, a quiet eye ---------- */
+.owner-band{background:var(--band);box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 3px 0 var(--silver)}
+.owner-band-inner{gap:1rem}
+.band-eye{color:var(--silver);flex:none;height:2rem;width:2rem}
+.owner-band p{flex:1;letter-spacing:.01em}
+.owner-band p strong{font-family:var(--serif);font-weight:420;letter-spacing:-.01em;line-height:1.1}
+.owner-band p span{color:rgba(255,253,248,.9);font-weight:600;white-space:nowrap}
+.button-customer{background:var(--paper-strong);border:1px solid rgba(255,255,255,.6);border-radius:var(--r-ctl);box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 2px 6px rgba(6,23,36,.25);font-weight:760;transition:transform var(--press) ease,box-shadow var(--press) ease,background var(--fast)}
+.button-customer:active{box-shadow:0 1px 2px rgba(6,23,36,.3);transform:translateY(1px)}
+
+/* ---------- header ---------- */
+.site-header{background:var(--paper);border-bottom:1px solid var(--hair)}
+.s-top,.x{background:var(--paper-strong);border:1px solid var(--hair-strong);border-radius:var(--r-ctl);box-shadow:var(--card-shadow);font-weight:720;transition:transform var(--press) ease,box-shadow var(--press) ease,border-color var(--fast)}
+.s-top:active,.x:active{box-shadow:0 1px 2px rgba(16,42,67,.1);transform:translateY(1px)}
+.view-toggle{border-radius:var(--r-ctl);box-shadow:var(--lift-shadow)}
+
+/* ---------- the sale: questions, cards, the weight ---------- */
+.s-silver{letter-spacing:0}
+.s-silver::before{box-shadow:0 0 0 3px var(--silver-soft)}
+.s-q{font-weight:380;letter-spacing:-.022em}
+.s-n{font-variant-numeric:lining-nums}
+.s-pay .s-n{color:var(--silver)}
+.s-pick,.s-items li,.o-row,.hist li,.s-menu a,.s-menu button,.o-check{background:var(--paper-strong);border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--card-shadow)}
+.s-pick{padding:1rem 1rem 1rem 1.25rem}
+.s-pick strong{font-family:var(--serif);font-size:1.75rem;font-weight:420;letter-spacing:-.02em}
+.s-amount{border:1.5px solid var(--focus);border-radius:var(--r);box-shadow:0 0 0 4px rgba(29,94,150,.12),var(--card-shadow);padding:.5rem 1rem .5rem 1.25rem}
+.s-amount b{font-weight:340;letter-spacing:-.035em}
+.s-amount span{color:var(--ink-soft);font-weight:650}
+.s-pick .button,.s-unit-btn,.button.s-add{background:var(--paper-strong);border:1px solid var(--hair-strong);border-radius:var(--r-ctl);box-shadow:var(--card-shadow);transition:transform var(--press) ease,box-shadow var(--press) ease,border-color var(--fast)}
+.s-pick .button:active,.s-unit-btn:active,.button.s-add:active{box-shadow:0 1px 2px rgba(16,42,67,.1);transform:translateY(1px)}
+.s-small{letter-spacing:.005em}
+.s-items .a{color:var(--paid-deep);font-family:var(--serif);font-size:1.7rem;font-weight:420}
+.s-items b{font-weight:720}
+
+/* ---------- the number pad: keys that feel like keys ---------- */
+.s-step .pad{gap:.5rem}
+.pad button{background:var(--paper-strong);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--key-shadow);color:var(--navy);font-weight:560;letter-spacing:-.01em;transition:transform var(--press) ease,box-shadow var(--press) ease,background var(--press) ease}
+.pad button svg{display:block;margin:auto}
+.pad button[data-k="back"]{color:var(--ink-soft)}
+.pad button:active{background:#e9eef3;box-shadow:0 1px 0 rgba(16,42,67,.14) inset,0 0 0 rgba(16,42,67,0);transform:translateY(2px)}
+@media (hover:none){.pad button:hover{background:var(--paper-strong)}.pad button:active{background:#e9eef3}}
+
+/* ---------- the pay card: the hero ---------- */
+.s-pay{background:var(--navy-deep);border:1px solid rgba(197,204,213,.3);border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 2px 6px rgba(6,23,36,.2),0 18px 44px rgba(6,23,36,.28);overflow:hidden;position:relative}
+.s-pay::before{background:linear-gradient(90deg,rgba(197,204,213,0),rgba(197,204,213,.75) 30%,rgba(197,204,213,.75) 70%,rgba(197,204,213,0));content:"";height:1px;left:1.25rem;position:absolute;right:1.25rem;top:0}
+.s-pay .s-q{color:rgba(255,253,248,.92);font-weight:380}
+.s-pay-big{color:var(--mint);font-weight:300;letter-spacing:-.045em;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.button.s-pay-btn,#confirmYes{background:#2c7249;border-radius:var(--r-ctl);box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 2px 4px rgba(6,23,36,.25),0 10px 22px rgba(6,23,36,.22);letter-spacing:.005em;transition:transform var(--press) ease,box-shadow var(--press) ease,background var(--fast)}
+.button.s-pay-btn:active,#confirmYes:active{box-shadow:0 1px 3px rgba(6,23,36,.3);transform:translateY(1px)}
+.s-moved{border-radius:var(--r-ctl)}
+@media (min-width:900px){.s-margin{border-radius:var(--r-ctl)}}
+@media (max-width:899px){
+  .owner-band-inner{gap:.75rem}
+  .band-eye{height:1.75rem;width:1.75rem}
+  .owner-band p span{font-size:.95rem}
+  .button-customer{padding:0 .75rem}
+  .s-pay{padding:.75rem 1rem 1rem}
+  .s-pay .s-q{align-self:center}
+  .s-margin{border-top:1px solid rgba(197,204,213,.2)!important;font-weight:650;padding-top:.5rem!important}
+}
+
+/* ---------- buttons everywhere ---------- */
+.button{border-radius:var(--r-ctl);letter-spacing:.005em;transition:transform var(--press) ease,box-shadow var(--press) ease,background-color var(--fast),border-color var(--fast),color var(--fast)}
+.button:hover{transform:none}
+.button:active{transform:translateY(1px)}
+.button-primary{box-shadow:var(--lift-shadow)}
+.button-primary:active{box-shadow:0 1px 3px rgba(12,34,56,.3)}
+.button-secondary{background:var(--paper-strong);border:1px solid var(--hair-strong);box-shadow:var(--card-shadow)}
+.button-secondary:active{box-shadow:0 1px 2px rgba(16,42,67,.1)}
+.button-pay{background:#2c7249;box-shadow:0 1px 0 rgba(255,255,255,.16) inset,0 2px 4px rgba(12,34,56,.16),0 12px 26px rgba(37,106,67,.24)}
+.o-link{text-decoration-color:rgba(29,94,150,.4);text-decoration-thickness:1.5px}
+.input,.o-search input{border:1px solid var(--hair-strong);border-radius:var(--r-ctl);box-shadow:0 1px 2px rgba(16,42,67,.05) inset}
+.chips button,.seg button{border:1px solid var(--hair-strong);border-radius:var(--r-ctl);box-shadow:var(--card-shadow);transition:transform var(--press) ease,background var(--fast),color var(--fast),border-color var(--fast)}
+.chips button[aria-pressed="true"],.seg button[aria-pressed="true"]{box-shadow:var(--lift-shadow)}
+.toast,.toast button{border-radius:var(--r-ctl)}
+
+/* ---------- after paying: quiet celebration ---------- */
+.s-paid{gap:1rem;padding-top:.5rem}
+.done-mark svg{height:6rem;overflow:visible;width:6rem}
+.done-mark circle.ring{fill:none;stroke:var(--silver);stroke-dasharray:none;stroke-dashoffset:0;stroke-width:1;animation:ringIn 900ms var(--ease) both}
+.done-mark circle:not(.ring){fill:var(--paper-strong);stroke:var(--paid);stroke-width:1.6}
+.done-mark path{stroke:var(--paid-deep);stroke-width:3}
+@keyframes ringIn{from{opacity:0;transform:scale(.86);transform-origin:26px 26px}to{opacity:1;transform:none;transform-origin:26px 26px}}
+.s-paid-title{color:var(--paid-deep);font-weight:340;letter-spacing:-.035em;margin:0;animation:paidIn 700ms var(--ease) 250ms both}
+@keyframes paidIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.s-paid-sub{margin:-.5rem 0 0}
+.s-rule{background:linear-gradient(90deg,rgba(142,154,168,0),var(--silver-deep),rgba(142,154,168,0));border:0;height:1px;margin:.5rem 0 0;width:min(12rem,60%)}
+.s-do-next{font-weight:380;letter-spacing:-.02em;margin:0}
+.button.s-print{border-radius:12px}
+.button.s-print svg{flex:none}
+.s-paid .s-next{border-radius:12px}
+.s-paid .button-secondary{border:1px solid var(--hair-strong)}
+.s-paid .o-save{margin:.5rem 0 0}
+.s-receipt{margin-top:3rem}
+
+/* ---------- sheets and menus ---------- */
+.sheet{background:rgba(9,26,43,.5);backdrop-filter:blur(2px)}
+.sheet-card{background:var(--paper);border-radius:20px 20px 0 0;box-shadow:0 -1px 0 rgba(255,255,255,.8) inset,0 -18px 60px rgba(6,23,36,.28);padding-top:1.5rem}
+@media (min-width:760px){.sheet-card{border-radius:20px}}
+.sheet-head{margin-bottom:1.5rem}
+.sheet-head h2{font-weight:380;letter-spacing:-.022em}
+.s-menu{gap:.75rem}
+.s-menu a,.s-menu button{font-family:var(--sans);font-weight:700;padding:0 1.25rem;transition:transform var(--press) ease,box-shadow var(--press) ease,border-color var(--fast)}
+.s-menu a:active,.s-menu button:active{box-shadow:0 1px 2px rgba(16,42,67,.1);transform:translateY(1px)}
+.s-menu i{color:var(--silver-deep);display:inline-flex;font-size:1rem}
+.s-help span{font-weight:600}
+.tile{border:1px solid var(--hair);border-radius:var(--r);box-shadow:var(--card-shadow)}
+.tile:hover{border-color:var(--hair-strong);transform:none}
+.sheet .tile[aria-pressed="true"]{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy),var(--card-shadow)}
+.tile strong{font-size:1.2rem;font-weight:720}
+.tile small{color:var(--ink-soft);font-size:1rem}
+
+/* ---------- sign in, lists, back links ---------- */
+.o-lock-card{background:var(--paper);border:1px solid var(--hair);border-radius:20px;box-shadow:var(--card-shadow),0 24px 64px rgba(16,42,67,.1);padding:2.5rem 1.5rem 2rem}
+.o-lock h1{font-weight:380}
+.o-lede{color:var(--ink-soft)}
+.o-back{gap:.5rem}
+.o-back svg{flex:none}
+.o-wrap h1{font-weight:380}
+.hist .no{font-size:1.4rem}
+.hist .amt{font-family:var(--serif);font-size:1.5rem;font-weight:420}
+.o-total{font-family:var(--serif);font-weight:420}
+.o-mono{background:var(--silver-soft);border:1px solid var(--hair)}
+
+/* ---------- iPad and wider: a touch more room ---------- */
+@media (min-width:700px){
+  .s-pick{padding:1.5rem 1.5rem 1.5rem 2rem}
+  .s-pick strong{font-size:2.1rem}
+  .s-amount{padding:1rem 1.5rem 1rem 2rem}
+  .s-step .pad{gap:.75rem}
+  .pad button{border-radius:14px}
+  .s-pay{border-radius:20px;padding:1.5rem 2rem 2rem}
+  .band-eye{height:2.5rem;width:2.5rem}
+  .o-lock-card{padding:3rem 2.5rem 2.5rem}
+}

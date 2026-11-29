@@ -46,7 +46,7 @@ $("#lockForm").addEventListener("submit", async (e) => {
   btn.disabled = true; btn.textContent = "Checking"; err.hidden = true;
   let r = null;
   try { r = await fetch("/api/owner", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", code }) }); } catch {}
-  btn.disabled = false; btn.textContent = "Open My Dashboard";
+  btn.disabled = false; btn.textContent = "Open";
   if (r && r.ok) { $("#lockCode").value = ""; return start(); }
   err.textContent = !r ? "Could not reach the website. Try again." : r.status === 429 ? "Too many tries. Wait 15 minutes, then try again."
     : r.status === 503 ? "The owner code has not been set up on the website yet." : "That code did not match. Try again.";

@@ -295,7 +295,7 @@ const sheetOpen = () => $$(".sheet").some(s => !s.hidden);
 
 function paintWhatSheet() {
   const d = S.draft, m = materialById(d.material);
-  $("#whatTiles").innerHTML = MATS.map(x => `<button class="tile" type="button" data-mat="${x.id}" aria-pressed="${x.id === d.material}"><img src="${esc(x.image || "")}" alt="" loading="lazy"><strong>${esc(title(x.name))}</strong><small>${esc(x.note)}</small></button>`).join("");
+  $("#whatTiles").innerHTML = MATS.map(x => `<button class="tile" type="button" data-mat="${x.id}" aria-pressed="${x.id === d.material}"><img src="${esc(x.image || "")}" alt="" loading="lazy"><strong>${esc(title(x.name))}</strong><small>${esc(PLAIN_NOTES[x.id] || x.note)}</small></button>`).join("");
   const showP = m.mode !== "coins" && m.purities?.length > 1;
   $("#purityBox").hidden = !showP;
   $("#purities").innerHTML = showP ? m.purities.map(([v, l]) => `<button type="button" data-pur="${v}" aria-pressed="${v === d.purity}">${esc(l.replace(/\s*\(est\.\)/, ""))}</button>`).join("") : "";

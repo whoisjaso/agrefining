@@ -10,6 +10,17 @@ Dennis said the first version was confusing. This pass keeps the same screens an
 - **After paying:** one main button at a time. Print Receipt is the only filled button, under the line "Now print their receipt." Once it is tapped, Next Customer becomes the filled green button. Save A PDF Copy is a text link.
 - **Words:** Menu (was More), Close (was an X in a circle), Print Again and See Customer on receipts, "How Did You Pay?", "Open" on sign-in, and a plainer line under Sterling Silver. Small grey text is larger and darker.
 
+## Design Pass (Nov 29, 2026)
+Jason asked for it to look better without adding anything for Dennis to learn. Wording, flow, tap sizes and the layout rules above are unchanged; the look lives in one new file, `src/owner/polish.css`, loaded last.
+- **Type:** Newsreader for headings, the item name and every big number; Manrope for everything he taps. Lining, tabular numerals.
+- **Surfaces:** cards, menu rows and list rows share one hairline border, one soft shadow and a 14px corner. Spacing sits on an 8pt grid. One restrained silver accent (`--silver`).
+- **Pay card:** deep navy with a silver hairline, the amount in light Newsreader, and a deeper green Pay button.
+- **Number pad:** keys have a soft raised edge and press down when tapped. The stuck hover tint on touch screens is gone.
+- **Owner View band:** deep blue with a silver rule under it and a small eye mark beside "Owner View".
+- **After paying:** a silver ring around the check, the paid amount fades up once, and a thin silver rule sits above "Now print their receipt."
+- **Icons:** the delete key, menu arrows, back arrows and the eye are drawn SVG. No emoji and no text glyphs.
+- **Motion:** short press and fade transitions only; all of it is off under reduced motion (the rule in `base.css`).
+
 ## What is where
 - `src/owner/index.html`, `owner.mjs`, `owner.css`: sign-in, receipts, My Customers, customer page, save-customer and thank-you flow (no home screen; the sale is the front page).
 - `src/owner/sale.mjs`, `sale.css`, `base.css`, `pdf.mjs`, `pdf-fonts.mjs`, `biz.mjs`: the one-screen sale, on the same pricing engine as before. Pricing is `src/desk/pricing.mjs`, imported as a module and copied unchanged into `dist/owner/pricing.js` by `scripts/build-owner.mjs`. No Stage, no Undo, no stepper, no market panel. Owner View band and toggle, price lock at the first number typed (with a Use New Price line in Owner View), owner-only line "You make about $X", Pay A Different Amount, receipts numbered from No. 1001, Letter and 80 mm PDF unchanged.
