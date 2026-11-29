@@ -3,7 +3,8 @@
 import { createBook, normalizePhone, formatPhone, splitName, fullName, initials, thankYouMessage, smsHref, mailtoHref, canThank,
   orderFromReceipt, totalCents, lastOrder } from "./book.mjs";
 import { icon, hydrateIcons } from "./icons.mjs";
-hydrateIcons();
+import { hydrateArt } from "./art.mjs";
+hydrateIcons(); hydrateArt();
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -107,7 +108,7 @@ function renderSaveBox() {
   const c = r.customerId ? book.get(r.customerId) : book.byReceipt(r.no);
   $("#saveCustomer").hidden = !!c;
   $("#savedLine").hidden = !c;
-  if (c) $("#savedLine").innerHTML = `<a class="button button-secondary big wide" href="#/customer/${encodeURIComponent(c.id)}">${icon("person")}${esc(fullName(c))}</a>`;
+  if (c) $("#savedLine").innerHTML = `<a class="p-tile is-saved" href="#/customer/${encodeURIComponent(c.id)}" aria-label="${esc(fullName(c))}">${icon("tick")}<span>Saved</span></a>`;
 }
 document.addEventListener("ag:paid", () => setTimeout(renderSaveBox, 0));
 $("#saveCustomer").addEventListener("click", () => { const r = paidRecord(); if (r) openFlow({ receipt: r }); });

@@ -122,8 +122,16 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.textContent("#whatName"), "Sterling Silver", "sterling is the default");
   assert.equal(await page.innerText("#amtUnit"), "Grams", "grams is the default");
   // pictures, not sentences: five picture tiles with one or two words each, and the picked one is marked
-  assert.deepEqual((await page.locator("#quick .v-tile").allInnerTexts()).map((t) => t.trim()), ["Sterling", "Coins", "Bars", "Scrap", "More"]);
-  assert.equal(await page.locator("#quick .v-tile svg").count(), 5, "every item tile has a picture");
+  assert.deepEqual((await page.locator("#quick .v-tile > span").allInnerTexts()).map((t) => t.trim()), ["Sterling", "Coins", "Bars", "Scrap", "More"]);
+  assert.equal(await page.locator("#quick .v-tile svg.art").count(), 5, "every item tile has a picture");
+  // the picked item shows as a picture with its name, and three wordless dots show the steps
+  assert.equal(await page.locator("#heroArt svg.art").count(), 1);
+  if (viewport.height > 700) { assert.equal((await page.innerText("#heroName")).trim(), "Sterling Silver"); assert.equal(await page.evaluate(() => { const n = document.querySelector("#heroName"); return n.scrollWidth <= n.clientWidth + 0.5 ? "" : `${n.scrollWidth} in ${n.clientWidth}, unit ${document.querySelector("#changeHow").offsetWidth}, art ${document.querySelector("#heroArt").offsetWidth}, box ${document.querySelector("#amount").clientWidth}`; }), "", "the picked item's name shows in full"); }
+  const dots = () => page.evaluate(() => [...document.querySelectorAll("#dots li")].map((li) => li.dataset.done).join(","));
+  assert.equal(await dots(), "true,false,false");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#dots li")].every((li) => li.querySelector("svg") && [...li.querySelectorAll("span")].every((x) => x.classList.contains("visually-hidden") && x.getBoundingClientRect().width <= 2))), true, "the step dots are pictures with no visible words");
+  const tileArt = await page.evaluate(() => document.querySelector("#quick .v-tile svg.art").getBoundingClientRect().height);
+  assert.ok(tileArt >= (label === "ipad" ? 90 : 54), `the tile pictures are big (${tileArt}px)`);
   assert.equal(await page.getAttribute('#quick [data-mat="sterling"]', "aria-pressed"), "true");
   assert.equal(await words(page, "#entry"), true, "no sentences on the sale screen");
   if (label === "phone") {
@@ -131,6 +139,8 @@ async function run(label, viewport, isMobile, who) {
     assert.ok(lab.every((x) => x.px >= 15 && x.fits && x.lines === 1), `phone tile labels are 15px or more on one line: ${JSON.stringify(lab)}`);
   }
   await tapOk(page, "sale screen");
+  const off = await page.evaluate(() => [...document.querySelectorAll("#ownerBand button, .o-header button, .s-topline > *, #quick .v-tile, #amount, #changeHow, #pad button, .s-pay")].filter((el) => el.getClientRects().length && (el.getBoundingClientRect().right > innerWidth + 0.5 || el.getBoundingClientRect().left < -0.5)).map((el) => `${el.id || el.className} ${Math.round(el.getBoundingClientRect().right)}/${innerWidth}`));
+  assert.deepEqual(off, [], `${label}: nothing runs off the side of the sale screen`);
   assert.equal(await page.isDisabled("#payBtn"), true, "nothing to pay yet");
   await shot(page, tag("01-sale"));
 
@@ -143,6 +153,8 @@ async function run(label, viewport, isMobile, who) {
   assert.equal((await page.innerText("#payBtn")).trim(), "Pay Them");
   assert.match(await page.innerText("#marginLine"), /^You Make \$\d+$/, "one short margin line");
   await tapOk(page, "sale screen with a weight");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#dots li")].map((li) => li.dataset.done).join(",")), "true,true,false");
+  assert.equal(await page.locator(".s-pay svg.s-pay-art").count(), 1, "the pay card carries a cash picture");
   assert.equal(await page.isVisible("#ownerBand"), true, "Owner View band shows");
   if (label === "ipad") {
     await page.waitForTimeout(700);
@@ -171,7 +183,7 @@ async function run(label, viewport, isMobile, who) {
   // 3. Change what they are selling (coins), then add one more item
   await page.click("#changeWhat");
   await page.waitForSelector("#whatSheet", { state: "visible" });
-  assert.equal(await page.locator("#whatTiles .v-tile svg").count(), 10, "every item behind More has a picture");
+  assert.equal(await page.locator("#whatTiles .v-tile svg.art").count(), 10, "every item behind More has a picture");
   await tapOk(page, "item sheet", "#whatSheet");
   await shot(page, tag("04-change-what"));
   await page.click("#whatSheet .x");
@@ -209,7 +221,9 @@ async function run(label, viewport, isMobile, who) {
   assert.match(await page.innerText("#receiptHost .rc-no"), /1001/);
   assert.match(await page.innerText("#receiptHost"), new RegExp(`${who.first} ${who.last}`));
   assert.equal(await page.isVisible("#printBtn"), true);
-  assert.equal((await page.innerText("#printBtn")).trim(), "Print Receipt");
+  assert.equal((await page.innerText("#printBtn")).trim(), "Print");
+  assert.deepEqual((await page.locator(".s-paid-row .p-tile:visible span").allInnerTexts()).map((t) => t.trim()), ["Save", "PDF", "Next"], "one-word picture buttons");
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#dots li")].map((li) => li.dataset.done).join(",")), "true,true,true");
   assert.equal(await words(page, ".s-paid"), true, "no sentences on the paid screen");
   await tapOk(page, "paid screen", ".s-paid");
   const mark = await page.evaluate(() => document.querySelector(".s-paid .done-mark svg").getBoundingClientRect().height);
@@ -276,7 +290,9 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.innerText("#amtVal"), "0");
   await page.click("#helpBtn");
   await page.waitForSelector("#helpSheet", { state: "visible" });
-  assert.equal(await page.locator("#helpSheet .s-help li").count(), 3, "help is three lines");
+  assert.equal(await page.locator("#helpSheet .s-help li svg.art").count(), 4, "help is four numbered pictures");
+  assert.equal(await page.locator("#helpSheet .s-help-more li svg.art").count(), 6, "the rest of help is pictures with captions");
+  assert.equal(await words(page, "#helpSheet"), true, "no sentences in help");
   await shot(page, tag("11-help"));
   await page.click("#helpSheet [data-close].button");
   await page.click("#moreBtn");
@@ -349,21 +365,25 @@ async function runSmall(label, viewport) {
   const see = () => page.evaluate(() => {
     const band = document.querySelector("#ownerBand").getBoundingClientRect().bottom, vh = innerHeight;
     const inView = (el) => { const r = el.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= band - 1 && r.bottom <= vh + 0.5 && !!hit && (el === hit || el.contains(hit)); };
-    return { y: Math.round(scrollY), pad: [...document.querySelectorAll("#pad button")].every(inView), pay: inView(document.querySelector("#payBtn")), big: inView(document.querySelector("#payBig")),
+    const card = document.querySelector(".s-pay"), cr = card.getBoundingClientRect();
+    return { y: Math.round(scrollY), amount: inView(document.querySelector("#amount")), cut: getComputedStyle(card).visibility !== "hidden" && cr.top < vh && cr.bottom > vh + 0.5,
+      pad: [...document.querySelectorAll("#pad button")].every(inView), pay: inView(document.querySelector("#payBtn")), big: inView(document.querySelector("#payBig")),
       labels: [...document.querySelectorAll("#quick .v-tile span")].every((s) => s.scrollWidth <= s.parentElement.clientWidth + 0.5) };
   });
   const empty = await see();
   assert.equal(empty.y, 0); assert.equal(empty.pad, true, `${label}: the whole pad, 0 and backspace row included, is on the first screen`);
   assert.equal(empty.labels, true, `${label}: tile labels fit on one line`);
+  assert.equal(empty.cut, false, `${label}: the empty pay bar is not cut off by the bottom of the screen`);
   const wide = await page.evaluate(() => [...document.querySelectorAll("#ownerBand button, .o-header button, #silverLine, #quick .v-tile, #changeHow")].filter((el) => el.getClientRects().length && (el.getBoundingClientRect().right > innerWidth + 0.5 || el.getBoundingClientRect().left < -0.5)).map((el) => el.id || el.className));
   assert.deepEqual(wide, [], `${label}: nothing runs off the side of the screen`);
   await tapOk(page, `${label} sale`);
   await shot(page, "small-01-sale");
-  // real finger taps at the key's place on the glass, so the test driver's own scroll-into-view never moves the page
-  for (const ch of "500") { const r = await page.locator(`#pad [data-k="${ch}"]`).boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await settle(page, 500); }
-  await settle(page, 600);
+  // three fast finger taps at the keys' places on the glass, with no pause between them: the page must not over-scroll
+  for (const ch of "500") { const r = await page.locator(`#pad [data-k="${ch}"]`).boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); }
+  await settle(page, 1200);
   const typed = await see();
   assert.equal(typed.pad, true, `${label}: the whole pad stays in view after typing`);
+  assert.equal(typed.amount, true, `${label}: the weight stays in view after typing (scrolled ${typed.y})`);
   assert.equal(typed.pay && typed.big, true, `${label}: the pay amount and Pay Them are fully in view after typing`);
   if (shots) await page.screenshot({ path: join(shots, "small-02-typed.png") });
   assert.equal(await page.innerText("#amtVal"), "500");

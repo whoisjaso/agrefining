@@ -16,9 +16,18 @@
 <link rel="stylesheet" href="/owner/sale.css">
 <link rel="stylesheet" href="/owner/polish.css">
 <link rel="stylesheet" href="/owner/visual.css">
+<link rel="stylesheet" href="/owner/art.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
 <body data-view="owner" data-screen="lock" data-auth="checking" data-phase="entry">
+<!-- shared shading for the illustrations (art.mjs) -->
+<svg id="artDefs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs>
+  <linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#dde4eb"/><stop offset=".72" stop-color="#aab6c3"/><stop offset="1" stop-color="#8592a1"/></linearGradient>
+  <linearGradient id="gSd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b7c1cc"/><stop offset="1" stop-color="#727e8c"/></linearGradient>
+  <linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a6"/><stop offset=".5" stop-color="#c9a85c"/><stop offset="1" stop-color="#96762f"/></linearGradient>
+  <linearGradient id="gN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a5d8e"/><stop offset="1" stop-color="#0c2238"/></linearGradient>
+  <linearGradient id="gGr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#58a878"/><stop offset="1" stop-color="#1f5d3a"/></linearGradient>
+</defs></svg>
 
 <!-- Sign in. The code is checked on the server (/api/owner); nothing here works until it says yes. -->
 <section class="o-lock" id="lock" aria-labelledby="lockTitle">
@@ -56,7 +65,14 @@
 <!-- The sale: one screen. Pictures first: pick the item, type the weight, pay. -->
 <main class="o-screen" data-screen-panel="sale">
   <div class="s-wrap">
-    <button class="s-silver" id="silverLine" type="button" data-state="loading"><span id="silverText">Silver</span></button>
+    <div class="s-topline">
+      <button class="s-silver" id="silverLine" type="button" data-state="loading"><span id="silverText">Silver</span></button>
+      <ol class="s-dots" id="dots" aria-label="Steps">
+        <li data-step="item"><i data-ic="sterling"></i><span class="visually-hidden">Item</span></li>
+        <li data-step="weight"><i data-ic="scale"></i><span class="visually-hidden">Weight</span></li>
+        <li data-step="pay"><i data-ic="dollar"></i><span class="visually-hidden">Pay</span></li>
+      </ol>
+    </div>
 
     <!-- Before the customer is paid -->
     <div id="entry">
@@ -73,8 +89,8 @@
         <section class="s-step" aria-labelledby="howQ">
           <h2 class="visually-hidden" id="howQ">Weight</h2>
           <div class="s-amount" id="amount">
-            <i data-ic="scale" data-ic-class="ic s-scale"></i>
-            <b class="num" id="amtVal">0</b>
+            <span class="s-hero-art" id="heroArt"></span>
+            <span class="s-hero-main"><span class="s-hero-name" id="heroName">Sterling Silver</span><b class="num" id="amtVal">0</b></span>
             <button class="s-unit-btn" type="button" id="changeHow"><span id="amtUnit">Grams</span><i data-ic="down"></i></button>
           </div>
           <div class="pad" id="pad" role="group" aria-label="Number pad">
@@ -88,7 +104,7 @@
 
       <div class="s-payzone">
           <section class="s-pay" aria-live="polite">
-            <h2 class="s-q">Pay</h2>
+            <h2 class="s-q"><i data-art="cash" data-art-class="art s-pay-art"></i><span>Pay</span></h2>
             <strong class="num s-pay-big" id="payBig">$0.00</strong>
             <p class="s-margin owner-only" id="marginLine" data-tone="none" hidden></p>
             <p class="s-moved owner-only" id="movedLine" hidden><span id="movedText"></span> <button class="o-link" type="button" id="useNew">Update Price</button></p>
@@ -104,18 +120,20 @@
     <!-- After the customer is paid -->
     <div id="paid" hidden>
       <div class="s-paid">
-        <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 52 52"><circle class="ring" cx="26" cy="26" r="25"/><circle cx="26" cy="26" r="21.5"/><path d="M16 27l7 7 14-15.5"/></svg></div>
-        <h1 class="s-paid-title">Paid <span class="num" id="doneAmt"></span></h1>
+        <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 120 120">
+          <g class="burst"><path d="M60 4v12M60 104v12M4 60h12M104 60h12M20.4 20.4l8.5 8.5M91.1 91.1l8.5 8.5M20.4 99.6l8.5-8.5M91.1 28.900l8.5-8.5"/><circle cx="38" cy="9" r="2.6"/><circle cx="82" cy="9" r="2.6"/><circle cx="111" cy="38" r="2.6"/><circle cx="111" cy="82" r="2.6"/><circle cx="82" cy="111" r="2.6"/><circle cx="38" cy="111" r="2.6"/><circle cx="9" cy="82" r="2.6"/><circle cx="9" cy="38" r="2.6"/></g>
+          <circle class="ring" cx="60" cy="60" r="39"/><circle class="disc" cx="60" cy="60" r="34"/><path class="tick" d="M44 61.5l11 11 22-24"/></svg></div>
+        <h1 class="s-paid-title"><span class="s-paid-word">Paid</span> <span class="num" id="doneAmt"></span></h1>
         <p class="s-paid-sub" id="doneSub"></p>
-        <button class="button button-primary big s-print" type="button" id="printBtn"><i data-ic="print"></i>Print Receipt</button>
+        <button class="p-tile p-print button-primary" type="button" id="printBtn"><i data-art="print"></i><span>Print</span></button>
         <div class="s-paid-row">
           <div class="o-save owner-only" id="saveBox">
-            <button class="button button-secondary big wide" type="button" id="saveCustomer"><i data-ic="person"></i>Save Customer</button>
+            <button class="p-tile" type="button" id="saveCustomer" aria-label="Save Customer"><i data-ic="person"></i><span>Save</span></button>
             <p class="o-saved" id="savedLine" hidden></p>
           </div>
-          <button class="button button-secondary big wide s-pdf" type="button" id="pdfBtn"><i data-ic="pdf"></i>Save PDF</button>
+          <button class="p-tile s-pdf" type="button" id="pdfBtn" aria-label="Save PDF"><i data-ic="pdf"></i><span>PDF</span></button>
+          <button class="p-tile s-next" type="button" id="nextCustomer" aria-label="Next Customer"><i data-ic="next"></i><span>Next</span></button>
         </div>
-        <button class="button button-secondary big wide s-next" type="button" id="nextCustomer">Next Customer<i data-ic="next"></i></button>
       </div>
       <div class="s-receipt"><div id="receiptHost"></div></div>
     </div>
@@ -126,7 +144,7 @@
 <main class="o-screen" data-screen-panel="receipts" aria-labelledby="receiptsTitle">
   <div class="o-wrap">
     <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
-    <h1 id="receiptsTitle">Receipts</h1>
+    <h1 id="receiptsTitle"><i data-ic="receipt"></i>Receipts</h1>
     <div id="historyBody"></div>
   </div>
 </main>
@@ -135,7 +153,7 @@
 <main class="o-screen" data-screen-panel="customers" aria-labelledby="customersTitle">
   <div class="o-wrap">
     <a class="o-back" href="#/"><i data-ic="back"></i> Back</a>
-    <h1 id="customersTitle">Customers</h1>
+    <h1 id="customersTitle"><i data-ic="people"></i>Customers</h1>
     <div class="o-search" id="searchWrap">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <label class="visually-hidden" for="search">Find A Customer</label>
@@ -143,8 +161,8 @@
     </div>
     <ul class="o-list" id="customerList"></ul>
     <div class="o-list-foot" id="listFoot">
-      <button class="o-link" type="button" id="addCustomer">Add Customer</button>
-      <button class="o-link" type="button" id="exportCsv">Download</button>
+      <button class="o-link" type="button" id="addCustomer"><i data-ic="plus"></i>Add</button>
+      <button class="o-link" type="button" id="exportCsv"><i data-ic="pdf"></i>Download</button>
     </div>
   </div>
 </main>
@@ -182,9 +200,9 @@
 <div class="sheet" id="confirmSheet" hidden><div class="sheet-card">
   <div class="sheet-head"><h2 id="confirmTitle">Pay</h2><button class="x" type="button" data-close>Close</button></div>
   <div class="v-tiles v-three" id="paidBy" role="group" aria-label="Paid by">
-    <button class="v-tile" type="button" data-p="Cash"><i data-ic="cash" data-ic-class="v-ic"></i>Cash</button>
-    <button class="v-tile" type="button" data-p="Check"><i data-ic="check" data-ic-class="v-ic"></i>Check</button>
-    <button class="v-tile" type="button" data-p="Other"><i data-ic="other" data-ic-class="v-ic"></i>Other</button>
+    <button class="v-tile" type="button" data-p="Cash"><i data-art="cash"></i>Cash</button>
+    <button class="v-tile" type="button" data-p="Check"><i data-art="check"></i>Check</button>
+    <button class="v-tile" type="button" data-p="Other"><i data-art="other"></i>Other</button>
   </div>
   <label class="field" for="payName">Name</label>
   <input class="input" id="payName" type="text" autocomplete="off" autocapitalize="words" placeholder="Optional">
@@ -201,17 +219,18 @@
 <div class="sheet" id="helpSheet" hidden><div class="sheet-card">
   <div class="sheet-head"><h2>Help</h2><button class="x" type="button" data-close>Close</button></div>
   <ol class="s-help">
-    <li><i data-ic="sterling" data-ic-class="v-ic"></i><span>Pick The Item</span></li>
-    <li><i data-ic="scale" data-ic-class="v-ic"></i><span>Type The Weight</span></li>
-    <li><i data-ic="cash" data-ic-class="v-ic"></i><span>Pay, Then Print</span></li>
+    <li><i data-art="sterling"></i><b>1</b><span>Pick</span></li>
+    <li><i data-art="pad"></i><b>2</b><span>Weigh</span></li>
+    <li><i data-art="cash"></i><b>3</b><span>Pay</span></li>
+    <li><i data-art="print"></i><b>4</b><span>Print</span></li>
   </ol>
-  <ul class="s-help-notes">
-    <li>The green number is what you pay them.</li>
-    <li>Owner View shows what you make. Tap Hide Numbers before you turn the screen to a customer.</li>
-    <li>The silver price locks when you type the first number. It checks itself every 10 minutes.</li>
-    <li>Tap a picked item again to change its purity. Tap the unit to change grams.</li>
-    <li>Customers and receipts are saved on this device only. Clearing the browser clears them.</li>
-    <li>Thank-you texts go from your own phone. Ask the customer first.</li>
+  <ul class="s-help-more">
+    <li><i data-art="hide"></i><span>Hide Numbers First</span></li>
+    <li><i data-art="lock"></i><span>Price Locks At Start</span></li>
+    <li><i data-art="scale"></i><span>Tap Grams To Change</span></li>
+    <li><i data-art="bullion"></i><span>Tap Again For Purity</span></li>
+    <li><i data-art="device"></i><span>Saved On This Device</span></li>
+    <li><i data-art="ask"></i><span>Ask Before Texting</span></li>
   </ul>
   <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
 </div></div>
@@ -234,7 +253,7 @@
 
 <div class="sheet" id="reprintSheet" hidden><div class="sheet-card wide-card">
   <div class="sheet-head"><h2 id="reprintTitle">Receipt</h2><button class="x" type="button" data-close>Close</button></div>
-  <div class="actions"><button class="button button-primary big" type="button" id="rpPrint"><i data-ic="print"></i>Print</button><button class="button button-secondary big" type="button" id="rpPdf"><i data-ic="pdf"></i>Save PDF</button></div>
+  <div class="actions"><button class="button button-primary big" type="button" id="rpPrint"><i data-ic="print"></i>Print</button><button class="button button-secondary big" type="button" id="rpPdf"><i data-ic="pdf"></i>PDF</button></div>
   <div id="reprintHost"></div>
 </div></div>
 

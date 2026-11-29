@@ -104,3 +104,24 @@ Jason asked for pictures and big shapes in place of sentences. Sale math, storag
 - **Narrow phones:** Hide Numbers no longer runs off the right edge at 320px wide.
 
 `tests/owner-browser.mjs` has a new 320x568 run that uses real finger taps, and checks for the consent text, the 15px tile labels and the Back To Owner View label.
+
+## Second Visual Pass
+
+Jason asked for a bolder, more visual `/owner` with even fewer words. Sale math, storage, `/api/owner`, the receipt, the PDF and `/desk` are unchanged.
+
+**New files:** `src/owner/art.mjs` (filled illustrations with silver, gold, navy and green shading) and `src/owner/art.css` (loaded last). The shading gradients are defined once at the top of `index.html`.
+
+- **Item tiles:** filled, shaded pictures in place of line icons, and bigger (about 58px on a phone, 96px on iPad). Scrap is a snapped spoon, a ring and loose chain links. Industrial is a gear behind a heap of silver shot. Solder is a spool of wire with a loose end. Each keeps a one- or two-word label.
+- **Picked item:** the weight box now starts with a large picture of the picked item on a navy tile, with its name ("Sterling Silver") above the number. On phones 700px tall and under the name is hidden to save room; the picture stays.
+- **Steps:** three small picture dots (item, weight, pay) beside the silver line fill gold as he goes. No words.
+- **Pay card:** a navy card with a gold edge, a green bills picture beside "Pay", and the big green amount.
+- **Paid screen:** a large green check with a gold ring and a gold burst, "Paid" and the amount, then picture buttons with one word each: Print, then Save, PDF and Next.
+- **Help:** four numbered pictures (Pick, Weigh, Pay, Print) and six small picture cards with short captions. No bullet list.
+- **Other:** Cash, Check and Other are filled pictures. Coin tiles are silver coins with a gold ring and the face value. Receipts and Customers headings carry a picture; Add and Download carry icons.
+
+**Fixes**
+- **Over-scroll on small phones:** typing fast could stack several glides and push the weight off the top. The page now waits for a half-second pause in typing, then glides once to a fixed place, so the keys hold still while he types and the weight, the pad and Pay Them end up in view.
+- **Empty pay bar:** on a 320x568 phone the empty "$0.00" bar was cut off by the bottom of the screen. It now stays out of sight there until there is something to pay.
+- A 3px sideways overflow on the 390px sale screen is gone.
+
+**Tests:** `tests/owner-browser.mjs` checks the filled tile pictures and their size, the picked-item picture and name, the step dots at each stage, the cash picture on the pay card, the one-word paid buttons, the picture Help, that nothing runs off the side of the sale screen, and, on 320x568 with three fast taps, that the weight, the whole pad and Pay Them are in view and the empty pay bar is not cut off.

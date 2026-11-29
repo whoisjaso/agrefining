@@ -5,6 +5,7 @@ import { MATERIALS, COINS, UNIT_LABELS, materialById, coinById, roundCents, pric
 import { buildReceiptPdf } from "./pdf.mjs";
 import { BIZ } from "./biz.mjs";
 import { icon } from "./icons.mjs";
+import { art } from "./art.mjs";
 
 /* ===================== CONFIG ===================== */
 const CONFIG = {
@@ -177,7 +178,7 @@ const TILE_LABEL = { sterling: "Sterling", coins: "Coins", bullion: "Bars", scra
 const QUICK = ["sterling", "coins", "bullion", "scrap"];                 // the four on the sale screen; the rest sit behind More
 const COIN_TILE = { dime90: ["Dime", "To 1964"], quarter90: ["Quarter", "To 1964"], half90: ["Half Dollar", "To 1964"], half40: ["Half Dollar", "1965 To 1970"],
   dollar90: ["Silver Dollar", "Morgan, Peace"], nickel35: ["War Nickel", "1942 To 1945"], eagle: ["1 Oz Round", "Silver Eagle"] };
-const tile = (id, attrs, pressed, label, note = "") => `<button class="v-tile" type="button" ${attrs} aria-pressed="${pressed}">${icon(id, "v-ic")}<span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</button>`;
+const tile = (id, attrs, pressed, label, note = "") => `<button class="v-tile" type="button" ${attrs} aria-pressed="${pressed}">${art(id)}<span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</button>`;
 function whatText() {
   const d = S.draft, m = materialById(d.material);
   if (m.mode === "coins") return { name: "Silver Coins" };
@@ -207,6 +208,10 @@ function renderNow() {
 
   const w = whatText(), a = amountText(), d = S.draft;
   $("#whatName").textContent = w.name; paintQuick();
+  // what he picked, as a picture with its name, beside the number he is typing
+  const heroId = materialById(d.material).mode === "coins" ? d.coin : d.material;
+  if ($("#heroArt").dataset.id !== heroId) { $("#heroArt").dataset.id = heroId; $("#heroArt").innerHTML = art(heroId); }
+  $("#heroName").textContent = w.name;
   $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtUnit").textContent = a.unit;
   // the unit is the button: tap "Grams" to change it. A coin with no face value has nothing to change.
   const coinsNow = materialById(d.material).mode === "coins";
@@ -218,6 +223,7 @@ function renderNow() {
 
   // step 3
   const lines = allLines(), t = totals(lines), has = lines.length > 0 && t.pay > 0;
+  paintDots(has, false); $(".s-pay").classList.toggle("is-empty", !has);
   $("#payBig").textContent = money(t.pay);
   $("#payBtn").disabled = !has; 
   $("#addAnother").disabled = !draftHas();
@@ -229,8 +235,13 @@ function renderNow() {
   $("#movedLine").hidden = !moved;
   if (moved) $("#movedText").textContent = `Silver Now ${money(live)}`;
 }
+// Three dots say where he is: item picked, weight typed, paid. They fill gold as he goes. No words.
+function paintDots(weighed, paid) {
+  const done = { item: true, weight: weighed || paid, pay: paid };
+  $$("#dots li").forEach(li => { li.dataset.done = String(!!done[li.dataset.step]); });
+}
 function renderPaid() {
-  const r = S.paid.record;
+  const r = S.paid.record; paintDots(true, true);
   $("#doneAmt").textContent = money(S.paid.total);
   $("#doneSub").textContent = `Receipt ${S.paid.no}`;
   $("#receiptHost").innerHTML = receiptHTML(r, S.opts.paper);
@@ -255,8 +266,10 @@ function key(k) {
   if (v && !S.lock) lockIfNeeded();                         // the price is locked from the first number typed
   if (!v && !S.items.length) S.lock = null;
   render();
-  showPayCard();
+  // the keys hold still while he types; the page glides to the pay card only once he pauses
+  clearPad(); clearTimeout(glideTimer); glideTimer = setTimeout(showPayCard, 550);
 }
+let glideTimer;
 
 /* ===================== phone: the pay card never covers the number pad =====================
    On phones the pay card rides at the bottom of the screen. Whenever it would sit on top of any
@@ -267,11 +280,15 @@ const phoneLayout = matchMedia("(max-width: 899px)"), glideLayout = matchMedia("
 function clearPad() {
   const card = $(".s-pay"), pad = $("#pad");
   if (!card || !pad) return;
-  if (!phoneLayout.matches || S.paid || document.body.dataset.screen !== "sale") { card.classList.remove("is-let-go"); return; }
+  if (!phoneLayout.matches || S.paid || document.body.dataset.screen !== "sale") { card.classList.remove("is-let-go", "is-tucked"); return; }
   const vh = window.visualViewport?.height || window.innerHeight;
   const p = pad.getBoundingClientRect();
   const stuckTop = vh - 8 - card.offsetHeight;             // where the card would sit if it rode the bottom edge
-  card.classList.toggle("is-let-go", p.top < vh && p.bottom > stuckTop - 6);
+  const letGo = p.top < vh && p.bottom > stuckTop - 6;
+  card.classList.toggle("is-let-go", letGo);
+  // an empty pay bar that would be cut off by the bottom of the screen stays out of sight until there is something to pay
+  const r = card.getBoundingClientRect();
+  card.classList.toggle("is-tucked", letGo && card.classList.contains("is-empty") && r.top < vh && r.bottom > vh);
 }
 function showPayCard() {
   clearPad();
@@ -281,7 +298,8 @@ function showPayCard() {
   if (below <= 0) return;
   const band = $("#ownerBand").getBoundingClientRect(), room = $("#amount").getBoundingClientRect().top - Math.max(0, band.bottom) - 6;
   const by = Math.min(below, Math.max(0, room));            // never push the number he is typing off the top
-  if (by > 1) window.scrollBy({ top: by, behavior: reduce ? "auto" : "smooth" });
+  // one place to land, worked out from where things are right now, so three fast key presses do not add up to three glides
+  if (by > 1) window.scrollTo({ top: Math.round(window.scrollY + by), behavior: reduce ? "auto" : "smooth" });
 }
 let padTick = false;
 const onPadFrame = () => { if (padTick) return; padTick = true; requestAnimationFrame(() => { padTick = false; clearPad(); }); };
