@@ -63,3 +63,34 @@ Five fixes from the review of `4a2b750`. Wording, flow, pricing, the receipt and
 5. **Phone paid screen (390x844):** a smaller check mark, tighter gaps and a slightly shorter Print Receipt button put Next Customer fully on the first screen.
 
 `tests/owner-browser.mjs` now also checks that the iPad page stays at the top with the pay card on screen after typing, and that Next Customer ends inside the first screen on the phone and iPad runs.
+
+## Visual Pass
+
+Jason asked for pictures and big shapes in place of sentences. Sale math, storage, `/api/owner`, the Worker, the receipt, the PDF and `/desk` are unchanged. Every fix from the review round is kept.
+
+**New files:** `src/owner/icons.mjs` (the line drawings) and `src/owner/visual.css` (loaded last).
+
+**Sale screen**
+- The numbered sentences are gone. Five picture tiles sit across the top: Sterling, Coins, Bars, Scrap and More. The picked tile turns navy with a gold bar under it.
+- Tapping Coins opens the coin picker straight away. Each coin is a picture with its face value on it (10 cents, 25 cents, and so on) and the years under it.
+- More opens every item as picture tiles. Tapping a picked item again opens its purity.
+- The weight box is a scale picture, the big number and the unit. The unit is the button ("Grams" with a small arrow); "Not Grams?" is gone.
+- The pay card says "Pay", the big green amount, "You Make $70" and one button, Pay Them. The amount is no longer repeated on the button.
+- "Add Another Item" is "Add Item" with a plus. "Pay A Different Amount" is "Change Price".
+- The silver line is a colored dot and "Silver $31.50". What the dot means (Live, Market Closed, Your Price) is in the Silver Price sheet.
+
+**Paid screen**
+- A large solid green check with a gold ring, "Paid $...", "Receipt 1001", then Print Receipt, a row with Save Customer and Save PDF, and Next Customer.
+- The "Now print their receipt." line and the paper line are gone. Paper choice moved to Menu ("Paper: Regular" or "Paper: Receipt Roll").
+
+**Sheets and other screens**
+- Pay sheet: Cash, Check and Other are picture tiles; the name field is "Name" with "Optional" inside; the buttons are I Paid and Back.
+- Menu rows have pictures: Customers, Receipts, Silver Price, Paper, Sign Out.
+- Help is three picture rows (Pick The Item, Type The Weight, Pay, Then Print). The explanations that were removed from other screens are listed under them.
+- Owner View band: "Owner View" and one button, Hide Numbers. The 5px gold rule stays.
+- Sign In, Receipts, Customers, the customer page and the save and thank-you steps each have one short heading; helper sentences were removed. Error messages are short ("Wrong Code. Try Again.").
+- Every control is at least 56px tall, pad keys included.
+
+**Tests:** `tests/owner-browser.mjs` now checks the five picture tiles, that no sentence shows on the sale or paid screens, that every tap target is at least 56px on the sale, item sheet, pay sheet, paid screen and menu, and that the paid check mark is at least 100px. The iPad fit, Next Customer and pad hit-tests are unchanged, with the pad key floor raised from 44px to 56px.
+
+**Not done:** the printed counter sheet PDF was not re-rendered; only its wording in `docs/owner-how-to/how-to-use.html` was updated.

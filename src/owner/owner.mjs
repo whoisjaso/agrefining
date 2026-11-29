@@ -2,6 +2,8 @@
    The sale is the one-screen calculator in sale.mjs, loaded only after the server accepts the owner code. */
 import { createBook, normalizePhone, formatPhone, splitName, fullName, initials, thankYouMessage, smsHref, mailtoHref, canThank,
   orderFromReceipt, totalCents, lastOrder } from "./book.mjs";
+import { icon, hydrateIcons } from "./icons.mjs";
+hydrateIcons();
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -17,7 +19,6 @@ function ago(iso) {
 }
 const when = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" });
 const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
-const isPhone = () => matchMedia("(max-width: 700px)").matches && touch;
 
 const book = createBook();
 let ag = null;               // the sale screen, once loaded
@@ -35,8 +36,8 @@ function showLock(state) {
   document.body.dataset.auth = "locked"; document.body.dataset.screen = "lock";
   const err = $("#lockError");
   err.hidden = true;
-  if (state === "unconfigured") { err.textContent = "The owner code has not been set up on the website yet."; err.hidden = false; }
-  if (state === "offline") { err.textContent = "Could not reach the website. Check the internet connection and try again."; err.hidden = false; }
+  if (state === "unconfigured") { err.textContent = "Code Not Set Up Yet"; err.hidden = false; }
+  if (state === "offline") { err.textContent = "No Connection. Try Again."; err.hidden = false; }
   setTimeout(() => $("#lockCode").focus(), 50);
 }
 $("#lockForm").addEventListener("submit", async (e) => {
@@ -48,8 +49,8 @@ $("#lockForm").addEventListener("submit", async (e) => {
   try { r = await fetch("/api/owner", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", code }) }); } catch {}
   btn.disabled = false; btn.textContent = "Open";
   if (r && r.ok) { $("#lockCode").value = ""; return start(); }
-  err.textContent = !r ? "Could not reach the website. Try again." : r.status === 429 ? "Too many tries. Wait 15 minutes, then try again."
-    : r.status === 503 ? "The owner code has not been set up on the website yet." : "That code did not match. Try again.";
+  err.textContent = !r ? "No Connection. Try Again." : r.status === 429 ? "Too Many Tries. Wait 15 Minutes."
+    : r.status === 503 ? "Code Not Set Up Yet" : "Wrong Code. Try Again.";
   err.hidden = false; $("#lockCode").select();
 });
 $("#signOut").addEventListener("click", async () => {
@@ -74,7 +75,7 @@ function route() {
   if (!["sale", "receipts", "customers", "customer"].includes(name)) name = "sale";
   // While the customer is looking at the screen, stay on the sale.
   if (ag.state.view === "customer" && name !== "sale") {
-    ag.toast("Switch back to Owner View first.");
+    ag.toast("Owner View First");
     if (location.hash !== "#/") history.replaceState(null, "", "#/");
     name = "sale";
   }
@@ -106,7 +107,7 @@ function renderSaveBox() {
   const c = r.customerId ? book.get(r.customerId) : book.byReceipt(r.no);
   $("#saveCustomer").hidden = !!c;
   $("#savedLine").hidden = !c;
-  if (c) $("#savedLine").innerHTML = `Saved to <a href="#/customer/${encodeURIComponent(c.id)}">${esc(fullName(c))}</a>.`;
+  if (c) $("#savedLine").innerHTML = `<a class="button button-secondary big wide" href="#/customer/${encodeURIComponent(c.id)}">${icon("person")}${esc(fullName(c))}</a>`;
 }
 document.addEventListener("ag:paid", () => setTimeout(renderSaveBox, 0));
 $("#saveCustomer").addEventListener("click", () => { const r = paidRecord(); if (r) openFlow({ receipt: r }); });
@@ -127,17 +128,15 @@ function mono(c, big = false) {
 function renderList() {
   const all = book.all(), rows = book.search(query);
   $("#searchWrap").hidden = !all.length;
-  $("#customersLede").hidden = !all.length;
   $("#listFoot").hidden = !all.length;
   const list = $("#customerList");
   if (!all.length) {
     list.innerHTML = `<li class="o-empty"><span class="o-mono big" aria-hidden="true">Ag</span><h2>No Customers Yet</h2>
-      <p>After a sale, tap Save To My Customers. They will show up here with their last sale and what they have sold in all.</p>
-      <a class="button button-primary big" href="#/sale">Start A New Sale</a>
-      <p><button class="o-link" type="button" data-add>Add A Customer</button></p></li>`;
+      <a class="button button-primary big" href="#/sale">New Sale</a>
+      <p><button class="o-link" type="button" data-add>Add Customer</button></p></li>`;
     return;
   }
-  if (!rows.length) { list.innerHTML = `<li class="o-empty"><h2>No One Matches</h2><p>Try a different name or phone number.</p></li>`; return; }
+  if (!rows.length) { list.innerHTML = `<li class="o-empty"><h2>No Match</h2></li>`; return; }
   list.innerHTML = rows.map((c) => { const o = lastOrder(c);
     return `<li><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}">
       ${mono(c)}
@@ -158,27 +157,27 @@ $("#exportCsv").addEventListener("click", () => {
 let moreOpen = false;
 function renderDetail(id) {
   const c = book.get(id), host = $("#customerDetail");
-  if (!c) { host.innerHTML = `<div class="o-empty"><h2>Customer Not Found</h2><p>They may have been saved on another device.</p></div>`; return; }
+  if (!c) { host.innerHTML = `<div class="o-empty"><h2>Not Found</h2></div>`; return; }
   const lastThanks = c.thanks.length ? c.thanks[c.thanks.length - 1] : null;
   const orders = [...c.orders].sort((a, b) => new Date(b.sold_at) - new Date(a.sold_at));
   host.innerHTML = `<div class="o-detail">
     ${mono(c, true)}
     <h1 class="o-d-name">${esc(fullName(c))}</h1>
     ${c.phone ? `<a class="o-d-tel" href="tel:+1${esc(c.phone)}">${esc(formatPhone(c.phone))}</a>` : ""}
-    ${lastThanks ? `<p class="o-quiet">Thank you sent ${esc(ago(lastThanks.at).toLowerCase())}</p>` : ""}
-    ${c.opted_out_at ? `<p class="o-quiet">They asked not to get messages.</p>`
-      : canThank(c) ? `<button class="button button-primary big o-d-main" type="button" data-thank>Send Thank You</button>`
-      : `<p class="o-quiet o-gap">They have not said it is OK to send a thank you.</p><button class="button button-secondary big o-d-main" type="button" data-ask>Ask To Send A Thank You</button>`}
+    ${lastThanks ? `<p class="o-quiet">Thanked ${esc(ago(lastThanks.at))}</p>` : ""}
+    ${c.opted_out_at ? `<p class="o-quiet">No Messages</p>`
+      : canThank(c) ? `<button class="button button-primary big o-d-main" type="button" data-thank>${icon("text")}Send Thank You</button>`
+      : `<button class="button button-secondary big o-d-main" type="button" data-ask>${icon("text")}Ask To Thank</button>`}
     <section class="o-sales" aria-label="Sales">
       <h2>Sales</h2>
       ${orders.length ? orders.map((o) => `<div class="o-sale"><div><b>${when(o.sold_at)}</b><span>${esc(itemsLine(o))} · No. ${esc(o.receipt_no)}</span></div><span class="num">${money(o.total_cents)}</span></div>`).join("")
-        : `<p class="o-quiet">No sales saved yet.</p>`}
-      ${orders.length ? `<div class="o-sale o-sale-total"><div><b>Sold In All</b></div><span class="num">${money(totalCents(c))}</span></div>` : ""}
+        : `<p class="o-quiet">None Yet</p>`}
+      ${orders.length ? `<div class="o-sale o-sale-total"><div><b>Total</b></div><span class="num">${money(totalCents(c))}</span></div>` : ""}
     </section>
     <div class="o-more-links"><button class="o-link" type="button" data-edit>Edit</button><button class="o-link" type="button" data-more>${moreOpen ? "Less" : "More"}</button></div>
     ${moreOpen ? `<div class="o-more">
-      <p><b>Email</b><br>${c.email ? esc(c.email) : "None on file"}</p>
-      <p><b>OK To Contact</b><br>Text ${c.ok_text ? "yes" : "no"} · Email ${c.ok_email ? "yes" : "no"}${c.consent_at ? `, said yes ${esc(when(c.consent_at))}` : ""}</p>
+      <p><b>Email</b><br>${c.email ? esc(c.email) : "None"}</p>
+      <p><b>OK To Contact</b><br>Text ${c.ok_text ? "Yes" : "No"} · Email ${c.ok_email ? "Yes" : "No"}${c.consent_at ? `, ${esc(when(c.consent_at))}` : ""}</p>
       <p><b>Language</b><br>${c.lang === "es" ? "Spanish" : "English"}</p>
       ${c.opted_out_at ? "" : `<p><button class="o-link" type="button" data-stop>They Replied STOP</button></p>`}
     </div>` : ""}
@@ -190,7 +189,7 @@ $("#customerDetail").addEventListener("click", (e) => {
   if (e.target.closest("[data-ask]")) openFlow({ customerId: id, step: 2 });
   if (e.target.closest("[data-edit]")) openFlow({ customerId: id, edit: true });
   if (e.target.closest("[data-more]")) { moreOpen = !moreOpen; renderDetail(id); }
-  if (e.target.closest("[data-stop]")) { book.stop(id); ag.toast("Saved. No more messages to them."); renderDetail(id); }
+  if (e.target.closest("[data-stop]")) { book.stop(id); ag.toast("No More Messages"); renderDetail(id); }
 });
 
 /* ---------------- save customer and thank-you flow ---------------- */
@@ -215,19 +214,18 @@ function saveFromFlow() {
   return saved;
 }
 function flowHead(label, progress) {
-  return `<div class="o-sheet-top"><div class="o-sheet-row"><span class="o-eyebrow">${label}</span><button class="o-link" type="button" data-close-flow>Close</button></div>
+  return `<div class="o-sheet-top"><div class="o-sheet-row"><span class="o-eyebrow"></span><button class="o-link" type="button" data-close-flow>Close</button></div>
     ${progress ? `<div class="o-progress" aria-hidden="true">${[1, 2, 3].map((n) => `<span class="${n <= progress ? "on" : ""}"></span>`).join("")}</div>` : ""}</div>`;
 }
 function renderFlow() {
   const f = flow, c = f.c, sheet = $("#flowSheet");
   const r = f.receipt, digits = normalizePhone(c.phone);
-  const saleLine = r ? `<p class="o-sale-line">Receipt No. ${esc(r.no)} · ${esc(r.lines.map((l) => l.title).join(", "))} · ${money(Math.round(r.total * 100))}</p>` : "";
   const lang = c.lang === "es" ? "es" : "en";
   const langSeg = `<div class="seg big-seg o-lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${lang === "en"}">English</button><button type="button" data-lang="es" aria-pressed="${lang === "es"}">Español</button></div>`;
   let head = "", body = "", foot = "";
   if (f.edit) {
     head = flowHead("Edit", 0);
-    body = `<h2 id="flowTitle">Edit Customer</h2><p class="o-hint">Change their name or how you reach them.</p>
+    body = `<h2 id="flowTitle">Edit Customer</h2>
       <div class="o-two"><label class="o-field"><span>First Name</span><input data-f="first" value="${esc(c.first)}" autocomplete="off" autocapitalize="words"></label>
       <label class="o-field"><span>Last Name</span><input data-f="last" value="${esc(c.last)}" autocomplete="off" autocapitalize="words"></label></div>
       <label class="o-field"><span>Phone</span><input data-f="phone" inputmode="tel" value="${esc(c.phone)}" autocomplete="off"></label>
@@ -236,41 +234,39 @@ function renderFlow() {
   } else if (f.step === 1) {
     const match = !f.existing && digits && book.byPhone(digits);
     head = flowHead(r ? "Save Customer" : "Add A Customer", 1);
-    body = `<h2 id="flowTitle">Who Is Selling?</h2>${saleLine}<p class="o-hint">Start with their phone. If they have been here before, the rest fills in.</p>
+    body = `<h2 id="flowTitle">${r ? "Save Customer" : "Add Customer"}</h2>
       <label class="o-field"><span>Phone</span><input data-f="phone" inputmode="tel" value="${esc(c.phone)}" placeholder="(713) 555-0100" autocomplete="off"></label>
-      ${match ? `<div class="o-returning"><b>Welcome back, ${esc(fullName(match))}.</b><br>We filled in their name from the last visit.</div>` : ""}
+      ${match ? `<div class="o-returning"><b>Welcome Back, ${esc(fullName(match))}</b></div>` : ""}
       <div class="o-two"><label class="o-field"><span>First Name</span><input data-f="first" value="${esc(c.first)}" autocomplete="off" autocapitalize="words"></label>
       <label class="o-field"><span>Last Name</span><input data-f="last" value="${esc(c.last)}" autocomplete="off" autocapitalize="words"></label></div>
       <label class="o-field"><span>Email <em>(Optional)</em></span><input data-f="email" type="email" value="${esc(c.email)}" autocomplete="off"></label>`;
     foot = `<button class="button button-secondary big" type="button" data-close-flow>Cancel</button><button class="button button-primary big" type="button" data-next ${c.first && digits ? "" : "disabled"}>Next</button>`;
   } else if (f.step === 2) {
     head = flowHead(f.existing && !r ? "Thank You" : "Save Customer", f.existing && !r ? 0 : 2);
-    body = `<h2 id="flowTitle">OK To Say Thank You?</h2>${saleLine}<p class="o-hint">Ask them out loud, then tick what they say yes to.</p>
-      <p class="o-script">You can say: <b>"Mind if I send you a quick thank-you text with a link to leave us a review? Just the one text."</b></p>
-      <label class="o-check"><input type="checkbox" data-c="ok_text" ${c.ok_text ? "checked" : ""}><span><b>Yes, Text Me</b><small>One thank-you text with a review link to ${digits ? esc(formatPhone(digits)) : "this number"}. Reply STOP to opt out. Message and data rates may apply.</small></span></label>
-      <label class="o-check"><input type="checkbox" data-c="ok_email" ${c.ok_email ? "checked" : ""} ${c.email ? "" : "disabled"}><span><b>Yes, Email Me</b><small>${c.email ? `One thank-you email to ${esc(c.email)}.` : "No email on file. Go back to add one."}</small></span></label>
-      <span class="o-field-label">Their Language</span>${langSeg}`;
-    foot = `<button class="button button-secondary big" type="button" data-back>${f.existing && !r ? "Cancel" : "Back"}</button><button class="button button-primary big" type="button" data-next>${c.ok_text || (c.ok_email && c.email) ? "Next" : "Save Without Thank You"}</button>`;
+    body = `<h2 id="flowTitle">OK To Thank?</h2>
+      <p class="o-script">Ask: <b>"Can I text you a thank you with a review link? Just the one text."</b></p>
+      <label class="o-check"><input type="checkbox" data-c="ok_text" ${c.ok_text ? "checked" : ""}><span><b>Yes, Text</b><small>${digits ? esc(formatPhone(digits)) : ""}</small></span></label>
+      <label class="o-check"><input type="checkbox" data-c="ok_email" ${c.ok_email ? "checked" : ""} ${c.email ? "" : "disabled"}><span><b>Yes, Email</b><small>${c.email ? esc(c.email) : "No Email"}</small></span></label>
+      <span class="o-field-label">Language</span>${langSeg}`;
+    foot = `<button class="button button-secondary big" type="button" data-back>${f.existing && !r ? "Cancel" : "Back"}</button><button class="button button-primary big" type="button" data-next>${c.ok_text || (c.ok_email && c.email) ? "Next" : "Save"}</button>`;
   } else if (f.step === 3) {
     const cust = { ...c, phone: digits };
     const sms = c.ok_text && digits ? smsHref(cust, lang) : "", mail = c.ok_email && c.email ? mailtoHref(cust, lang) : "";
     head = flowHead("Thank You", f.existing && !r ? 0 : 3);
-    body = `<h2 id="flowTitle">Send Thank You</h2><p class="o-hint">Here is exactly what ${esc(c.first || "they")} will get.</p>
+    body = `<h2 id="flowTitle">Send Thank You</h2>
       ${langSeg}
-      ${sms ? `<div class="o-bubble-wrap"><span class="o-field-label">Text Message</span><div class="o-bubble">${esc(thankYouMessage(cust, lang))}</div></div>` : ""}
+      ${sms ? `<div class="o-bubble-wrap"><div class="o-bubble">${esc(thankYouMessage(cust, lang))}</div></div>` : ""}
       <div class="o-stack">
-        ${sms ? `<a class="button button-primary big wide" href="${esc(sms)}" data-send="sms-own-phone">Text Thank You From My Phone</a>` : ""}
-        ${mail ? `<a class="button ${sms ? "button-secondary" : "button-primary"} big wide" href="${esc(mail)}" data-send="email-own-app">Email Thank You</a>` : ""}
+        ${sms ? `<a class="button button-primary big wide" href="${esc(sms)}" data-send="sms-own-phone">${icon("text")}Send Text</a>` : ""}
+        ${mail ? `<a class="button ${sms ? "button-secondary" : "button-primary"} big wide" href="${esc(mail)}" data-send="email-own-app">${icon("mail")}Send Email</a>` : ""}
       </div>
-      ${sms && !isPhone() ? `<p class="o-sale-line o-center">On a tablet or computer, this opens a text you can send from your phone.</p>` : ""}
       <p class="o-center"><button class="o-link" type="button" data-skip>Not Now</button></p>`;
   } else {
     const saved = book.get(f.id);
     head = flowHead("Done", 0);
     body = `<div class="o-done"><div class="done-mark" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-16"/></svg></div>
-      <h2 id="flowTitle">${f.sent ? `Thank You Sent To ${esc(fullName(saved || c))}` : `${esc(fullName(saved || c))} Is Saved`}</h2>
-      <p class="o-hint">${f.sent ? "You can come back to their page any time." : "You can send a thank you later from their page."}</p></div>`;
-    foot = `<button class="button button-secondary big" type="button" data-close-flow>Done</button><button class="button button-primary big" type="button" data-open-customer>Open Their Page</button>`;
+      <h2 id="flowTitle">${f.sent ? "Thank You Sent" : "Saved"}</h2><p class="o-hint">${esc(fullName(saved || c))}</p></div>`;
+    foot = `<button class="button button-secondary big" type="button" data-close-flow>Done</button><button class="button button-primary big" type="button" data-open-customer>Open Page</button>`;
   }
   sheet.innerHTML = `${head}<div class="o-sheet-body">${body}</div>${foot ? `<div class="o-sheet-foot">${foot}</div>` : ""}`;
   const at = `${f.edit}-${f.step}`; if (f.shownAt !== at) { sheet.scrollTop = 0; f.shownAt = at; }
@@ -281,7 +277,7 @@ $("#flow").addEventListener("click", (e) => {
   if (t.closest("[data-close-flow]")) return closeFlow();
   const lang = t.closest("[data-lang]"); if (lang) { f.c.lang = lang.dataset.lang; return renderFlow(); }
   if (t.closest("[data-back]")) { if (f.existing && !f.receipt && f.step === 2) return closeFlow(); f.step -= 1; return renderFlow(); }
-  if (t.closest("[data-save-edit]")) { const s = saveFromFlow(); closeFlow(false); ag.toast(`${fullName(s)} saved`); return route(); }
+  if (t.closest("[data-save-edit]")) { const s = saveFromFlow(); closeFlow(false); ag.toast("Saved"); return route(); }
   if (t.closest("[data-next]")) {
     if (f.step === 1) { f.step = 2; return renderFlow(); }
     if (f.step === 2) { saveFromFlow(); f.step = f.c.ok_text || (f.c.ok_email && f.c.email) ? 3 : 4; return renderFlow(); }
