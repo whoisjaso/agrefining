@@ -47,7 +47,7 @@ const draftFor = id => {
   const m = materialById(id);
   return { material: id, unit: m.unit || "g", purity: m.purity, coin: m.mode === "coins" ? "quarter90" : null, byFace: false, amount: "", override: "" };
 };
-const freshState = () => ({ items: [], lock: null, draft: draftFor(CONFIG.DEFAULT_MATERIAL), name: "", paidBy: "Cash", paid: null });
+const freshState = () => ({ items: [], lock: null, draft: draftFor(CONFIG.DEFAULT_MATERIAL), name: "", paidBy: "Cash", paid: null, step: "pick" });
 const S = {
   view: store.get("view", "owner"), ...freshState(),
   opts: { spot: true, sig: true, ...store.get("opts", {}) }          // the receipt shows the silver price and a signature line, as before
@@ -190,44 +190,55 @@ function amountText() {
   return { q: "Weight", val: a, unit: title(UNIT_LABELS[d.unit]) };
 }
 function paintQuick() {
-  const id = S.draft.material, other = !QUICK.includes(id);
+  const id = draftHas() ? S.draft.material : "", other = !!id && !QUICK.includes(id);   // nothing is marked until something is weighed
   $("#quick").innerHTML = QUICK.map(q => tile(q, `data-mat="${q}"`, q === id, TILE_LABEL[q])).join("")
     + tile(other ? id : "more", `id="changeWhat"`, other, other ? TILE_LABEL[id] || "More" : "More");
 }
-function render() {
-  renderNow();
-  onPadFrame();
+// One job per screen: pick, weigh, pay. The paid screen comes after.
+function setStep(step) {
+  if (S.paid) return;
+  if (step === "pay" && !(totals().pay > 0)) step = draftHas() ? "pay" : "weigh";
+  const changed = S.step !== step; S.step = step; closeSheets(); render();
+  if (changed) window.scrollTo(0, 0);
 }
+function goBack() {
+  if (S.step === "pay") return setStep(draftHas() ? "weigh" : "pick");
+  if (S.step === "weigh") return setStep("pick");
+  if (S.items.length) setStep("pay");                       // adding one more item: Back returns to the amount
+}
+function render() { renderNow(); }
 function renderNow() {
   document.body.dataset.view = S.view;
   const owner = S.view === "owner", paid = !!S.paid;
   document.body.dataset.phase = paid ? "paid" : "entry";
+  document.body.dataset.step = paid ? "paid" : S.step;
   $("#entry").hidden = paid; $("#paid").hidden = !paid;
   $("#viewBtn").setAttribute("aria-checked", owner ? "true" : "false");
+  $("#backBtn").hidden = paid || (S.step === "pick" && !S.items.length);
   if (paid) return renderPaid();
+  $$("[data-step-panel]").forEach(el => { el.hidden = el.dataset.stepPanel !== S.step; });
 
   const w = whatText(), a = amountText(), d = S.draft;
   $("#whatName").textContent = w.name; paintQuick();
-  // what he picked, as a picture with its name, beside the number he is typing
-  const heroId = materialById(d.material).mode === "coins" ? d.coin : d.material;
+  // the picked item, as a picture with its name, above the number he is typing
+  const coinsNow = materialById(d.material).mode === "coins";
+  const heroId = coinsNow ? d.coin : d.material;
   if ($("#heroArt").dataset.id !== heroId) { $("#heroArt").dataset.id = heroId; $("#heroArt").innerHTML = art(heroId); }
-  $("#heroName").textContent = w.name;
+  $("#heroName").textContent = coinsNow ? (COIN_TILE[d.coin] || [w.name])[0] : w.name;
   $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtUnit").textContent = a.unit;
   // the unit is the button: tap "Grams" to change it. A coin with no face value has nothing to change.
-  const coinsNow = materialById(d.material).mode === "coins";
   $("#changeHow").disabled = coinsNow && !coinById(d.coin)?.face;
+  $("#toPay").disabled = !draftHas();
 
-  // the items already on this sale
-  $("#itemsBox").hidden = !S.items.length;
-  $("#items").innerHTML = S.items.map((l, i) => { const x = describe(l); return `<li><div><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></div><span class="a num">${money(l.offer)}</span><button class="o-link" type="button" data-rm="${i}">Remove</button></li>`; }).join("");
-
-  // step 3
-  const lines = allLines(), t = totals(lines), has = lines.length > 0 && t.pay > 0;
-  paintDots(has, false); $(".s-pay").classList.toggle("is-empty", !has);
+  // the pay screen
+  const lines = allLines(), t = totals(lines), has = lines.length > 0 && t.pay > 0, many = lines.length > 1;
+  $("#items").dataset.many = String(many);
+  $("#items").innerHTML = lines.map((l, i) => { const x = describe(l), id = l.item.mode === "coins" ? l.item.coin : l.item.material;
+    return `<li>${art(id)}<div><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></div>${many ? `<span class="a num">${money(l.offer)}</span><button class="o-link" type="button" data-rm="${i}">Remove</button>` : ""}</li>`; }).join("");
+  paintDots(paid);
   $("#payBig").textContent = money(t.pay);
-  $("#payBtn").disabled = !has; 
-  $("#addAnother").disabled = !draftHas();
-  $("#otherAmount").disabled = !draftHas();
+  $("#payBtn").disabled = !has;
+  $("#otherAmount").hidden = !draftHas();
   const ml = $("#marginLine");
   ml.hidden = !has; ml.dataset.tone = tone(t.spread, t.def, has);
   ml.textContent = !has ? "" : t.spread <= 0 ? `You Lose ${money0(Math.abs(t.spread))}` : `You Make ${money0(t.spread)}`;
@@ -235,13 +246,13 @@ function renderNow() {
   $("#movedLine").hidden = !moved;
   if (moved) $("#movedText").textContent = `Silver Now ${money(live)}`;
 }
-// Three dots say where he is: item picked, weight typed, paid. They fill gold as he goes. No words.
-function paintDots(weighed, paid) {
-  const done = { item: true, weight: weighed || paid, pay: paid };
-  $$("#dots li").forEach(li => { li.dataset.done = String(!!done[li.dataset.step]); });
+// Three quiet dots say where he is. A dot turns gold once its step is behind him; the one he is on has a navy ring. No words.
+function paintDots(paid) {
+  const at = paid ? 3 : { pick: 0, weigh: 1, pay: 2 }[S.step];
+  $$("#dots li").forEach((li, i) => { li.dataset.done = String(i < at); li.dataset.now = String(i === at); });
 }
 function renderPaid() {
-  const r = S.paid.record; paintDots(true, true);
+  const r = S.paid.record; paintDots(true);
   $("#doneAmt").textContent = money(S.paid.total);
   $("#doneSub").textContent = `Receipt ${S.paid.no}`;
   $("#receiptHost").innerHTML = receiptHTML(r, S.opts.paper);
@@ -255,7 +266,7 @@ const paintPaper = () => { $("#paperText").textContent = S.opts.paper === "therm
 
 /* ===================== number pad ===================== */
 function key(k) {
-  if (S.paid) return;
+  if (S.paid || S.step !== "weigh") return;
   const d = S.draft; let v = d.amount;
   const intOnly = materialById(d.material).mode === "coins" && !d.byFace;
   if (k === "back") v = v.slice(0, -1);
@@ -266,48 +277,7 @@ function key(k) {
   if (v && !S.lock) lockIfNeeded();                         // the price is locked from the first number typed
   if (!v && !S.items.length) S.lock = null;
   render();
-  // the keys hold still while he types; the page glides to the pay card only once he pauses
-  clearPad(); clearTimeout(glideTimer); glideTimer = setTimeout(showPayCard, 550);
 }
-let glideTimer;
-
-/* ===================== phone: the pay card never covers the number pad =====================
-   On phones the pay card rides at the bottom of the screen. Whenever it would sit on top of any
-   part of the number pad, it lets go and drops back to its own place right under the pad, so
-   every key (the 0 row included) stays clear. After a key press the page glides just far enough
-   to show the pad and the pay card together. */
-const phoneLayout = matchMedia("(max-width: 899px)"), glideLayout = matchMedia("(max-width: 699px)");
-function clearPad() {
-  const card = $(".s-pay"), pad = $("#pad");
-  if (!card || !pad) return;
-  if (!phoneLayout.matches || S.paid || document.body.dataset.screen !== "sale") { card.classList.remove("is-let-go", "is-tucked"); return; }
-  const vh = window.visualViewport?.height || window.innerHeight;
-  const p = pad.getBoundingClientRect();
-  const stuckTop = vh - 8 - card.offsetHeight;             // where the card would sit if it rode the bottom edge
-  const letGo = p.top < vh && p.bottom > stuckTop - 6;
-  card.classList.toggle("is-let-go", letGo);
-  // an empty pay bar that would be cut off by the bottom of the screen stays out of sight until there is something to pay
-  const r = card.getBoundingClientRect();
-  card.classList.toggle("is-tucked", letGo && card.classList.contains("is-empty") && r.top < vh && r.bottom > vh);
-}
-function showPayCard() {
-  clearPad();
-  if (!glideLayout.matches || S.paid) return;                // iPad and wider: the sale fits, so the page stays put
-  const card = $(".s-pay"), vh = window.visualViewport?.height || window.innerHeight;
-  const below = card.getBoundingClientRect().bottom - (vh - 8);
-  if (below <= 0) return;
-  const band = $("#ownerBand").getBoundingClientRect(), room = $("#amount").getBoundingClientRect().top - Math.max(0, band.bottom) - 6;
-  const by = Math.min(below, Math.max(0, room));            // never push the number he is typing off the top
-  // one place to land, worked out from where things are right now, so three fast key presses do not add up to three glides
-  if (by > 1) window.scrollTo({ top: Math.round(window.scrollY + by), behavior: reduce ? "auto" : "smooth" });
-}
-let padTick = false;
-const onPadFrame = () => { if (padTick) return; padTick = true; requestAnimationFrame(() => { padTick = false; clearPad(); }); };
-window.addEventListener("scroll", onPadFrame, { passive: true });
-window.addEventListener("resize", onPadFrame, { passive: true });
-window.visualViewport?.addEventListener("resize", onPadFrame, { passive: true });
-if ("ResizeObserver" in window) new ResizeObserver(onPadFrame).observe($(".s-pay"));
-
 
 /* ===================== sheets ===================== */
 function openSheet(id) { $$(".sheet").forEach(s => { if (s.id !== id) s.hidden = true; }); $("#" + id).hidden = false; if (id === "silverSheet") paintSilverSheet(); if (id === "whatSheet") paintWhatSheet(); if (id === "howSheet") paintHowSheet(); }
@@ -344,11 +314,13 @@ function setMaterial(id) {
 }
 $("#whatSheet").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const d = S.draft;
-  if (b.dataset.mat) return setMaterial(b.dataset.mat);
-  if (b.dataset.pur) d.purity = +b.dataset.pur;
-  else if (b.dataset.coin) { d.coin = b.dataset.coin; if (!coinById(d.coin)?.face) d.byFace = false; }
-  else return;
-  d.override = ""; paintWhatSheet(); render();
+  if (b.dataset.mat) {                                      // from More: a picked item moves straight on, coins ask which coin first
+    setMaterial(b.dataset.mat);
+    if (materialById(b.dataset.mat).mode === "coins") { whatMode = "coin"; return paintWhatSheet(); }
+    return setStep("weigh");
+  }
+  if (b.dataset.coin) { if (b.dataset.coin !== d.coin) { d.coin = b.dataset.coin; d.amount = ""; d.override = ""; if (!coinById(d.coin)?.face) d.byFace = false; } return setStep("weigh"); }
+  if (b.dataset.pur) { d.purity = +b.dataset.pur; d.override = ""; paintWhatSheet(); render(); }
 });
 $("#howSheet").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; const d = S.draft;
@@ -363,12 +335,9 @@ let toastTimer;
 function toast(text) { $("#toastText").textContent = text; $("#toast").hidden = false;
   $("#toast").style.animation = "none"; void $("#toast").offsetWidth; $("#toast").style.animation = ""; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3500); }
 function hideToast() { $("#toast").hidden = true; }
-function addItem() {
-  const sp = spotUsed(), p = priceDraft(S.draft, sp); if (!p || p.offer <= 0) return;
-  lockIfNeeded();
-  S.items.push({ ...p, draft: { ...S.draft } });
-  S.draft = draftFor(S.draft.material);                   // same kind of item is the likely next one
-  render(); toast("Added");
+function addItem() {                                        // keep what is weighed so far and go pick the next thing
+  if (draftHas()) { const p = priceDraft(S.draft, spotUsed()); if (p && p.offer > 0) { lockIfNeeded(); S.items.push({ ...p, draft: { ...S.draft } }); S.draft = draftFor(S.draft.material); } }
+  setStep("pick");
 }
 function openConfirm() {
   const t = totals(); if (!(t.pay > 0)) return;
@@ -428,21 +397,24 @@ $$(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s 
 $("#quick").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "changeWhat") return openWhat("all");
-  const id = b.dataset.mat, same = id === S.draft.material;
-  if (!same) setMaterial(id);
-  if (id === "coins") openWhat("coin");                              // which coin is the next thing he needs to say
-  else if (same && materialById(id).purities?.length > 1) openWhat("purity");
+  setMaterial(b.dataset.mat);
+  if (b.dataset.mat === "coins") return openWhat("coin");            // which coin is the next thing he needs to say
+  setStep("weigh");
 });
+$("#backBtn").onclick = goBack;
+$("#toPay").onclick = () => setStep("pay");
+$("#heroBtn").onclick = () => { const m = materialById(S.draft.material); if (m.mode === "coins") openWhat("coin"); else if (m.purities?.length > 1) openWhat("purity"); };
 $("#changeHow").onclick = () => openSheet("howSheet");
 $("#pad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) key(b.dataset.k); });
 document.addEventListener("keydown", e => {
   if (document.body.dataset.screen !== "sale" || S.paid || sheetOpen() || e.target.matches("input,textarea") || e.metaKey || e.ctrlKey) return;
-  if (/^[0-9.]$/.test(e.key)) key(e.key); else if (e.key === "Backspace") key("back"); else if (e.key === "Enter" && !$("#payBtn").disabled) openConfirm();
+  if (/^[0-9.]$/.test(e.key)) key(e.key); else if (e.key === "Backspace") key("back"); else if (e.key === "Enter" && S.step === "weigh" && draftHas()) setStep("pay"); else if (e.key === "Enter" && S.step === "pay" && !$("#payBtn").disabled) openConfirm();
 });
 $("#items").addEventListener("click", e => {
-  const b = e.target.closest("[data-rm]"); if (!b) return; S.items.splice(+b.dataset.rm, 1);
+  const b = e.target.closest("[data-rm]"); if (!b) return; const i = +b.dataset.rm;
+  if (i < S.items.length) S.items.splice(i, 1); else { S.draft.amount = ""; S.draft.override = ""; }
   if (!S.items.length && !draftHas()) S.lock = null;
-  render(); toast("Removed");
+  toast("Removed"); if (totals().pay > 0) render(); else setStep("pick");
 });
 $("#addAnother").onclick = addItem;
 $("#payBtn").onclick = openConfirm;
@@ -465,4 +437,4 @@ function linkReceipt(no, customerId) {   // remember which customer a saved rece
   const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
 }
 const receiptHistory = () => store.get("history", []);
-window.__ag = { S, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { S, setStep, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };

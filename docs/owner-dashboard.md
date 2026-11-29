@@ -125,3 +125,22 @@ Jason asked for a bolder, more visual `/owner` with even fewer words. Sale math,
 - A 3px sideways overflow on the 390px sale screen is gone.
 
 **Tests:** `tests/owner-browser.mjs` checks the filled tile pictures and their size, the picked-item picture and name, the step dots at each stage, the cash picture on the pay card, the one-word paid buttons, the picture Help, that nothing runs off the side of the sale screen, and, on 320x568 with three fast taps, that the weight, the whole pad and Pay Them are in view and the empty pay bar is not cut off.
+
+## One Job Per Screen
+
+Jason's note on `9483dd4` was that one screen held too much. The sale is now four screens, each with one job and room around it. Sale math, storage, `/api/owner`, the receipt, the PDF and `/desk` are unchanged. New file: `src/owner/flow.css` (loaded last).
+
+1. **Pick:** a short heading and five big picture tiles (Sterling, Coins, Bars, Scrap in a two-by-two grid, More as a wide tile under them). Tapping a tile moves on by itself. Coins ask which coin first; More shows every item. The silver price shows on this screen only.
+2. **Weigh:** the picked item's picture and name, the big number with the unit button, the number pad, and one Next button. Tapping the picture opens purity or the coin picker.
+3. **Pay:** what is on the sale, the bills card with the big amount, "You Make $..." (owner only) and Pay Them. Add Item and Change Price are two quiet buttons underneath. Add Item keeps what is weighed and goes back to Pick for the next thing.
+4. **Paid:** the check and amount, then Print (the main button), Next Customer, and a row with Save Customer and PDF.
+
+**Moving around:** on Weigh and Pay a big Back button takes the logo's place in the header. The three dots are a small centered row: gold once a step is behind him, a navy ring on the one he is on. Screens fade and slide in over about a third of a second (off under reduced motion).
+
+**What went away:** the pay card no longer rides the bottom of the weigh screen, so the pay amount does not update while he types; he sees it on the Pay screen. With nothing sticky over the pad, the glide after typing and the code that moved the pay card out of the way were removed. The page does not move while he types.
+
+**Customer View:** unchanged in what it hides (the band, "You Make", Change Price, Help and Menu). The step Back button shows as an arrow only there, beside Back To Owner View.
+
+**Fit:** on 390x844 and iPad 820x1180 no sale screen needs scrolling. On 390x664, 375x548 and 320x568 the Pick and Weigh screens fit; the Pay screen runs a little past the bottom (the two quiet buttons), and Pay Them stays in view.
+
+**Tests:** `tests/owner-browser.mjs` was rewritten for the four screens. It checks that only one screen shows at a time, what is and is not on each, Back and forward, Add Item, the dots, Customer View, that no screen scrolls on the phone and iPad runs, and on four phone sizes that nothing covers a pad key, three fast taps land, the page does not move, and Pay Them, Print and Next Customer are in view.
