@@ -1,10 +1,11 @@
 /* AG Refining owner dashboard: sign-in, receipts, My Customers and the thank-you flow.
    The sale is the one-screen calculator in sale.mjs, loaded only after the server accepts the owner code. */
-import { createBook, normalizePhone, formatPhone, splitName, fullName, initials, thankYouMessage, smsHref, mailtoHref, canThank,
-  orderFromReceipt, totalCents, lastOrder } from "./book.mjs";
+import { createBook, normalizePhone, formatPhone, splitName, fullName, thankYouMessage, smsHref, mailtoHref, canThank,
+  orderFromReceipt, totalCents, lastOrder, bookSummary } from "./book.mjs";
+import { soundInit } from "./sound.mjs";
 import { icon, hydrateIcons } from "./icons.mjs";
 import { hydrateArt } from "./art.mjs";
-hydrateIcons(); hydrateArt();
+hydrateIcons(); hydrateArt(); soundInit();
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -19,6 +20,8 @@ function ago(iso) {
   return new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" });
 }
 const when = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" });
+const wholeMoney = (cents) => (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const shortDay = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric" });
 const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 const book = createBook();
@@ -122,28 +125,28 @@ $("#historyBody").addEventListener("click", (e) => {
 });
 
 /* ---------------- My Customers ---------------- */
-function itemsLine(o) { return o ? o.items.map((i) => i.label).join(", ") : "No sales yet"; }
-function mono(c, big = false) {
-  return c.photo_url ? `<img class="o-mono${big ? " big" : ""}" src="${esc(c.photo_url)}" alt="">` : `<span class="o-mono${big ? " big" : ""}" aria-hidden="true">${esc(initials(c))}</span>`;
-}
 function renderList() {
-  const all = book.all(), rows = book.search(query);
+  const all = book.all(), rows = book.search(query), sum = bookSummary(all);
+  // the front of the book: three big numbers, then a plain list
+  $("#bookSum").hidden = !all.length;
+  $("#bookSum").innerHTML = `<div><b class="num">${sum.customers}</b><span>${sum.customers === 1 ? "Customer" : "Customers"}</span></div>
+    <div><b class="num">${sum.sales}</b><span>${sum.sales === 1 ? "Sale" : "Sales"}</span></div>
+    <div><b class="num">${wholeMoney(sum.paid_cents)}</b><span>Paid Out</span></div>`;
   $("#searchWrap").hidden = !all.length;
   $("#listFoot").hidden = !all.length;
   const list = $("#customerList");
   if (!all.length) {
-    list.innerHTML = `<li class="o-empty"><span class="o-mono big" aria-hidden="true">Ag</span><h2>No Customers Yet</h2>
+    list.innerHTML = `<li class="o-empty"><h2>No Customers Yet</h2>
       <a class="button button-primary big" href="#/sale">New Sale</a>
       <p><button class="o-link" type="button" data-add>Add Customer</button></p></li>`;
     return;
   }
   if (!rows.length) { list.innerHTML = `<li class="o-empty"><h2>No Match</h2></li>`; return; }
   list.innerHTML = rows.map((c) => { const o = lastOrder(c);
-    return `<li><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}">
-      ${mono(c)}
+    return `<li><a class="o-row c-row" href="#/customer/${encodeURIComponent(c.id)}">
       <span class="o-name">${esc(fullName(c))}</span>
-      <span class="o-phone">${esc(formatPhone(c.phone))}</span>
-      <span class="o-meta"><span class="o-last"><b>${esc(itemsLine(o))}</b>${o ? ago(o.sold_at) : ""}</span><span class="num o-total">${money(totalCents(c))}</span></span>
+      <span class="c-last">${o ? `Last Visit ${esc(ago(o.sold_at))}` : "No Sales Yet"}</span>
+      <span class="num o-total">${money(totalCents(c))}</span>
     </a></li>`; }).join("");
 }
 $("#search").addEventListener("input", (e) => { query = e.target.value; renderList(); });
@@ -161,20 +164,31 @@ function renderDetail(id) {
   if (!c) { host.innerHTML = `<div class="o-empty"><h2>Not Found</h2></div>`; return; }
   const lastThanks = c.thanks.length ? c.thanks[c.thanks.length - 1] : null;
   const orders = [...c.orders].sort((a, b) => new Date(b.sold_at) - new Date(a.sold_at));
-  host.innerHTML = `<div class="o-detail">
-    ${mono(c, true)}
+  const receipts = ag ? ag.history() : [];
+  const saleCard = (o) => `<article class="c-sale">
+      <header><b>${esc(when(o.sold_at))}</b><span class="num">${money(o.total_cents)}</span></header>
+      <ul>${o.items.map((i) => `<li><span>${esc(i.label)}<small>${esc([i.weight, i.purity].filter(Boolean).join(" · "))}</small></span><span class="num">${money(i.amount_cents)}</span></li>`).join("")}</ul>
+      <footer><span>${o.payment ? `Paid ${esc(o.payment)}` : "Paid"}</span>${receipts.some((r) => String(r.no) === o.receipt_no)
+        ? `<button class="button button-secondary" type="button" data-receipt="${esc(o.receipt_no)}">${icon("receipt")}Receipt ${esc(o.receipt_no)}</button>` : `<span>Receipt ${esc(o.receipt_no)}</span>`}</footer>
+    </article>`;
+  host.innerHTML = `<div class="o-detail c-detail">
     <h1 class="o-d-name">${esc(fullName(c))}</h1>
     ${c.phone ? `<a class="o-d-tel" href="tel:+1${esc(c.phone)}">${esc(formatPhone(c.phone))}</a>` : ""}
+    <div class="c-sum" aria-label="Summary">
+      <div><b class="num">${orders.length}</b><span>${orders.length === 1 ? "Visit" : "Visits"}</span></div>
+      <div><b class="num">${wholeMoney(totalCents(c))}</b><span>Paid Out</span></div>
+      <div><b class="num">${orders.length ? esc(shortDay(orders[0].sold_at)) : "-"}</b><span>Last Visit</span></div>
+    </div>
     ${lastThanks ? `<p class="o-quiet">Thanked ${esc(ago(lastThanks.at))}</p>` : ""}
     ${c.opted_out_at ? `<p class="o-quiet">No Messages</p>`
       : canThank(c) ? `<button class="button button-primary big o-d-main" type="button" data-thank>${icon("text")}Send Thank You</button>`
       : `<button class="button button-secondary big o-d-main" type="button" data-ask>${icon("text")}Ask To Thank</button>`}
-    <section class="o-sales" aria-label="Sales">
-      <h2>Sales</h2>
-      ${orders.length ? orders.map((o) => `<div class="o-sale"><div><b>${when(o.sold_at)}</b><span>${esc(itemsLine(o))} · No. ${esc(o.receipt_no)}</span></div><span class="num">${money(o.total_cents)}</span></div>`).join("")
-        : `<p class="o-quiet">None Yet</p>`}
-      ${orders.length ? `<div class="o-sale o-sale-total"><div><b>Total</b></div><span class="num">${money(totalCents(c))}</span></div>` : ""}
+    <section class="o-sales c-sales" aria-label="Every Sale">
+      <h2>Every Sale</h2>
+      ${orders.length ? orders.map(saleCard).join("") : `<p class="o-quiet">None Yet</p>`}
     </section>
+    <section class="c-notes"><label for="custNote">Notes</label>
+      <textarea id="custNote" rows="3" maxlength="2000">${esc(c.note || "")}</textarea></section>
     <div class="o-more-links"><button class="o-link" type="button" data-edit>Edit</button><button class="o-link" type="button" data-more>${moreOpen ? "Less" : "More"}</button></div>
     ${moreOpen ? `<div class="o-more">
       <p><b>Email</b><br>${c.email ? esc(c.email) : "None"}</p>
@@ -186,12 +200,18 @@ function renderDetail(id) {
 }
 $("#customerDetail").addEventListener("click", (e) => {
   const id = parseHash().id, c = book.get(id); if (!c) return;
+  const rc = e.target.closest("[data-receipt]");
+  if (rc && ag) { const r = ag.history().find((x) => String(x.no) === rc.dataset.receipt); if (r) ag.openReprint(r); }
   if (e.target.closest("[data-thank]")) openFlow({ customerId: id, step: 3 });
   if (e.target.closest("[data-ask]")) openFlow({ customerId: id, step: 2 });
   if (e.target.closest("[data-edit]")) openFlow({ customerId: id, edit: true });
   if (e.target.closest("[data-more]")) { moreOpen = !moreOpen; renderDetail(id); }
   if (e.target.closest("[data-stop]")) { book.stop(id); ag.toast("No More Messages"); renderDetail(id); }
 });
+
+// Notes save as he types, and say so once when he leaves the box.
+$("#customerDetail").addEventListener("input", (e) => { if (e.target.id === "custNote") book.setNote(parseHash().id, e.target.value); });
+$("#customerDetail").addEventListener("change", (e) => { if (e.target.id === "custNote" && ag) ag.toast("Saved"); });
 
 /* ---------------- save customer and thank-you flow ---------------- */
 let flow = null;

@@ -5411,3 +5411,57 @@ html.portal-locked .portal.is-typing .portal-body {
   position: absolute;
   z-index: -1;
 }
+
+/* Six Steps: a quiet one-by-one reveal while the section is on screen (site.js adds .is-armed when motion is allowed).
+   Opacity and transform only, so the layout never moves. */
+.process-six.is-armed article {
+  opacity: 0;
+  transform: translateY(12px);
+}
+
+.process-six.is-armed article.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.process-six.is-armed article > span {
+  font-variant-numeric: tabular-nums;
+}
+
+.process-six.is-armed article.is-in > span {
+  animation: process-step-ring 1000ms ease-out both;
+}
+
+.process-six.is-armed::before {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.process-six.is-armed.is-playing::before {
+  transform: scaleX(1);
+  transition: transform 1700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes process-step-ring {
+  0% { box-shadow: 0 0 0 0 rgba(196, 163, 90, 0.6); }
+  100% { box-shadow: 0 0 0 12px rgba(196, 163, 90, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-six.is-armed article,
+  .process-six.is-armed article.is-in {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .process-six.is-armed article.is-in > span {
+    animation: none;
+  }
+
+  .process-six.is-armed::before {
+    transform: none;
+    transition: none;
+  }
+}

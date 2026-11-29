@@ -160,8 +160,10 @@ async function run(label, viewport, isMobile, who) {
     return { word: document.querySelector("#marketWord").innerText.trim(), price: document.querySelector("#silverText").innerText.trim(), bg: cs.backgroundImage, h: Math.round(r.height), w: Math.round(r.width), right: r.right, vw: innerWidth, icon: document.querySelector("#marketIc svg").getBoundingClientRect().height, px: parseFloat(getComputedStyle(document.querySelector("#marketWord")).fontSize), weight: +getComputedStyle(document.querySelector("#marketWord")).fontWeight, text: b.innerText.replace(/\s+/g, " ").trim() }; }, status);
   const closedMk = await mk("closed");
   assert.equal(closedMk.word, "Market Closed"); assert.equal(closedMk.text, "Market Closed $31.50 / oz", "two words and the price, nothing else");
-  assert.match(closedMk.bg, /gradient/, "closed is a filled gold block");
-  assert.ok(closedMk.h >= 64 && closedMk.w >= 250 && closedMk.icon >= 38 && closedMk.px >= 19 && closedMk.weight >= 700, `the closed block is big and bold (${JSON.stringify(closedMk)})`);
+  assert.equal(closedMk.bg, "none", "market status is one calm line, not a filled block");
+  assert.ok(closedMk.h >= 64 && closedMk.icon <= 34 && closedMk.px >= 18 && closedMk.weight >= 700, `the market line is easy to tap and easy to read (${JSON.stringify(closedMk)})`);
+  assert.equal(await page.evaluate(() => { const w = document.querySelector("#marketWord").getBoundingClientRect(), n = document.querySelector("#silverText").getBoundingClientRect(); return Math.abs(w.bottom - n.bottom) < 8 && n.left > w.right; }), true, "the words and the price share one line");
+  assert.equal(await page.locator(".o-header .brand, .o-lock-card img").count(), 0, "no logo on the owner screens");
   assert.ok(closedMk.right <= closedMk.vw, "the market block stays on the screen");
   await tapOk(page, "pick screen, market closed"); await fits("pick, market closed");
   await shot(page, tag("01a-pick-market-closed"));
@@ -303,6 +305,7 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.evaluate(() => document.querySelector("#printBtn").classList.contains("button-primary")), true, "Print is the main button");
   assert.equal(await step(), "paid");
   await guideIs(page, "paid", "#printBtn", "Tap Print");
+  assert.equal(await page.evaluate(() => window.__sound.played.includes("key") && window.__sound.played[window.__sound.played.length - 1] === "done"), true, "the pad ticks and paying ends on the chime");
   assert.equal(await words(page, ".s-paid"), true, "no sentences on the paid screen");
   await tapOk(page, "paid screen", ".s-paid"); await textOk(page, "paid screen", ".s-paid");
   assert.match(await page.innerText("#receiptHost"), /Cash/, "the receipt says how he paid");
@@ -353,7 +356,20 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#flowSheet [data-open-customer]");
   await page.waitForSelector("[data-screen-panel=customer]", { state: "visible" });
   assert.match(await page.innerText("#customerDetail"), /Thanked Today/);
-  assert.match(await page.innerText("#customerDetail"), /No\. 1001/);
+  // One customer: the whole story. Three big numbers, then every sale with its items, weights, payout, how it was paid and its receipt.
+  const det = await page.evaluate(() => { const d = document.querySelector("#customerDetail"); return { text: d.innerText.replace(/\s+/g, " "), sums: [...d.querySelectorAll(".c-sum > div")].map((x) => x.innerText.replace(/\s+/g, " ").trim()), sales: d.querySelectorAll(".c-sale").length,
+    items: [...d.querySelectorAll(".c-sale li")].map((li) => ({ name: li.querySelector("span").firstChild.textContent.trim(), weight: li.querySelector("small").textContent.trim(), amount: li.querySelector(".num").textContent.trim() })), logo: d.querySelectorAll(".o-mono, img").length }; });
+  assert.equal(det.sums.length, 3); assert.match(det.sums[0], /^1 Visit$/); assert.match(det.sums[1], /^\$[\d,]+ Paid Out$/); assert.match(det.sums[2], /Last Visit$/);
+  assert.equal(det.sales, 1, "one card for each sale"); assert.ok(det.items.length >= 1 && det.items.every((i) => i.name && i.weight && /^\$/.test(i.amount)), `each item shows its name, weight and payout (${JSON.stringify(det.items)})`);
+  assert.match(det.text, /Every Sale/); assert.match(det.text, /Paid (Cash|Check|Other)/); assert.match(det.text, /Receipt 1001/); assert.match(det.text, /Notes/);
+  assert.equal(det.logo, 0, "no logo or initials circle on the customer page");
+  await page.click('#customerDetail [data-receipt="1001"]');
+  await page.waitForSelector("#reprintSheet", { state: "visible" });
+  assert.match(await page.innerText("#reprintTitle"), /Receipt 1001/, "the receipt opens from the sale");
+  await page.click("#reprintSheet [data-close]");
+  await page.fill("#custNote", "Brings Flatware Most Months"); await page.locator("#custNote").blur();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:customers"))[0].note), "Brings Flatware Most Months", "the note is kept");
+  await tapOk(page, "customer page", "[data-screen-panel=customer]"); await textOk(page, "customer page", "[data-screen-panel=customer]");
   await shot(page, tag("13-customer-page"));
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:customers")));
   assert.equal(stored.length, 1);
@@ -364,6 +380,11 @@ async function run(label, viewport, isMobile, who) {
   await page.click("[data-screen-panel=customer] .o-back");
   await page.waitForSelector("[data-screen-panel=customers]", { state: "visible" });
   assert.match(await page.innerText("#customerList"), new RegExp(`${who.first} ${who.last}`));
+  // The front of the book: three big numbers, then name, last visit and total. Nothing else.
+  const front = await page.evaluate(() => ({ sums: [...document.querySelectorAll("#bookSum > div")].map((x) => x.innerText.replace(/\s+/g, " ").trim()), row: [...document.querySelectorAll("#customerList .c-row > *")].map((x) => x.innerText.replace(/\s+/g, " ").trim()), sumPx: parseFloat(getComputedStyle(document.querySelector("#bookSum b")).fontSize) }));
+  assert.deepEqual(front.sums.map((t) => t.replace(/^\S+ /, "")), ["Customer", "Sale", "Paid Out"]); assert.ok(front.sumPx >= 21, "the summary numbers are big");
+  assert.equal(front.row.length, 3, "a row is name, last visit and total"); assert.equal(front.row[0], `${who.first} ${who.last}`); assert.equal(front.row[1], "Last Visit Today"); assert.match(front.row[2], /^\$[\d,.]+$/);
+  await tapOk(page, "customer list", "[data-screen-panel=customers]"); await textOk(page, "customer list", "[data-screen-panel=customers]");
   await shot(page, tag("12-customers"));
   await page.click("[data-screen-panel=customers] .o-back");
   await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
@@ -380,8 +401,16 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#helpSheet [data-close].button");
   await page.click("#moreBtn");
   await page.waitForSelector("#moreSheet", { state: "visible" });
-  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.trim()), ["Customers", "Receipts", "Silver Price", "Paper: Regular", "Show Me How", "Sign Out"]);
+  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.trim()), ["Customers", "Receipts", "Silver Price", "Paper: Regular", "Sound: On", "Show Me How", "Sign Out"]);
   assert.equal((await guide(page)).on, false, "no guide over the menu");
+  // Tap sounds: three short files loaded ahead of time, a tick on the pad, a click on buttons, a chime on Pay and Print, and a switch in the menu.
+  const snd = await page.evaluate(() => ({ ready: window.__sound.ready.slice().sort(), played: [...new Set(window.__sound.played)].sort(), on: window.__sound.on }));
+  assert.deepEqual(snd.ready, ["done", "key", "tap"], "the three sounds are loaded"); assert.equal(snd.on, true);
+  assert.ok(snd.played.includes("tap"), "buttons click");
+  await page.click("#soundLink");
+  assert.equal((await page.innerText("#soundText")).trim(), "Sound: Off"); assert.equal(await page.evaluate(() => localStorage.getItem("agowner:sound")), "off");
+  await page.click("#soundLink");
+  assert.equal((await page.innerText("#soundText")).trim(), "Sound: On"); assert.equal(await page.evaluate(() => window.__sound.on), true);
   await tapOk(page, "menu", "#moreSheet"); await textOk(page, "menu", "#moreSheet");
   await shot(page, tag("14-more-menu"));
   await page.click('#moreSheet a[href="#/receipts"]');

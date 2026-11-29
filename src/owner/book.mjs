@@ -2,6 +2,7 @@
 // This build keeps the book on the owner's own device (localStorage). The record shapes follow the
 // planned Cloudflare D1 schema (customers, orders, order_items, review_requests) so the move to D1 is a copy.
 // Never stored here: ID numbers, signatures, addresses, or private margin numbers.
+// Each customer also carries one free-text note the owner types himself.
 
 export const STORE_KEY = "agowner:customers";
 export const CONSENT_VERSION = "2026-11-28";
@@ -56,7 +57,7 @@ export function blankCustomer(now = new Date().toISOString()) {
     ok_text: false, ok_email: false, consent_at: null, consent_version: null, opted_out_at: null,
     // Reserved for member sign-ups later. Not shown anywhere yet.
     photo_url: null, account_status: "guest", member_id: null,
-    created_at: now, updated_at: now, orders: [], thanks: []
+    note: "", created_at: now, updated_at: now, orders: [], thanks: []
   };
 }
 
@@ -71,6 +72,10 @@ export function orderFromReceipt(r) {
 
 export const totalCents = (c) => c.orders.reduce((a, o) => a + o.total_cents, 0);
 export const lastOrder = (c) => [...c.orders].sort((a, b) => new Date(b.sold_at) - new Date(a.sold_at))[0] || null;
+// The big numbers on the front of the book.
+export function bookSummary(list) {
+  return { customers: list.length, sales: list.reduce((a, c) => a + c.orders.length, 0), paid_cents: list.reduce((a, c) => a + totalCents(c), 0) };
+}
 export const lastActivity = (c) => lastOrder(c)?.sold_at || c.updated_at;
 
 export function createBook(storage = globalThis.localStorage, { now = () => new Date().toISOString(), id = () => Math.random().toString(36).slice(2, 10) } = {}) {
@@ -107,15 +112,20 @@ export function createBook(storage = globalThis.localStorage, { now = () => new 
       if (!c.thanks.some((t) => t.receipt_no === key && t.channel === channel)) c.thanks.push({ receipt_no: key, channel, at: now() });
       c.updated_at = now(); write(list); return c;
     },
+    setNote(customerId, text) {
+      const list = read(), c = list.find((x) => x.id === customerId); if (!c) return null;
+      c.note = String(text || "").slice(0, 2000); c.updated_at = now(); write(list); return c;
+    },
     stop(customerId) {
       const list = read(), c = list.find((x) => x.id === customerId); if (!c) return null;
       c.opted_out_at = now(); c.ok_text = false; c.ok_email = false; c.updated_at = now(); write(list); return c;
     },
     exportCsv() {
-      const rows = [["Customer", "Phone", "Email", "Language", "OK Text", "OK Email", "Receipt", "Date", "Paid By", "Items", "Total"]];
+      const rows = [["Customer", "Phone", "Email", "Language", "OK Text", "OK Email", "Receipt", "Date", "Paid By", "Items", "Total", "Weights", "Notes"]];
       for (const c of api.all()) for (const o of c.orders.length ? c.orders : [null]) rows.push([
         fullName(c), formatPhone(c.phone), c.email, c.lang, c.ok_text ? "yes" : "no", c.ok_email ? "yes" : "no",
-        o?.receipt_no || "", o?.sold_at || "", o?.payment || "", o ? o.items.map((i) => i.label).join("; ") : "", o ? (o.total_cents / 100).toFixed(2) : ""
+        o?.receipt_no || "", o?.sold_at || "", o?.payment || "", o ? o.items.map((i) => i.label).join("; ") : "", o ? (o.total_cents / 100).toFixed(2) : "",
+        o ? o.items.map((i) => i.weight).filter(Boolean).join("; ") : "", c.note || ""
       ]);
       return rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     }
