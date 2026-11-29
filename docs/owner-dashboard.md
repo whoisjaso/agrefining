@@ -144,3 +144,16 @@ Jason's note on `9483dd4` was that one screen held too much. The sale is now fou
 **Fit:** on 390x844 and iPad 820x1180 no sale screen needs scrolling. On 390x664, 375x548 and 320x568 the Pick and Weigh screens fit; the Pay screen runs a little past the bottom (the two quiet buttons), and Pay Them stays in view.
 
 **Tests:** `tests/owner-browser.mjs` was rewritten for the four screens. It checks that only one screen shows at a time, what is and is not on each, Back and forward, Add Item, the dots, Customer View, that no screen scrolls on the phone and iPad runs, and on four phone sizes that nothing covers a pad key, three fast taps land, the page does not move, and Pay Them, Print and Next Customer are in view.
+
+## Market Status Block
+
+Jason's note: "market closed needs to be a lot more obvious, the text is too much." Branch `owner-market`.
+
+- The small text line on the Pick screen ("Silver $43.23 / oz, Market Closed") is replaced by a market block beside the step dots: a picture, one or two bold words, and the price as just "$43.23 / oz".
+- **Closed:** a filled gold block with a navy moon and "Market Closed". **Open:** a calm cream block with a green check mark and "Market Open".
+- The other states use the same block: "Last Price" (the feed could not be reached, also gold), "Your Price" (he typed one), "Set Price" and "Checking".
+- Tapping the block still opens the Silver Price sheet. It is at least 64px tall.
+- **Pay screen:** when the market is closed, the owner sees a gold moon and "Market Closed" on the same row as "You Make". It is owner only, so Customer View does not show it, and it adds no height.
+- Sale math, storage, the `/api` routes, the Worker and `/desk` are unchanged.
+
+`tests/owner-browser.mjs` forces the market closed and open, so the checks do not depend on the day of the week. It checks the words, the price text, the gold fill, the block's size and weight, that the block and the dots sit side by side on four phone sizes, the owner-only note on Pay, and that every screen still fits.

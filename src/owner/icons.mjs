@@ -28,6 +28,7 @@ const P = {
   // small marks
   scale: '<path d="M8 41h32M24 41V10M10 13h28" fill="none"/><path d="M10 13L4.5 27a6 6 0 0 0 11 0zM38 13l-5.5 14a6 6 0 0 0 11 0z"/>',
   dollar: '<path d="M32 16c-3-3-14-4-14 4 0 9 14 5 14 13 0 8-12 7-15 3M24 8v32" fill="none"/>',
+  moon: '<path d="M33 5a20 20 0 1 0 10 31A17 17 0 0 1 33 5z" fill="currentColor"/>',
   help: '<circle cx="24" cy="24" r="19" fill="none"/><path d="M18 19a6 6 0 1 1 9 5.200c-2 1.2-3 2.3-3 4.800M24 35.500v0" fill="none"/>',
   menu: '<path d="M7 13h34M7 24h34M7 35h34" fill="none"/>',
   eye: '<path d="M4 24s7-12.5 20-12.500S44 24 44 24s-7 12.5-20 12.500S4 24 4 24z" fill="none"/><circle cx="24" cy="24" r="5.5" fill="none"/>',
