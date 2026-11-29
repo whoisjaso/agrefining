@@ -85,12 +85,14 @@ test("book: saves by phone, one order per receipt, never the private margin", ()
   assert.match(book.exportCsv(), /"Sample Customer 1","\(713\) 555-0101"/);
 });
 
-test("owner files: no em dashes, no pills, Stage stays off, noindex", () => {
-  for (const f of ["index.html", "owner.mjs", "owner.css", "calc.mjs", "book.mjs", "pdf.mjs"]) {
+test("owner files: no em dashes, no pills, no Stage, noindex", () => {
+  for (const f of ["index.html", "owner.mjs", "owner.css", "sale.mjs", "sale.css", "base.css", "book.mjs", "pdf.mjs"]) {
     const s = readFileSync(new URL(`../src/owner/${f}`, import.meta.url), "utf8");
     assert.equal(/\u2014/.test(s), false, f);
     assert.equal(/class="[^"]*\b(pill|badge)\b/.test(s), false, f);
   }
-  assert.match(readFileSync(new URL("../src/owner/calc.mjs", import.meta.url), "utf8"), /ENABLE_STAGE_MODE: false/);
+  const sale = readFileSync(new URL("../src/owner/sale.mjs", import.meta.url), "utf8");
+  assert.equal(/stage/i.test(sale), false, "Stage mode is gone");
+  assert.match(sale, /DEFAULT_MATERIAL: "sterling"/);
   assert.match(readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), /<meta name="robots" content="noindex, nofollow">/);
 });

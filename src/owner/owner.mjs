@@ -1,5 +1,5 @@
-/* AG Refining owner dashboard: sign-in, home, receipts, My Customers and the thank-you flow.
-   New Sale is the calculator in calc.mjs, loaded only after the server accepts the owner code. */
+/* AG Refining owner dashboard: sign-in, receipts, My Customers and the thank-you flow.
+   The sale is the one-screen calculator in sale.mjs, loaded only after the server accepts the owner code. */
 import { createBook, normalizePhone, formatPhone, splitName, fullName, initials, thankYouMessage, smsHref, mailtoHref, canThank,
   orderFromReceipt, totalCents, lastOrder } from "./book.mjs";
 
@@ -20,7 +20,7 @@ const touch = matchMedia("(hover: none) and (pointer: coarse)").matches;
 const isPhone = () => matchMedia("(max-width: 700px)").matches && touch;
 
 const book = createBook();
-let ag = null;               // the calculator, once loaded
+let ag = null;               // the sale screen, once loaded
 let query = "";
 
 /* ---------------- sign in ---------------- */
@@ -58,7 +58,7 @@ $("#signOut").addEventListener("click", async () => {
 });
 
 async function start() {
-  if (!ag) { await import("./calc.mjs"); ag = window.__ag; }
+  if (!ag) { await import("./sale.mjs"); ag = window.__ag; }
   document.body.dataset.auth = "ok";
   route();
 }
@@ -66,22 +66,21 @@ async function start() {
 /* ---------------- screens ---------------- */
 function parseHash() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  return { name: parts[0] || "home", id: parts[1] ? decodeURIComponent(parts[1]) : null };
+  return { name: parts[0] || "sale", id: parts[1] ? decodeURIComponent(parts[1]) : null };
 }
 function route() {
   if (document.body.dataset.auth !== "ok") return;
   let { name, id } = parseHash();
-  if (!["home", "sale", "receipts", "customers", "customer"].includes(name)) name = "home";
+  if (!["sale", "receipts", "customers", "customer"].includes(name)) name = "sale";
   // While the customer is looking at the screen, stay on the sale.
   if (ag.state.view === "customer" && name !== "sale") {
     ag.toast("Switch back to Owner View first.");
-    if (location.hash !== "#/sale") history.replaceState(null, "", "#/sale");
+    if (location.hash !== "#/") history.replaceState(null, "", "#/");
     name = "sale";
   }
   const changed = document.body.dataset.screen !== name || name === "customer";
   document.body.dataset.screen = name;
   closeFlow(false);
-  if (name === "home") renderHome();
   if (name === "receipts") ag.openHistory();
   if (name === "customers") renderList();
   if (name === "customer") renderDetail(id);
@@ -91,36 +90,11 @@ function route() {
 }
 addEventListener("hashchange", route);
 
-/* ---------------- home ---------------- */
-function greeting() {
-  const h = +new Date().toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", hour12: false }) % 24;
-  return h < 12 ? "Good Morning, Dennis" : h < 17 ? "Good Afternoon, Dennis" : "Good Evening, Dennis";
-}
-function renderHome() {
-  $("#homeTitle").textContent = greeting();
-  $("#homeDate").textContent = new Date().toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
-  const people = book.all().length, receipts = ag.history();
-  const today = receipts.filter((r) => dayKey(r.at) === dayKey(new Date()));
-  $("#tileCustomers").textContent = people ? `${people} ${people === 1 ? "customer" : "customers"} saved.` : "Everyone you have bought from.";
-  $("#tileReceipts").textContent = today.length
-    ? `${today.length} paid today, ${money(Math.round(today.reduce((a, r) => a + r.total, 0) * 100))} in all.`
-    : receipts.length ? `${receipts.length} saved. None yet today.` : "Every paid receipt, ready to reprint.";
-  paintHomePrice();
-}
-function paintHomePrice() {
-  if (!ag) return;
-  const m = ag.market, sp = ag.spotNow();
-  $("#homePriceVal").textContent = sp ? sp.toLocaleString("en-US", { style: "currency", currency: "USD" }) : "Unavailable";
-  const at = m.manual?.at || m.silver?.fetchedAt;
-  const t = at ? new Date(at).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }) : "";
-  $("#homePriceTime").textContent = { live: `Live, updated ${t}. Checks every 10 minutes.`, closed: `Markets closed. Last price at ${t}.`,
-    stale: `Last known price, ${t}. Tap to check again.`, off: "No price yet. Tap to enter one by hand.", manual: "Entered by hand.", loading: "Checking the market" }[m.status] || "";
-  $("#homePrice").dataset.state = m.status;
-}
-document.addEventListener("ag:market", paintHomePrice);
-$("#homePrice").addEventListener("click", () => $("#marketBtn").click());
-// New Sale from home always starts a fresh customer once the last one is paid.
-$(".o-tile-main").addEventListener("click", () => { if (ag?.state.paid) ag.newCustomer(); });
+/* ---------------- More menu ---------------- */
+// Any link inside a sheet closes it, so the next screen is not covered.
+addEventListener("hashchange", () => $$(".sheet").forEach((x) => { x.hidden = true; }));
+$("#moreSheet").addEventListener("click", (e) => { if (e.target.closest("a")) $("#moreSheet").hidden = true; });
+$("#menuSilver").addEventListener("click", () => { $("#moreSheet").hidden = true; ag.openSheet("silverSheet"); });
 
 /* ---------------- New Sale: save the customer ---------------- */
 function paidRecord() {

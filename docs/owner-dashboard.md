@@ -1,10 +1,10 @@
 # Owner Dashboard (/owner)
 
-Private dashboard for Dennis on phone and iPad: New Sale (the v3b silver calculator), My Customers and Receipts, with the live silver price on the home screen. `noindex, nofollow`, not in the sitemap, the nav or `llms.txt`.
+Private dashboard for Dennis on phone and iPad. After sign-in it opens straight on ONE sale screen with three numbered steps ("1. What are they selling?", "2. How much does it weigh?", "3. Pay them"). Sterling silver in grams is the default; Change opens the other materials, purities and units. My Customers, Receipts, Silver Price and Sign Out sit behind one More button, and Help shows a three-line how-to. The live silver price is one small line. `noindex, nofollow`, not in the sitemap, the nav or `llms.txt`.
 
 ## What is where
-- `src/owner/index.html`, `owner.mjs`, `owner.css`: sign-in, home, receipts, My Customers, customer page, save-customer and thank-you flow.
-- `src/owner/calc.mjs`, `calc.css`, `pdf.mjs`, `pdf-fonts.mjs`, `biz.mjs`: the calculator v3b, ported. Pricing is `src/desk/pricing.mjs`, imported as a module and copied unchanged into `dist/owner/pricing.js` by `scripts/build-owner.mjs`. Stage stays off (`ENABLE_STAGE_MODE: false`). Owner View band and toggle, price lock at the first item, receipts numbered from No. 1001, Letter and 80 mm PDF.
+- `src/owner/index.html`, `owner.mjs`, `owner.css`: sign-in, receipts, My Customers, customer page, save-customer and thank-you flow (no home screen; the sale is the front page).
+- `src/owner/sale.mjs`, `sale.css`, `base.css`, `pdf.mjs`, `pdf-fonts.mjs`, `biz.mjs`: the one-screen sale, on the same pricing engine as before. Pricing is `src/desk/pricing.mjs`, imported as a module and copied unchanged into `dist/owner/pricing.js` by `scripts/build-owner.mjs`. No Stage, no Undo, no stepper, no market panel. Owner View band and toggle, price lock at the first number typed (with a Use New Price line in Owner View), owner-only line "You make about $X", Pay A Different Amount, receipts numbered from No. 1001, Letter and 80 mm PDF unchanged.
 - Market price: `/api/spot` every 10 minutes (and when the tab comes back), then `api.gold-api.com` straight from the browser if `/api/spot` fails, then the last known price or a price typed by hand.
 - `src/owner/book.mjs`: the customer book. `api/owner.js`: sign-in.
 
@@ -29,3 +29,6 @@ Texts go from Dennis's own phone: the button is an `sms:` link with the message 
 3. The live site is the Cloudflare Worker, which only proxies the API paths it knows. In `/workspace/ag-cf/cloudflare/worker.mjs` add `"/api/owner": owner` (import `../api/owner.js`) to `API`, so it is proxied to Vercel like `/api/spot`. Optionally add `path.startsWith("/owner")` to the `noindex` / `no-store` header rule.
 4. Rebuild and upload the Worker the usual way: `npm run build`, copy `dist` into `/workspace/ag-cf/dist`, `node cloudflare/build.mjs`, run `.cf-deploy/kv*.js` then `.cf-deploy/deploy.js` with the Cloudflare MCP `execute` tool.
 5. Check `https://www.agrefining.com/owner` shows Owner Sign In, a wrong code is refused, `GET /api/owner` is 401 signed out, and `/`, `/sell`, `/desk`, `/api/spot` still return 200. Then Dennis adds it to his iPad home screen (Share, Add To Home Screen).
+
+## Counter Sheet
+`docs/owner-how-to/how-to-use.html` is the one-page "Buying Silver In 60 Seconds" sheet for Dennis. Fonts and the logo sit beside it (copy `manrope-latin-wght.woff2`, `newsreader-latin-opsz.woff2` from `dist/assets/fonts` and `ag-mark-path.svg` from `dist/assets`), and `render.mjs` prints it to a Letter PDF with Chrome. It never prints the owner code.

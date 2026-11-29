@@ -1,4 +1,4 @@
-// End-to-end run of the owner dashboard (/owner) on a phone and an iPad: sign in, a sale, the PDFs, save the
+// End-to-end run of the owner dashboard (/owner) on a phone and an iPad: sign in, the one-screen sale, the PDFs, save the
 // customer, the customer book and the thank-you text. Market feeds are mocked; /api/owner runs for real with
 // a one-time code made up for this run (never stored).
 // Run after `npm run build`:  node tests/owner-browser.mjs [--shots <dir>]
@@ -81,56 +81,90 @@ async function run(label, viewport, isMobile, who) {
   // 1. Locked until the server says yes
   await page.goto(`${base}/owner`);
   await page.waitForSelector("#lock", { state: "visible" });
-  assert.equal(await page.isVisible("[data-screen-panel=home]"), false, "home hidden before sign-in");
+  assert.equal(await page.isVisible("[data-screen-panel=sale]"), false, "sale hidden before sign-in");
   assert.equal(await page.evaluate(() => typeof window.__ag), "undefined", "calculator not loaded before sign-in");
   await page.fill("#lockCode", "wrong-code"); await page.click("#lockBtn");
   await page.waitForSelector("#lockError:not([hidden])");
   assert.match(await page.innerText("#lockError"), /did not match/);
   if (label === "phone") await shot(page, tag("00-sign-in"));
   await page.fill("#lockCode", CODE); await page.click("#lockBtn");
-  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
-  const cookies = await context.cookies();
-  const c = cookies.find((x) => x.name === "ag_owner");
-  assert.ok(c && c.httpOnly && c.sameSite === "Strict", "signed HttpOnly cookie set");
-  await page.waitForFunction(() => document.querySelector("#homePriceVal").textContent.includes("$31.50"));
-  await shot(page, tag("01-home"));
-
-  // 2. A sale
-  await page.click(".o-tile-main");
+  // straight onto the one sale screen: no home tiles first
   await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
-  await page.fill("#customer", `${who.first} ${who.last}`);
-  await page.click('[data-step-panel="1"] [data-go="2"]');
-  await page.click('[data-mat="sterling"]');
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale");
+  assert.equal(await page.locator(".o-tile, .steps, #marketBtn, [data-go]").count(), 0, "no tiles, stepper or market panel");
+  const c = (await context.cookies()).find((x) => x.name === "ag_owner");
+  assert.ok(c && c.httpOnly && c.sameSite === "Strict", "signed HttpOnly cookie set");
+  await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
+  assert.match(await page.innerText("#silverText"), /Silver[^$]*: \$31\.50 an ounce/);
+  assert.equal(await page.innerText("#whatName"), "Sterling Silver", "sterling is the default");
+  assert.equal(await page.innerText("#amtUnit"), "grams", "grams is the default");
+  assert.match(await page.innerText("#entry"), /1\. What are they selling\?[\s\S]*2\. How much does it weigh\?[\s\S]*3\. Pay them/);
+  assert.equal(await page.isDisabled("#payBtn"), true, "nothing to pay yet");
+  await shot(page, tag("01-sale"));
+
+  // 2. The usual sale: type the weight, that is all
   await typePad(page, "500");
-  assert.equal(await page.evaluate(() => document.querySelector('[data-mode="stage"]').hidden), true, "Stage stays off");
-  await page.waitForFunction(() => document.querySelector("#rPay").textContent !== "$0.00");
-  await shot(page, tag("02-sale-owner-view"), ".readout");
+  assert.equal(await page.innerText("#amtVal"), "500");
+  assert.notEqual((await page.innerText("#payBig")).trim(), "$0.00");
+  const bigPay = (await page.innerText("#payBig")).trim();
+  assert.match(await page.innerText("#payBtn"), new RegExp(`Pay Them \\${bigPay}`));
+  assert.match(await page.innerText("#marginLine"), /^You make about \$\d+/, "one plain margin line");
   assert.equal(await page.isVisible("#ownerBand"), true, "Owner View band shows");
+  await shot(page, tag("02-weight-typed-owner-view"), "#payBig");
+  if (label === "ipad") { await page.setViewportSize({ width: 1180, height: 820 }); await shot(page, tag("02b-landscape-owner-view"), "#entry"); await page.setViewportSize(viewport); }
   await page.click("#toCustomer");
   assert.equal(await page.evaluate(() => document.body.dataset.view), "customer");
   assert.equal(await page.isVisible("#ownerBand"), false);
-  assert.equal(await page.isVisible("#rPrivate"), false, "margins hidden in Customer View");
-  await shot(page, tag("03-sale-customer-view"), ".readout");
+  assert.equal(await page.isVisible("#marginLine"), false, "margin hidden in Customer View");
+  assert.equal(await page.isVisible("#moreBtn"), false, "More hidden in Customer View");
+  assert.equal(await page.isVisible("#payBig"), true, "the payout stays");
+  await shot(page, tag("03-customer-view"), "#payBig");
   await page.evaluate(() => { location.hash = "#/customers"; });
   await settle(page, 300);
   assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "Customer View cannot leave the sale");
   await page.click("#viewBtn");
   assert.equal(await page.evaluate(() => document.body.dataset.view), "owner");
-  await page.click("#addItem");
-  await page.click('[data-mat="coins"]'); await page.click('[data-coin="quarter90"]'); await typePad(page, "20"); await page.click("#addItem");
-  assert.ok(await page.evaluate(() => window.__ag.state.lock && window.__ag.state.lock.price === 31.5), "price locked at first item");
-  await page.click("#soFarNext");
-  await page.click("#toPay");
+  assert.ok(await page.evaluate(() => window.__ag.state.lock && window.__ag.state.lock.price === 31.5), "price locked at the first number");
+
+  // 3. Change what they are selling (coins), then add one more item
+  await page.click("#changeWhat");
+  await page.waitForSelector("#whatSheet", { state: "visible" });
+  await shot(page, tag("04-change-what"));
+  await page.click('#whatTiles [data-mat="coins"]');
+  await page.click('#coins [data-coin="quarter90"]');
+  await shot(page, tag("05-change-coins"));
+  await page.click("#whatSheet [data-close].button");
+  assert.equal(await page.innerText("#whatName"), "Silver Coins");
+  assert.match(await page.innerText("#howQ"), /How many coins\?/);
+  await page.click("#changeWhat"); await page.click('#whatTiles [data-mat="sterling"]'); await page.click("#whatSheet [data-close].button");
+  assert.equal(await page.innerText("#whatName"), "Sterling Silver");
+  assert.equal(await page.innerText("#amtVal"), "0", "a new kind of item starts with a clean weight");
+  await typePad(page, "500");
+  await page.click("#addAnother");
+  assert.equal(await page.locator("#items li").count(), 1);
+  await page.click("#changeWhat"); await page.click('#whatTiles [data-mat="coins"]'); await page.click('#coins [data-coin="quarter90"]'); await page.click("#whatSheet [data-close].button");
+  await typePad(page, "20");
+  assert.equal(await page.locator("#items li").count(), 1);
+  await shot(page, tag("06-two-items"), "#itemsBox");
+
+  // 4. Pay them: one confirm, then the paid screen with one big Print Receipt
+  await page.click("#payBtn");
+  await page.waitForSelector("#confirmSheet", { state: "visible" });
+  await page.fill("#payName", `${who.first} ${who.last}`);
   await page.click('#paidBy [data-p="Cash"]');
-  await page.click("#payBtn"); await page.click("#confirmYes");
-  await page.waitForSelector("#done:not([hidden])");
+  await shot(page, tag("07-confirm"));
+  await page.click("#confirmYes");
+  await page.waitForSelector("#paid:not([hidden])");
   const no = await page.evaluate(() => window.__ag.state.paid.no);
   assert.equal(no, 1001, "first receipt is No. 1001");
   assert.match(await page.innerText("#receiptHost .rc-no"), /1001/);
-  await shot(page, tag("04-paid"), "#done");
-  await shot(page, tag("04b-receipt"), "#receiptHost");
+  assert.match(await page.innerText("#receiptHost"), new RegExp(`${who.first} ${who.last}`));
+  assert.equal(await page.isVisible("#printBtn"), true);
+  assert.equal((await page.innerText("#printBtn")).trim(), "Print Receipt");
+  await shot(page, tag("08-paid"), "#paid");
+  await shot(page, tag("09-receipt"), "#receiptHost");
 
-  // 3. PDFs, Letter and 80 mm, plus the real Download PDF button
+  // 5. PDFs, Letter and 80 mm, plus the real PDF button
   const letter = await pdfBytes(page, "letter"), thermal = await pdfBytes(page, "thermal");
   for (const [b, k] of [[letter, "letter"], [thermal, "80mm"]]) {
     assert.equal(b.subarray(0, 5).toString(), "%PDF-", `${k} is a PDF`);
@@ -141,8 +175,9 @@ async function run(label, viewport, isMobile, who) {
   assert.match(thermal.toString("latin1"), /MediaBox \[0 0 226\.77 /);
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#pdfBtn")]);
   assert.equal(download.suggestedFilename(), "Receipt-AG-1001.pdf");
+  assert.equal(await page.evaluate(() => { let n = 0; window.print = () => { n++; }; document.querySelector("#printBtn").click(); return n; }), 1, "Print Receipt opens the print dialog");
 
-  // 4. Save the customer from the sale, with a returning-customer check
+  // 6. Save the customer from the paid screen
   await page.click("#saveCustomer");
   await page.waitForSelector("#flow:not([hidden])");
   assert.equal(await page.inputValue('#flowSheet [data-f="first"]'), who.first, "name carried over from the sale");
@@ -156,50 +191,84 @@ async function run(label, viewport, isMobile, who) {
   const href = await page.getAttribute('#flowSheet a[data-send="sms-own-phone"]', "href");
   assert.ok(href.startsWith(`sms:+1${who.phone.replace(/\D/g, "")}?&body=`), "text goes from his own phone");
   assert.match(decodeURIComponent(href), /agrefining\.com\/r Reply STOP to opt out\./);
-  await shot(page, tag("05-thank-you"));
+  await shot(page, tag("10-thank-you"));
   await page.click('#flowSheet a[data-send="sms-own-phone"]');
   await page.waitForFunction(() => /Thank You Sent/.test(document.querySelector("#flowSheet").textContent));
   await page.click("#flowSheet [data-open-customer]");
   await page.waitForSelector("[data-screen-panel=customer]", { state: "visible" });
   assert.match(await page.innerText("#customerDetail"), /Thank you sent today/);
   assert.match(await page.innerText("#customerDetail"), /No\. 1001/);
-  await shot(page, tag("07-customer-page"));
-
-  // 5. The book, and the receipts list knows the customer
+  await shot(page, tag("13-customer-page"));
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:customers")));
   assert.equal(stored.length, 1);
   assert.equal(JSON.stringify(stored).includes("spread"), false, "no private margin in the book");
   assert.equal(stored[0].photo_url, null); assert.equal(stored[0].account_status, "guest"); assert.equal(stored[0].member_id, null);
+
+  // 7. Everything else lives behind More and Help
   await page.click("[data-screen-panel=customer] .o-back");
   await page.waitForSelector("[data-screen-panel=customers]", { state: "visible" });
   assert.match(await page.innerText("#customerList"), new RegExp(`${who.first} ${who.last}`));
-  await shot(page, tag("06-customers"));
-  await page.goto(`${base}/owner#/receipts`);
+  await shot(page, tag("12-customers"));
+  await page.click("[data-screen-panel=customers] .o-back");
+  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await page.click("#nextCustomer");
+  assert.equal(await page.isVisible("#entry"), true, "Next Customer starts a clean sale");
+  assert.equal(await page.innerText("#amtVal"), "0");
+  await page.click("#helpBtn");
+  await page.waitForSelector("#helpSheet", { state: "visible" });
+  assert.equal(await page.locator("#helpSheet .s-help li").count(), 3, "help is three lines");
+  await shot(page, tag("11-help"));
+  await page.click("#helpSheet [data-close].button");
+  await page.click("#moreBtn");
+  await page.waitForSelector("#moreSheet", { state: "visible" });
+  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.replace(/[\s›]+$/, "")), ["My Customers", "Receipts", "Silver Price", "Sign Out"]);
+  await shot(page, tag("14-more-menu"));
+  await page.click('#moreSheet a[href="#/receipts"]');
   await page.waitForSelector("[data-screen-panel=receipts]", { state: "visible" });
   assert.match(await page.innerText("#historyBody"), /No\. 1001/);
-  await shot(page, tag("08-receipts"));
-
-  // 6. Second sale, same phone: returning customer, receipt No. 1002 joins the same page
+  await shot(page, tag("15-receipts"));
   await page.click("[data-screen-panel=receipts] .o-back");
-  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
-  await page.click(".o-tile-main");
-  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
-  await page.click("#walkIn"); await page.click('[data-mat="sterling"]'); await typePad(page, "100"); await page.click("#addItem");
-  await page.click("#soFarNext"); await page.click("#toPay"); await page.click("#payBtn"); await page.click("#confirmYes");
-  await page.waitForSelector("#done:not([hidden])");
+  await page.click("#silverLine");
+  await page.waitForSelector("#silverSheet", { state: "visible" });
+  await shot(page, tag("16-silver-price"));
+  await page.click("#silverSheet [data-close]");
+
+  // 8. Second sale: weight, a different amount (owner only), a second receipt
+  await typePad(page, "100");
+  await page.click("#otherAmount");
+  await page.fill("#otherInput", "50");
+  await page.click("#useOther");
+  assert.equal((await page.innerText("#payBig")).trim(), "$50.00", "pays the amount he chose");
+  await page.click("#payBtn"); await page.click("#confirmYes");
+  await page.waitForSelector("#paid:not([hidden])");
   assert.equal(await page.evaluate(() => window.__ag.state.paid.no), 1002);
   await page.click("#saveCustomer");
   await page.fill('#flowSheet [data-f="phone"]', who.phone);
   await page.waitForSelector("#flowSheet .o-returning");
   await page.click("#flowSheet [data-next]"); await page.click("#flowSheet [data-next]");
   await page.click("#flowSheet [data-skip]");
+  await page.click("#flowSheet button[data-close-flow]");
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:customers")));
   assert.equal(after.length, 1); assert.equal(after[0].orders.length, 2);
 
-  // 7. Sign out locks it again
-  await page.goto(`${base}/owner#/`);
-  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
-  await page.click("#signOut");
+  // 8b. Units, and a price that moves in the middle of a sale
+  await page.click("#nextCustomer");
+  await page.click("#changeHow"); await page.click('#units [data-unit="dwt"]'); await page.click("#howSheet [data-close].button");
+  assert.equal(await page.innerText("#amtUnit"), "pennyweight");
+  await typePad(page, "10");
+  const dwtPay = (await page.innerText("#payBig")).trim();
+  await page.click("#changeHow"); await page.click('#units [data-unit="g"]'); await page.click("#howSheet [data-close].button");
+  await page.click('#pad [data-k="back"]'); await page.click('#pad [data-k="back"]'); await typePad(page, "15.552");
+  assert.equal((await page.innerText("#payBig")).trim(), dwtPay, "10 pennyweight is 15.552 grams");
+  assert.equal(await page.isVisible("#movedLine"), false);
+  await page.evaluate(() => { window.__ag.market.silver = { ...window.__ag.market.silver, price: 33 }; window.__ag.render(); });
+  assert.equal(await page.isVisible("#movedLine"), true, "owner is told the price moved");
+  await page.click("#useNew");
+  assert.equal(await page.evaluate(() => window.__ag.state.lock.price), 33);
+  assert.notEqual((await page.innerText("#payBig")).trim(), dwtPay, "new price changes the payout");
+
+  // 9. Sign out locks it again
+  await page.click("#moreBtn"); await page.click("#signOut");
   await page.waitForSelector("#lock", { state: "visible" });
 
   assert.deepEqual(errors, [], `${label} console errors`);

@@ -1,4 +1,4 @@
-/* AG Refining owner dashboard. Builds on calc.css (the v3b calculator) and the Silver Atelier tokens.
+/* AG Refining owner dashboard. Builds on base.css (tokens, buttons, receipt) and sale.css (the sale screen).
    Phone and iPad first: one main thing per screen, big type, generous space. No pills or badges. */
 
 .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -6,7 +6,7 @@ html.o-noscroll,html.o-noscroll body{overflow:hidden}
 
 /* screens: one at a time */
 .o-screen{display:none}
-body[data-screen="home"] [data-screen-panel="home"],body[data-screen="sale"] [data-screen-panel="sale"],
+body[data-screen="sale"] [data-screen-panel="sale"],
 body[data-screen="receipts"] [data-screen-panel="receipts"],body[data-screen="customers"] [data-screen-panel="customers"],
 body[data-screen="customer"] [data-screen-panel="customer"]{display:block;animation:stepIn 360ms var(--ease)}
 body[data-auth="checking"] .o-lock,body[data-auth="checking"] .o-header,body:not([data-auth="ok"]) .o-header,body:not([data-auth="ok"]) .owner-band{display:none!important}
@@ -16,13 +16,10 @@ body:not([data-screen="sale"]) .owner-band{display:none!important}
 html:has(body:not([data-screen="sale"])),body:not([data-screen="sale"]){background:var(--canvas)}
 body:not([data-screen="sale"]) .site-header{background:var(--paper)!important;top:0!important}
 body:not([data-screen="sale"]) .view-toggle{display:none!important}
-body[data-view="customer"] .o-home-link{pointer-events:none}
 
-/* no pills: square the calculator's rounded controls */
-.market,.toast,.toast button,.private{border-radius:var(--r-xs)}
-.private{background:transparent;padding:0;color:var(--mineral-blue);letter-spacing:.12em}
-.chips button,.seg button,.stages button{border-radius:var(--r-xs)}
-.o-brand-sub{display:block;color:var(--muted);font-size:.72rem;font-weight:650;letter-spacing:.14em;text-transform:uppercase;line-height:1.2}
+/* no pills: square every rounded control */
+.toast,.toast button{border-radius:var(--r-xs)}
+.chips button,.seg button{border-radius:var(--r-xs)}
 
 /* shared */
 .o-wrap{max-width:44rem;margin:0 auto;padding:clamp(1.5rem,5vw,3rem) var(--gutter) calc(6rem + var(--safe-b))}
@@ -43,35 +40,6 @@ body[data-view="customer"] .o-home-link{pointer-events:none}
 .o-lock-card img{margin:0 auto 1rem;display:block}
 .o-lock-card form{text-align:left;margin-top:1.4rem}
 .o-lock-card .button{margin-top:1.4rem}
-
-/* home */
-.o-home .o-wrap{padding-top:clamp(1.75rem,6vw,3.5rem)}
-.o-price{display:grid;gap:.35rem;width:100%;text-align:left;background:var(--paper-strong);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-soft);padding:1.5rem 1.5rem 1.4rem;margin:1.2rem 0 1.6rem;cursor:pointer;color:inherit;font:inherit}
-.o-price-label{color:var(--muted);font-size:1rem;font-weight:700}
-.o-price strong{color:var(--navy);font-family:var(--serif);font-size:clamp(3.2rem,12vw,4.6rem);font-weight:360;letter-spacing:-.03em;line-height:1}
-.o-price-time{color:var(--ink-soft);font-size:1rem;display:flex;align-items:center;gap:.6rem}
-.o-price-time::before{content:"";width:.6rem;height:.6rem;border-radius:50%;background:var(--steel);flex:none}
-.o-price[data-state="live"] .o-price-time::before{background:var(--paid)}
-.o-price[data-state="closed"] .o-price-time::before{background:var(--mineral-blue)}
-.o-price[data-state="stale"] .o-price-time::before,.o-price[data-state="manual"] .o-price-time::before{background:var(--amber)}
-.o-price[data-state="off"] .o-price-time::before{background:var(--danger)}
-.o-tiles{display:grid;gap:1rem}
-.o-tile{position:relative;display:grid;gap:.35rem;padding:1.6rem 3.6rem 1.6rem 1.5rem;background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r);text-decoration:none;color:var(--ink);min-height:7.5rem;align-content:center;transition:border-color var(--fast),transform var(--fast) var(--ease),background var(--fast)}
-.o-tile:hover{border-color:var(--navy);background:var(--paper-strong)}
-.o-tile:active{transform:scale(.985)}
-.o-tile-title{color:var(--navy);font-family:var(--serif);font-size:clamp(1.9rem,6vw,2.4rem);font-weight:380;letter-spacing:-.02em;line-height:1.05}
-.o-tile-sub{color:var(--ink-soft);font-size:1.05rem}
-.o-tile-arrow{position:absolute;right:1.4rem;top:50%;transform:translateY(-50%);font-size:2.4rem;color:var(--mineral-blue);line-height:1}
-.o-tile-main{background:var(--navy);border-color:var(--navy);min-height:9rem}
-.o-tile-main:hover{background:#18395a;border-color:#18395a}
-.o-tile-main .o-tile-title{color:var(--paper);font-size:clamp(2.3rem,7vw,2.9rem)}
-.o-tile-main .o-tile-sub{color:rgba(250,248,242,.78)}
-.o-tile-main .o-tile-arrow{color:var(--paper)}
-.o-foot-note{color:var(--muted);font-size:.98rem;margin:2.2rem 0 0;text-align:center}
-@media (min-width:700px){
-  .o-tiles{grid-template-columns:1fr 1fr}
-  .o-tile-main{grid-column:1 / -1}
-}
 
 /* New Sale extras */
 .o-save{margin:1.2rem 0 .2rem}
