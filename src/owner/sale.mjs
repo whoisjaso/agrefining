@@ -108,7 +108,7 @@ async function loadMarket() {
 }
 function paintMarket() {
   const sp = spotNow(), at = market.manual?.at || market.silver?.fetchedAt, p = sp ? money(sp) : "";
-  const line = { off: "Set Silver Price", loading: "Silver" }[market.status] || `Silver ${p}`;   // the dot's color says live, closed or typed; the words are in the sheet
+  const line = { off: "Set Silver Price", loading: "Silver" }[market.status] || `Silver ${p} / oz${market.status === "closed" ? ", Market Closed" : ""}`;   // the dot's color says live, closed or typed; the words are in the sheet
   $("#silverText").textContent = line; $("#silverLine").dataset.state = market.status; $("#silverLine").title = at ? `Updated ${tTime(at)}` : "";
   if (!$("#silverSheet").hidden) paintSilverSheet();
   document.dispatchEvent(new CustomEvent("ag:market", { detail: { market, spot: spotNow() } }));

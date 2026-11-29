@@ -94,3 +94,13 @@ Jason asked for pictures and big shapes in place of sentences. Sale math, storag
 **Tests:** `tests/owner-browser.mjs` now checks the five picture tiles, that no sentence shows on the sale or paid screens, that every tap target is at least 56px on the sale, item sheet, pay sheet, paid screen and menu, and that the paid check mark is at least 100px. The iPad fit, Next Customer and pad hit-tests are unchanged, with the pad key floor raised from 44px to 56px.
 
 **Not done:** the printed counter sheet PDF was not re-rendered; only its wording in `docs/owner-how-to/how-to-use.html` was updated.
+
+## Fixes After The Visual Pass
+
+- **Consent small print:** back under Yes, Text on the thank-you consent step: "One thank-you text with a review link. Reply STOP to opt out. Msg & data rates may apply." It is about 15px in ink, not grey.
+- **Small phones (320x568):** the empty sale shows the whole pad on the first screen. After typing, the page glides once so the weight, the whole pad, the pay amount and Pay Them are all in view. On the paid screen Next Customer is on the first screen. Screens 600px tall and under get tighter spacing, and the silver line is hidden on the paid screen there.
+- **Labels:** the Customer View button reads Back To Owner View. The band says Only You See This under Owner View. The sign-in field label is Type Your Code. The silver line reads "Silver $31.50 / oz", with ", Market Closed" when it applies.
+- **Tile labels:** 15px on a 390px phone, each on one line (12px on a 320px phone).
+- **Narrow phones:** Hide Numbers no longer runs off the right edge at 320px wide.
+
+`tests/owner-browser.mjs` has a new 320x568 run that uses real finger taps, and checks for the consent text, the 15px tile labels and the Back To Owner View label.

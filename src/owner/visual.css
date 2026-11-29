@@ -17,7 +17,8 @@
 .o-check{min-height:3.5rem}
 
 /* ---------- Owner View band: two words and one button ---------- */
-.owner-band p strong{font-size:1.5rem}
+.owner-band p strong{display:block;font-size:1.4rem}
+.owner-band p span{display:block;font-size:.95rem}
 .button-customer{font-size:1.1rem;white-space:nowrap}
 
 /* ---------- silver: a dot and a number ---------- */
@@ -26,8 +27,8 @@
 .s-silver span{color:var(--navy)}
 
 /* ---------- picture tiles ---------- */
-.v-tiles{display:grid;gap:.5rem;grid-template-columns:repeat(5,minmax(0,1fr))}
-.v-tile{align-items:center;background:var(--paper-strong);border:1.5px solid var(--hair-strong);border-radius:var(--r);box-shadow:var(--key-shadow);color:var(--navy);cursor:pointer;display:flex;flex-direction:column;font-family:var(--sans);font-size:.9rem;font-weight:800;gap:.3rem;justify-content:center;letter-spacing:-.01em;line-height:1.1;min-height:5.75rem;min-width:0;padding:.5rem .1rem;text-align:center;transition:transform var(--press) ease,box-shadow var(--press) ease,background var(--fast),color var(--fast)}
+.v-tiles{display:grid;gap:.375rem;grid-template-columns:repeat(5,minmax(0,1fr))}
+.v-tile{align-items:center;background:var(--paper-strong);border:1.5px solid var(--hair-strong);border-radius:var(--r);box-shadow:var(--key-shadow);color:var(--navy);cursor:pointer;display:flex;flex-direction:column;font-family:var(--sans);font-size:.9375rem;font-weight:800;gap:.3rem;justify-content:center;letter-spacing:-.01em;line-height:1.1;min-height:5.75rem;min-width:0;padding:.5rem 0;text-align:center;transition:transform var(--press) ease,box-shadow var(--press) ease,background var(--fast),color var(--fast)}
 .v-tile span{max-width:100%;white-space:nowrap}
 .v-grid .v-tile span,.v-three .v-tile span{white-space:normal}
 .v-tile small{color:var(--ink-soft);font-size:.95rem;font-weight:650}
@@ -135,3 +136,41 @@
 .o-row .o-meta,.o-row .o-last{min-width:0}
 .o-row .o-last b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:700px) and (max-width:899px){.s-pay-big{font-size:7rem}}
+
+/* the consent small print stays easy to read */
+.o-check small{color:var(--ink);font-size:.95rem;line-height:1.4}
+
+/* ---------- small phones (568px tall and under): the whole pad on the first screen ---------- */
+@media (max-width:899px) and (max-height:600px){
+  .owner-band-inner{min-height:3.75rem;padding-block:.125rem}
+  .owner-band p strong{font-size:1.2rem}.owner-band p span{font-size:.85rem}
+  .o-header .nav{height:3.75rem}
+  .s-wrap{padding-top:0}
+  .s-steps{gap:.375rem;margin:0 0 .375rem}
+  .v-tile{gap:.125rem;min-height:3.75rem;padding:.25rem 0}
+  .v-tile .v-ic{height:2rem;width:2rem}
+  .s-amount{padding:0 .375rem 0 .75rem}
+  .s-amount b{font-size:2.5rem}
+  .s-scale{height:2rem;width:2rem}
+  .s-step .pad{gap:.3rem;margin-top:.375rem}
+  .s-pay{padding:.25rem .75rem .5rem}
+  .s-pay-big{font-size:2.4rem}
+  .s-margin{font-size:1rem;padding-top:.125rem!important}
+  .button.s-pay-btn{margin-top:.25rem;min-height:3.5rem}
+  body[data-phase="paid"] .s-silver{display:none}
+  .s-paid{gap:.5rem;padding-top:.5rem}
+  .s-paid .done-mark svg{height:4rem;width:4rem}
+  .s-paid-title{font-size:2.4rem}
+  .s-paid-sub{font-size:1.05rem;margin:-.25rem 0 0}
+  .button.s-print{font-size:1.5rem;min-height:3.75rem}
+  .s-paid-row{gap:.5rem}
+  .s-paid-row .button{font-size:1rem;min-height:3.5rem}
+  .s-paid .s-next,#paid[data-printed="yes"] .s-next{font-size:1.3rem;min-height:3.75rem}
+}
+/* narrow phones: the band's button and the silver line stay inside the screen */
+@media (max-width:359px){
+  .band-eye{display:none}
+  .owner-band-inner{gap:.5rem}
+  .button-customer{font-size:1rem;padding:0 .625rem}
+  .s-silver{font-size:1rem}
+}
