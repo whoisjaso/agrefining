@@ -222,7 +222,7 @@ async function run(label, viewport, isMobile, who) {
   const bigPay = (await page.innerText("#payBig")).trim();
   assert.match(bigPay, /^\$\d/); assert.notEqual(bigPay, "$0.00");
   assert.equal((await page.innerText("#payBtn")).trim(), "Pay Them");
-  assert.match(await page.innerText("#marginLine"), /^You Make \$\d+ · \d+%$/, "one short margin line: the dollars and the share");
+  assert.match((await page.innerText("#marginLine")).replace(/\s+/g, " ").trim(), /^You Make \$\d+ · \d+%$/, "one short margin line: the dollars and the share");
   assert.equal(await page.locator(".s-pay svg.s-pay-art").count(), 1, "the pay card carries a cash picture");
   assert.equal(await page.isVisible("#pad"), false, "no number pad on the pay screen");
   assert.equal(await page.isVisible("#ownerBand"), true, "Owner View band shows");

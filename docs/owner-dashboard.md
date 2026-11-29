@@ -306,3 +306,11 @@ Silver plate stays excluded on `/owner`.
 
 - `tests/owner-margin.test.mjs` (13 tests, part of `npm test`): starting numbers price exactly as the engine does; 500 g at $31.50 pays $374.72 and makes $70; 5,000 g makes ten times 500 g within a cent; changing a percent changes the result and reset restores it; Larger Lots off, on, the boundary and unit conversion; the minimum; cleaning of stored settings; Today and This Week across midnight and week edges; no margin in the book or CSV; no margin in the receipt or PDF; house rules.
 - `tests/owner-browser.mjs` has a My Margins run at 320x568, 390x844 and 820x1180: small lot against large lot, Customer View hiding everything, the Today line and the guide, the My Margins screen, a percent change carried into the next sale, the minimum warning, Larger Lots, reset, the book and Receipts. `--margin-only` runs just these.
+
+### Quiet pass on the profit display
+
+Jason asked that profit read as part of the same calm flow and not as an add-on. Same branch, look only; no numbers or behavior changed.
+
+- **Pay card:** one gold line under the amount. A small "You Make", the dollars large in Newsreader, the share small beside it, with space above and below. Market Closed sits under it in a quieter grey so the gold line is the only accent.
+- **Today and This Week:** a light line with the two figures in Newsreader and a small gold dot between them. No boxes.
+- **My Margins:** one item to a row with two plain numbers (Pay Them, I Get Back) in large Newsreader, a hairline, then the example in quiet text. More room between rows. The steppers in the editor are larger.

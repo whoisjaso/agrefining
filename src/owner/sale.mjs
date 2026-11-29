@@ -256,7 +256,8 @@ function renderNow() {
   const ml = $("#marginLine");
   ml.hidden = !has; ml.dataset.tone = tone(t.spread, t.def, has);
   // the dollars, and the share of the silver's value he keeps: the share is what tells a big lot from a small one
-  ml.textContent = !has ? "" : t.spread <= 0 ? `You Lose ${money0(Math.abs(t.spread))}` : `You Make ${money0(t.spread)} · ${t.melt > 0 ? Math.round((t.spread / t.melt) * 100) : 0}%`;
+  ml.innerHTML = !has ? "" : t.spread <= 0 ? `<span>You Lose</span> <b class="num">${money0(Math.abs(t.spread))}</b>`
+    : `<span>You Make</span> <b class="num">${money0(t.spread)}</b><span class="dot"> · </span><small class="num">${t.melt > 0 ? Math.round((t.spread / t.melt) * 100) : 0}%</small>`;
   $("#floorLine").hidden = !belowFloor(MG, t.spread, has);   // a warning only: what he pays never changes by itself
   document.body.dataset.floor = $("#floorLine").hidden ? "no" : "yes";
   const made = S.step === "pick" && owner ? madeText() : "";
@@ -458,7 +459,7 @@ const pctText = v => `${Math.round(v * 1000) / 10}%`;
 // Today and this week, from the saved receipts. Empty until there is a sale this week.
 function madeText() {
   const t = madeTotals(store.get("history", []), new Date(), CONFIG.TZ);
-  return t.weekSales ? `<span>Today You Made ${money0(t.today)}</span><span class="dot"> · </span><span>This Week ${money0(t.week)}</span>` : "";
+  return t.weekSales ? `<span>Today You Made <b class="num">${money0(t.today)}</b></span><span class="dot"> · </span><span>This Week <b class="num">${money0(t.week)}</b></span>` : "";
 }
 function saveMargins() {
   store.set("margins", MG);
@@ -471,7 +472,7 @@ function exampleText(m, band) {
   const x = exampleFor(m, sp, MG, band), n = formatNumber(x.item.amount, 0);
   return `${m.mode === "coins" ? `${n} Quarters` : `${n} ${UNIT_WORD[x.item.unit]}`}: Pay ${money(x.offer)}, ${x.spread < 0 ? `You Lose ${money0(-x.spread)}` : `You Make ${money0(x.spread)}`}`;
 }
-const ratesText = (m, band) => { const r = bandRates(m, MG, band); return `<span>Pay Them ${pctText(r.pay)}</span><span>I Get Back ${pctText(r.back)}</span>`; };
+const ratesText = (m, band) => { const r = bandRates(m, MG, band); return `<span><i>Pay Them</i> <b class="num">${pctText(r.pay)}</b></span><span><i>I Get Back</i> <b class="num">${pctText(r.back)}</b></span>`; };
 const stepper = (key, value, label) => `<div class="m-step" data-step="${key}"><button type="button" data-d="-1" aria-label="${label} Less">${icon("minus")}</button><b class="num">${value}</b><button type="button" data-d="1" aria-label="${label} More">${icon("plus")}</button></div>`;
 function paintMargins() {
   const host = $("#marginsBody"); if (!host || document.body.dataset.screen !== "margins") return;
