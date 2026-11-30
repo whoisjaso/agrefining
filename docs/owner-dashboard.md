@@ -255,3 +255,144 @@ Branch `owner-calm`, from `main`. Sale math, storage keys, the owner code and au
 
 - `tests/owner-browser.mjs`: the market line (one line, no fill, 64px tap height, 18px text), no logo, the Sound row and that the three sounds load and play at the right moments, the front of the book, and the full customer page (items, weights, payouts, payment, receipt opens, note saved), with the 64px and 18px checks on both book screens.
 - `tests/owner-center.mjs`: unchanged, still passes (centering and the guide overlap test).
+
+## My Margins
+
+Branch `owner-margin`, from `main` (`da33b6a`). **Not merged and not deployed.** New files: `src/owner/margins.mjs`, `src/owner/margin.css`, `tests/owner-margin.test.mjs`. Screenshots: `docs/owner-margin-shots/` (one sheet each for 320x568, 390x844 and 820x1180).
+
+### Why
+
+Jason saw "You Make" sitting near the same number and asked whether profit was fixed. It is not: there is no flat amount, cap or stale weight in the calculator, and the dollars already grow with the lot. What was fixed is the **share**, one pair of percents per item, with no way to see or change it on `/owner`. Every earlier screenshot also used the same 500 gram sterling sale. This pass makes the share visible and editable, and adds Today and This Week.
+
+### What did not change
+
+- The math. It is still the Buy Desk engine, `src/desk/pricing.mjs`, imported unchanged. `margins.mjs` only chooses which two percents to hand `priceItem` for a line.
+- `/desk`, its screen and its own saved settings. The owner settings live under a separate key, `agcalc:margins`, and never read or write the Buy Desk's.
+- The receipt, the PDF and Customer View: none of them show what he makes, the share, the minimum warning, Today, This Week or My Margins.
+- The customer book: still no margin on a customer and none in the CSV. Today and This Week are summed from the saved receipts (`agcalc:history`) each time.
+- Receipts already paid keep the numbers they were saved with.
+- Stage mode and the unit-price formula from the older calculator are not back. This does not close AR-4.
+
+### The starting numbers are placeholders
+
+The defaults are the engine's catalog rates. They are **not** Dennis's confirmed rates. The screen says so: "Starting Numbers Only. Jason Still Has To Confirm The Real Ones With You." Jason still has to confirm the real ones with Dennis.
+
+| Item | Pay Them | I Get Back | He Keeps |
+|---|---|---|---|
+| Sterling Silver | 80% | 95% | 15% |
+| Silver Coins | 90% | 98% | 8% |
+| Bars And Rounds | 92% | 99% | 7% |
+| Scrap And Jewelry | 75% | 93% | 18% |
+| Industrial Silver | 80% | 95% | 15% |
+| Silver Solder | 70% | 90% | 20% |
+| Laboratory Silver | 65% | 88% | 23% |
+| Dental Scrap | 60% | 85% | 25% |
+| Watch Batteries | 55% | 85% | 30% |
+| X-Ray Film | 50% | 80% | 30% |
+
+Silver plate stays excluded on `/owner`.
+
+### What he sees now
+
+- **Menu, My Margins.** One screen. A one-line explanation, then one row per item with Pay Them, I Get Back and a live example ("500 Grams: Pay $374.72, You Make $70") at the current silver price. Tapping a row opens two big plus and minus steppers (1% a tap); the example changes at once and the change is saved as he taps. The sale in hand reprices.
+- **Minimum I Make.** Off by default, amount $0 until he sets one ($5 a tap). When a sale would make less, the pay card says "This Sale Makes Less Than Your Minimum" in amber. It is a warning only: the payout does not change and he can still pay, or use Change Price.
+- **Larger Lots.** Off by default and visually secondary. When on, each item has a second set of numbers for lots over a cutoff, in that item's usual unit (coins are counted). The second set follows the main numbers until he types one, so turning it on changes nothing by itself. **A lot of exactly the cutoff is "Up To"; "Over" means more than the cutoff.** Placeholder cutoffs: 500 grams, 100 pennyweight, 25 troy ounces, 10 pounds, 100 coins.
+- **Back To Starting Numbers**, with a confirm (Yes, Start Over / Keep Mine).
+- **Pay card, Owner View:** "You Make $703 · 15%". The dollars, and the share of the silver's value he keeps.
+- **Pick screen, Owner View:** one slim line under the market line, "Today You Made $X · This Week $Y". Shop time (America/Chicago), week starts Monday. Hidden until there is a sale this week. On a narrow phone it sets as two short lines.
+- **Customer book and Receipts:** the same line, under the three numbers and at the top of Receipts. Four numbers crowded a phone, so it is a line.
+
+### Tests
+
+- `tests/owner-margin.test.mjs` (13 tests, part of `npm test`): starting numbers price exactly as the engine does; 500 g at $31.50 pays $374.72 and makes $70; 5,000 g makes ten times 500 g within a cent; changing a percent changes the result and reset restores it; Larger Lots off, on, the boundary and unit conversion; the minimum; cleaning of stored settings; Today and This Week across midnight and week edges; no margin in the book or CSV; no margin in the receipt or PDF; house rules.
+- `tests/owner-browser.mjs` has a My Margins run at 320x568, 390x844 and 820x1180: small lot against large lot, Customer View hiding everything, the Today line and the guide, the My Margins screen, a percent change carried into the next sale, the minimum warning, Larger Lots, reset, the book and Receipts. `--margin-only` runs just these.
+
+### Quiet pass on the profit display
+
+Jason asked that profit read as part of the same calm flow and not as an add-on. Same branch, look only; no numbers or behavior changed.
+
+- **Pay card:** one gold line under the amount. A small "You Make", the dollars large in Newsreader, the share small beside it, with space above and below. Market Closed sits under it in a quieter grey so the gold line is the only accent.
+- **Today and This Week:** a light line with the two figures in Newsreader and a small gold dot between them. No boxes.
+- **My Margins:** one item to a row with two plain numbers (Pay Them, I Get Back) in large Newsreader, a hairline, then the example in quiet text. More room between rows. The steppers in the editor are larger.
+
+## Home, My Money And Wide Screens
+
+Same branch (`owner-margin`, draft PR #26). **Not merged and not deployed.** Jason said the dashboard still felt complex. New file: `src/owner/home.css`. Sale math, storage keys, auth, the `/api` routes, the receipt, the PDF, the consent line and `/desk` are unchanged.
+
+### Home
+
+- After the code, Dennis lands on **Home**: "Hi Dennis" and exactly three big choices, **Start A Sale**, **Customers** and **My Money**. Help and Menu stay small in the corner.
+- **Start A Sale** opens the same step-by-step sale as before (Pick, Weigh, Pay, how he paid, Print). The Pick and Paid screens have a **Home** button where the logo used to be; Weigh and Pay keep Back.
+- **My Money** holds two figures, Today You Made and This Week, and two rows, My Margins and Receipts. My Margins goes back to My Money.
+- The Today line is **off the Pick screen**. It now sits under the greeting on Home (once there is a sale that week) and on My Money, so the sale steps carry nothing extra.
+- Menu is now Home, Receipts, Silver Price, Paper, Sound, Show Me How, Sign Out. Customers and My Margins left the menu because Home and My Money hold them.
+- The guide starts on Home with "Tap Start A Sale" and carries on through the sale as before. Show Me How starts the lesson from Home.
+- In Customer View, Home, My Money and My Margins do not open; the screen stays on the sale.
+- Routes: `#/` Home, `#/sale`, `#/customers`, `#/customer/<id>`, `#/money`, `#/margins`, `#/receipts`.
+
+### Wide screens (1024px and up, and again at 1440px)
+
+Designed layouts, not the phone column stretched. Phones (320, 390) and the iPad (820) keep the layouts they had.
+
+- **Home:** three large cards side by side with generous margins.
+- **The sale:** two columns. The step is on the left (item tiles, the number pad, or the pay card). On the right, "This Sale" follows along as he types: the item and weight, Pay, and You Make with the share, plus the silver price. On the Pay step the amount is said once, on the card, so the right side keeps to the items. You Make is hidden there in Customer View too. The paid screen stands alone, centered.
+- **Customers:** the list on the left, the customer he tapped on the right, on one screen. The open customer is outlined in the list.
+- **My Margins:** a grid, two across at 1024 and three across at 1440.
+- **My Money and Receipts:** a wider, calmer column.
+- A short laptop (1024x768) still shows each sale step whole: the tiles, pad and pay card size to the height of the screen.
+
+### Tests
+
+- `tests/owner-browser.mjs`: Home (greeting, exactly three choices, fits, guide), the way back Home, and a new wide-screen run at **1024x768 and 1440x900** covering Home in a row, the two-column sale with the live summary, Customers side by side, My Money and the My Margins grid, with the 64px tap and 18px text checks and no scrolling on the sale steps. `--desk-only` runs just these.
+- `tests/owner-center.mjs`: the guide overlap test now includes Home at 320, 390 and 820.
+
+## My Numbers: The Walkthrough
+
+Same branch (`owner-margin`, draft PR #26). **Not merged and not deployed.** Dennis has trouble reading, so the My Margins settings screen is gone. In its place is a short walkthrough he taps through once, and a picture summary on My Money. New files: `src/owner/setup.mjs`, `src/owner/setup.css`.
+
+### How it goes
+
+One question to a page, a big picture, a few words, big taps. The dashboard header is hidden so nothing else is on the screen. Back goes one page back; Close leaves.
+
+1. **Your Numbers** (Start).
+2. A picture of sterling: **"When You Buy This, You Pay About…"** with 70%, 75%, 80%, 85% and Other. His current number is outlined in gold.
+3. **"The Refiner Pays You About…"** with 90%, 93%, 95%, 98% and Other.
+4. A check page in dollars: **"On 500 Grams"**, You Pay $351.30, You Make $94. Looks Right, or Change.
+5. **"Set Other Items Too?"** Yes opens "Which One?", a grid of item pictures. He taps only what he buys; each item is the same two questions and the check page, and gets a tick when done. Not Now skips it and the other items keep their starting numbers.
+6. **"Warn You On Small Sales?"** Yes asks "Warn When You Make Under…" ($10, $20, $50, Other).
+7. **"Pay More On Big Lots?"** Yes asks "A Big Lot Is Over…" (500, 1,000 or 2,000 Grams, Other) and "On Big Lots, You Pay About…", then shows the dollars on a big lot.
+8. **All Set**, then See My Money.
+
+"Other" opens one big number with plus and minus (1% a tap, $5 for the warning). The choices for each item sit around that item's starting number, so sterling offers 70 to 85 and coins offer 80 to 95.
+
+### Exact, and in his favor
+
+- The math is unchanged: his two answers are handed to the Buy Desk engine (`src/desk/pricing.mjs`) for each line, and every dollar on the check pages and in the sale comes from it.
+- **An answer that would lose money is stopped on the spot.** If what he pays is the same as, or more than, what the refiner pays him, the page says "This Loses Money" and offers only Pick Again. Big-lot choices that would lose money are not offered at all.
+- **Nothing is saved until All Set.** Closing partway leaves his numbers as they were.
+- Items he does not answer keep the starting numbers. The small-sale warning and the big-lot numbers are off unless he says yes. A lot of exactly the cutoff is not a big lot.
+- The small-sale warning never changes what he pays. Payouts still round to the cent as the engine always has; no rounding rule was added.
+- **Big lots are asked for sterling only.** Nobody has said how he treats big lots of other items, so none was invented.
+- The starting numbers are still the engine's catalog rates and are still placeholders. Until he finishes the walkthrough, My Money says "Starting Numbers Only. Jason Still Has To Confirm The Real Ones With You."
+
+### My Money afterwards
+
+Today You Made and This Week, then **My Numbers**: one card per item with its picture, "You Pay 80%" as the big number and the dollars he makes on a sample lot. A gold-edged card appears for the Small Sale Warning and for Big Lots when they are on. One button, **Change My Answers**, runs the walkthrough again; its first page also offers Use Starting Numbers. Receipts is below.
+
+`#/margins` now opens My Money. The old rows, steppers, switches and reset sheet are removed. Words like recovery, melt, spread and margin do not appear on any owner screen.
+
+### Sizes
+
+Phones and the iPad stack the picture over the question. At 1024px and up the picture is on the left and the question and answers on the right, and the summary is a grid (two across, three at 1440). Every page of the walkthrough fits the screen at 320x568, 390x844, 820x1180, 1024x768 and 1440x900 except "Which One?" on phones, where the list scrolls and Done stays at the bottom.
+
+### Tests
+
+- `tests/owner-margin.test.mjs`: the choice sets, the losing-answer rule, the remembered setup flag, and that no jargon is on screen.
+- `tests/owner-browser.mjs`: the whole walkthrough at 320, 390 and 820 (every page checked for one question, a picture, few words, fit, 64px taps, 18px text, no jargon), an Other answer, a losing answer stopped, nothing saved until the end, the summary before and after, the sale using his answers, leaving partway, and Use Starting Numbers. The wide-screen run covers the two-column walkthrough and the summary grid at 1024 and 1440.
+
+### Polish after review
+
+- **Two items on a phone:** the Pay screen tightens (smaller pictures and gaps) when the sale has more than one item, so it fits 390x844 without scrolling. The test now checks it with the market open and with Market Closed showing, so the result does not depend on the day it runs.
+- **My Money:** Set My Numbers / Change My Answers sits at the top of My Numbers, right under the two figures, in view without scrolling on phones and wide screens. On wide screens the item cards are a compact grid of pictures, five across.
+- **Today and This Week** are on Home and My Money only. The line is gone from Customers and from Receipts (each receipt still shows what it made).
+- **Home on wide screens:** the three cards always sit level. The hover effect is a deeper shadow only; it used to lift the card under the pointer by 3px.

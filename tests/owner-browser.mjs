@@ -57,6 +57,12 @@ async function open(viewport, isMobile) {
   return { context, page, errors };
 }
 const settle = (page, ms = 700) => page.waitForTimeout(ms);
+// After signing in (or coming back), Home shows first: tap Start A Sale to reach the sale.
+async function toSale(page) {
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  await page.click("#homeSale");
+  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+}
 async function shot(page, name, focus = null) {
   if (!shots) return;
   if (focus) await page.evaluate((sel) => { const el = document.querySelector(sel); const band = document.querySelector("#ownerBand"); const top = band && band.offsetHeight ? band.offsetHeight : 0; window.scrollTo(0, el.getBoundingClientRect().top + scrollY - top - 12); }, focus);
@@ -84,7 +90,7 @@ const words = (page, scope) => page.evaluate((sel) => {
   for (let n = w.nextNode(); n; n = w.nextNode()) {
     const el = n.parentElement, t = n.textContent.trim();
     if (!t || el.closest(".rc, [hidden], .visually-hidden") || !el.getClientRects().length) continue;
-    if (/[a-z]\.$/.test(t) || t.split(/\s+/).length > 4) return t;
+    if (/[a-z]\.$/.test(t) || t.split(/\s+/).filter((x) => /\w/.test(x)).length > 4) return t;   // a lone dot between two numbers is not a word
   }
   return true;
 }, scope);
@@ -139,9 +145,26 @@ async function run(label, viewport, isMobile, who) {
   assert.match(await page.innerText("#lockError"), /Wrong Code/);
   if (label === "phone") await shot(page, tag("00-sign-in"));
   await page.fill("#lockCode", CODE); await page.click("#lockBtn");
-  // straight onto the one sale screen: no home tiles first
+  // Start A Sale goes straight into the step-by-step sale, with a way back Home
+  // Home first: a greeting and exactly three choices
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "home");
+  assert.equal((await page.innerText("#homeTitle")).trim(), "Hi Dennis");
+  assert.deepEqual((await page.locator(".h-cards > * > span").allInnerTexts()).map((t) => t.trim()), ["Start A Sale", "Customers", "My Money"], "exactly three choices");
+  assert.equal(await page.isVisible("#homeMade"), false, "no Today line before the first sale of the week");
+  assert.equal(await page.locator("[data-screen-panel=home] img, .o-header .brand").count(), 0, "no logo");
+  await tapOk(page, "home", "[data-screen-panel=home]"); await textOk(page, "home", "[data-screen-panel=home]");
+  await settle(page, 500);                                             // the screen slides in; measure it at rest
+  const homeOver = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  assert.ok(homeOver <= 1, `Home fits the screen (${homeOver}px over)`);
+  await guideIs(page, "home", "#homeSale", "Tap Start A Sale");
+  await shot(page, tag("00b-home"));
+  await page.click("#homeSale");
   await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
   assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale");
+  assert.equal((await page.innerText("#homeBtn")).trim(), "Home", "the Pick screen has a way back Home");
+  await page.click("#homeBtn"); await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  await page.click("#homeSale"); await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
   assert.equal(await page.locator(".o-tile, .steps, #marketBtn, [data-go]").count(), 0, "no tiles, stepper or market panel");
   const c = (await context.cookies()).find((x) => x.name === "ag_owner");
   assert.ok(c && c.httpOnly && c.sameSite === "Strict", "signed HttpOnly cookie set");
@@ -222,7 +245,7 @@ async function run(label, viewport, isMobile, who) {
   const bigPay = (await page.innerText("#payBig")).trim();
   assert.match(bigPay, /^\$\d/); assert.notEqual(bigPay, "$0.00");
   assert.equal((await page.innerText("#payBtn")).trim(), "Pay Them");
-  assert.match(await page.innerText("#marginLine"), /^You Make \$\d+$/, "one short margin line");
+  assert.match((await page.innerText("#marginLine")).replace(/\s+/g, " ").trim(), /^You Make \$\d+ · \d+%$/, "one short margin line: the dollars and the share");
   assert.equal(await page.locator(".s-pay svg.s-pay-art").count(), 1, "the pay card carries a cash picture");
   assert.equal(await page.isVisible("#pad"), false, "no number pad on the pay screen");
   assert.equal(await page.isVisible("#ownerBand"), true, "Owner View band shows");
@@ -238,6 +261,7 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.evaluate(() => document.body.dataset.view), "customer");
   assert.equal(await page.isVisible("#ownerBand"), false);
   assert.equal(await page.isVisible("#marginLine"), false, "margin hidden in Customer View");
+  assert.equal(await page.isVisible("#floorLine"), false);
   assert.equal(await page.isVisible("#payClosed"), false, "the Market Closed note is owner only");
   assert.equal(await page.isVisible("#otherAmount"), false, "Change Price hidden in Customer View");
   assert.equal(await page.isVisible("#moreBtn"), false, "Menu hidden in Customer View");
@@ -277,7 +301,8 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#toPay");
   assert.equal(await page.locator("#items li").count(), 2, "both items are listed on the pay screen");
   assert.equal(await page.locator("#items [data-rm]").count(), 2);
-  if (viewport.height >= 844) await fits("pay with two items");
+  // the fullest this screen gets: two items, with Market Closed showing on the pay card. Checked with the market open too.
+  for (const st of ["live", "closed"]) { await page.evaluate((v) => { window.__ag.market.status = v; window.__ag.paintMarket(); }, st); if (viewport.height >= 844) await fits(`pay with two items, market ${st}`); }
   await shot(page, tag("06-two-items"));
 
   // 4. Pay them: one confirm, then the paid screen with one big Print Receipt
@@ -387,7 +412,7 @@ async function run(label, viewport, isMobile, who) {
   await tapOk(page, "customer list", "[data-screen-panel=customers]"); await textOk(page, "customer list", "[data-screen-panel=customers]");
   await shot(page, tag("12-customers"));
   await page.click("[data-screen-panel=customers] .o-back");
-  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await toSale(page);
   await page.click("#nextCustomer");
   assert.equal(await page.isVisible("#entry"), true, "Next Customer starts a clean sale");
   assert.equal(await step(), "pick");
@@ -401,7 +426,7 @@ async function run(label, viewport, isMobile, who) {
   await page.click("#helpSheet [data-close].button");
   await page.click("#moreBtn");
   await page.waitForSelector("#moreSheet", { state: "visible" });
-  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.trim()), ["Customers", "Receipts", "Silver Price", "Paper: Regular", "Sound: On", "Show Me How", "Sign Out"]);
+  assert.deepEqual((await page.locator("#moreSheet .s-menu > *").allInnerTexts()).map((t) => t.trim()), ["Home", "Receipts", "Silver Price", "Paper: Regular", "Sound: On", "Show Me How", "Sign Out"]);
   assert.equal((await guide(page)).on, false, "no guide over the menu");
   // Tap sounds: three short files loaded ahead of time, a tick on the pad, a click on buttons, a chime on Pay and Print, and a switch in the menu.
   const snd = await page.evaluate(() => ({ ready: window.__sound.ready.slice().sort(), played: [...new Set(window.__sound.played)].sort(), on: window.__sound.on }));
@@ -418,7 +443,7 @@ async function run(label, viewport, isMobile, who) {
   assert.match(await page.innerText("#historyBody"), /No\. 1001/);
   await shot(page, tag("15-receipts"));
   await page.click("[data-screen-panel=receipts] .o-back");
-  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await toSale(page);
   await page.click("#silverLine");
   await page.waitForSelector("#silverSheet", { state: "visible" });
   await shot(page, tag("16-silver-price"));
@@ -471,7 +496,9 @@ async function run(label, viewport, isMobile, who) {
   assert.equal((await guide(page)).on, false, "after three sales the guide rests");
   await page.click("#moreBtn"); await page.click("#showGuide");
   assert.equal(await page.isVisible("#moreSheet"), false);
-  await guideIs(page, "Show Me How", "#quick", "Tap Your Item");
+  await guideIs(page, "Show Me How", "#homeSale", "Tap Start A Sale");
+  await page.click("#homeSale");
+  await guideIs(page, "Show Me How, on the sale", "#quick", "Tap Your Item");
   await page.click('#quick [data-mat="sterling"]');
   await guideIs(page, "Show Me How, next step", "#toPay", "Tap Next");     // the weight from before is still there
   await page.click("#toPay");
@@ -497,7 +524,7 @@ async function runPad(label, viewport) {
   await page.waitForSelector("#lock", { state: "visible" });
   assert.equal((await page.innerText('label[for="lockCode"]')).trim(), "Type Your Code");
   await page.fill("#lockCode", CODE); await page.click("#lockBtn");
-  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await toSale(page);
   await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
   const over = (what) => page.evaluate(() => ({ extra: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth })).then((f) => { assert.ok(f.extra <= slack, `${label} ${what}: fits the screen (${f.extra}px over, ${slack} allowed)`); assert.ok(f.side <= 1, `${label} ${what}: nothing runs off the side (${f.side}px)`); });
   const inView = (sel) => page.evaluate((q) => { const el = document.querySelector(q), r = el.getBoundingClientRect(), band = document.querySelector("#ownerBand").getBoundingClientRect().bottom; const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.top >= band - 1 && r.bottom <= innerHeight + 0.5 && !!hit && (el === hit || el.contains(hit)); }, sel);
@@ -569,25 +596,369 @@ async function runPad(label, viewport) {
   console.log(`${label}: ok`);
 }
 
+// My Margins: his own numbers, what he makes on a small lot and a large one, the minimum, Larger Lots, and Today / This Week.
+async function runMargin(label, viewport, isMobile) {
+  const { context, page, errors } = await open(viewport, isMobile);
+  const tag = (n) => `margin-${label}-${n}`;
+  await page.goto(`${base}/owner`);
+  await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+  await toSale(page);
+  await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
+  const narrow = viewport.width < 360;                                 // a narrow phone sets Today over This Week, with no dot between
+  const text = async (sel) => { const t = (await page.innerText(sel)).replace(/\s+/g, " ").trim(); return narrow && /Line|Made$/.test(sel) && sel !== "#marginLine" && sel !== "#floorLine" ? t.replace(/(\$[\d,]+) This Week/, "$1 · This Week") : t; };
+  const fits = (what) => page.evaluate(() => ({ extra: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth })).then((f) => { assert.ok(f.extra <= 1, `${label} ${what}: fits the screen (${f.extra}px over)`); assert.ok(f.side <= 1, `${label} ${what}: nothing runs off the side`); });
+  const weigh = async (grams) => { await page.evaluate((g) => { const ag = window.__ag; ag.state.draft.amount = String(g); ag.state.draft.override = ""; ag.render(); }, grams); };
+  const go = async (hash) => { await page.evaluate((h) => { location.hash = h; }, hash); await page.waitForTimeout(250); };
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("agcalc:margins")));
+  const dollars = (t) => +t.replace(/[^0-9.]/g, "");
+
+  // 1. Nothing sold yet: no Today line. A small lot and a large lot make very different money, at the same share.
+  await page.click('#quick [data-mat="sterling"]');
+  for (const k of ["5", "0", "0"]) await page.click(`#pad [data-k="${k}"]`);
+  await page.click("#toPay");
+  assert.equal(await text("#payBig"), "$374.72"); assert.equal(await text("#marginLine"), "You Make $70 · 15%");
+  assert.equal(await page.isVisible("#floorLine"), false, "no minimum set, no warning");
+  await tapOk(page, `${label} pay`); await textOk(page, `${label} pay`); await fits("pay, 500 g");
+  await shot(page, tag("1-pay-500-grams"));
+  await weigh(5000);
+  assert.equal(await text("#payBig"), "$3,747.17"); assert.equal(await text("#marginLine"), "You Make $703 · 15%", "ten times the silver, ten times the money");
+  await fits("pay, 5,000 g"); await shot(page, tag("2-pay-5000-grams"));
+  await page.click("#toCustomer");
+  for (const sel of ["#marginLine", "#floorLine", "#homeBtn", "#moreBtn"]) assert.equal(await page.isVisible(sel), false, `${sel} is hidden in Customer View`);
+  assert.equal((await text(".s-pay")).includes("%"), false, "no share in Customer View");
+  await page.click("#viewBtn");
+
+  // 2. Paid: Home and My Money now say what he made today and this week. The sale steps stay clean.
+  await page.click("#payBtn"); await page.click('#paidBy [data-p="Cash"]');
+  await page.waitForSelector("#printBtn", { state: "visible" });
+  await page.click("#nextCustomer");
+  assert.equal(await page.locator("#madeLine").count(), 0, "no Today line on the Pick screen");
+  assert.equal((await text("[data-step-panel=pick]")).includes("You Made"), false);
+  await page.click("#toCustomer");
+  await go("#/margins");
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "My Margins does not open in Customer View");
+  await go("#/money");
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "My Money does not open in Customer View");
+  await go("#/setup");
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "sale", "the walkthrough does not open in Customer View");
+  await page.click("#viewBtn");
+  await page.click("#homeBtn");
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  assert.equal(await text("#homeMade"), "Today You Made $703 · This Week $703");
+  await tapOk(page, `${label} home`, "[data-screen-panel=home]"); await textOk(page, `${label} home`, "[data-screen-panel=home]");
+  assert.ok((await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 1, `${label}: Home fits the screen with the Today line`);
+  const g = await guide(page, "#homeSale");
+  assert.equal(g.on && g.onTarget && g.tapsPass && g.hintOnScreen, true, `${label}: the guide points at Start A Sale`);
+  if (g.shown) assert.equal(await page.evaluate(() => { const h = document.querySelector(".g-hint").getBoundingClientRect(); const ink = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };   // the words, not the full-width line they sit in
+    return [ink(document.querySelector("#homeTitle")), ink(document.querySelector("#homeMade")), ...[...document.querySelectorAll(".h-card")].map((el) => el.getBoundingClientRect())].every((m) => { return h.bottom <= m.top || h.top >= m.bottom || h.right <= m.left || h.left >= m.right; }); }), true, `${label}: the hint covers nothing on Home`);
+  await shot(page, tag("3-home-today-this-week"));
+  await page.click("#homeMoney");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal(await text("#moneyBody"), "Today You Made $703 This Week $703");
+  assert.deepEqual((await page.locator(".y-links > *").allInnerTexts()).map((t) => t.trim()), ["Receipts"]);
+  await tapOk(page, `${label} money`, "[data-screen-panel=money]"); await textOk(page, `${label} money`, "[data-screen-panel=money]");
+  await shot(page, tag("3b-my-money"));
+
+  // 3. My Money shows his numbers as pictures and big figures. Until he answers, they are labeled as starting numbers.
+  const card = (name) => text(`#moneySummary .n-card:has-text("${name}")`);
+  assert.equal(await text("#moneySummary .m-note"), "Tap Set My Numbers To Start");
+  assert.equal(await page.locator("#moneySummary .n-card").count(), 10, "one card for each item he buys");
+  assert.equal(await page.locator("#moneySummary .n-card svg").count(), 10, "each with its picture");
+  assert.equal(await card("Sterling Silver"), "Sterling Silver 500 Grams: You Make $70 You Pay 80%");
+  assert.equal(await text("#changeAnswers"), "Set My Numbers");
+  const buttonUp = () => page.evaluate(() => { scrollTo(0, 0); const b = document.querySelector("#changeAnswers").getBoundingClientRect(), c = document.querySelector("#moneySummary .n-card").getBoundingClientRect(), f = document.querySelector("#moneyBody").getBoundingClientRect(); return b.top >= f.bottom && b.bottom <= c.top && b.bottom <= innerHeight; });
+  assert.equal(await buttonUp(), true, `${label}: Set My Numbers sits right under the two figures, in view without scrolling`);
+  assert.equal(/recovery|melt|spread|margin|basis/i.test(await text("[data-screen-panel=money]")), false, "no jargon on My Money");
+  await tapOk(page, `${label} money, numbers`, "[data-screen-panel=money]"); await textOk(page, `${label} money, numbers`, "[data-screen-panel=money]");
+  assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1, `${label}: My Money does not run off the side`);
+
+  // 4. The walkthrough: one question to a page, a picture, a few words, big taps
+  const q = () => text("#setupBody .w-q"), choices = async () => (await page.locator("#setupBody .w-choice").allInnerTexts()).map((t) => t.trim());
+  const pick = (label2) => page.locator("#setupBody .w-choice, #setupBody .button, #setupBody .w-tile", { hasText: new RegExp(`^\\s*${label2.replace(/[$.?]/g, "\\$&")}\\s*$`) }).first().click();
+  const onePage = async (what) => {                                     // every page: one question, a picture, nothing clipped, big taps, big words
+    const shape = await page.evaluate(() => { const b = document.querySelector("#setupBody"); return { qs: b.querySelectorAll("h1").length, pics: b.querySelectorAll(".w-pic svg, .w-tile svg").length, words: b.querySelector("h1").textContent.trim().split(/\s+/).length, over: document.documentElement.scrollHeight - innerHeight, side: document.documentElement.scrollWidth - innerWidth, header: getComputedStyle(document.querySelector(".o-header")).display }; });
+    assert.equal(shape.qs, 1, `${label} ${what}: one question to a page`); assert.ok(shape.pics >= 1, `${label} ${what}: a picture`); assert.ok(shape.words <= 8, `${label} ${what}: a few words`);
+    assert.ok(shape.over <= 1 && shape.side <= 1, `${label} ${what}: fits the screen (${shape.over}px over)`); assert.equal(shape.header, "none", "nothing else on the screen");
+    assert.equal(/recovery|melt|spread|margin|basis/i.test(await text("[data-screen-panel=setup]")), false, `${label} ${what}: no jargon`);
+    await tapOk(page, `${label} ${what}`, "[data-screen-panel=setup]"); await textOk(page, `${label} ${what}`, "[data-screen-panel=setup]");
+  };
+  await page.click("#changeAnswers");
+  await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await settle(page, 450);
+  assert.equal(await q(), "Your Numbers"); await onePage("intro"); await shot(page, tag("4-setup-start"));
+  assert.equal(await page.locator("#setupBody [data-reset]").count(), 0, "nothing to go back to yet");
+  await pick("Start");
+  assert.equal(await q(), "When You Buy This, You Pay About…"); assert.deepEqual(await choices(), ["70%", "75%", "80%", "85%", "Other"]);
+  assert.equal(await text('#setupBody .w-choice[aria-pressed="true"]'), "80%", "his current number is marked"); assert.equal(await text("#setupBody .w-item"), "Sterling Silver");
+  await settle(page, 450); await onePage("you pay"); await shot(page, tag("5-setup-you-pay"));
+  await pick("75%");
+  assert.equal(await q(), "The Refiner Pays You About…"); assert.deepEqual(await choices(), ["90%", "93%", "95%", "98%", "Other"]);
+  await settle(page, 450); await onePage("refiner pays");
+  await pick("95%");
+  assert.equal(await q(), "On 500 Grams"); assert.equal(await text("#setupBody .w-two"), "You Pay $351.30 You Make $94", "the dollars, worked out for him");
+  await settle(page, 450); await onePage("check"); await shot(page, tag("6-setup-check"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("agcalc:margins")), null, "nothing is saved until the end");
+  await pick("Looks Right");
+  assert.equal(await q(), "Set Other Items Too?"); await settle(page, 450); await onePage("other items");
+  await pick("Yes");
+  assert.equal(await q(), "Which One?"); assert.equal(await page.locator("#setupBody .w-tile").count(), 9); assert.equal(await page.locator('#setupBody [data-item="plated"]').count(), 0);
+  await settle(page, 450); await tapOk(page, `${label} which one`, "[data-screen-panel=setup]"); await textOk(page, `${label} which one`, "[data-screen-panel=setup]"); await shot(page, tag("7-setup-which-one"));
+  // coins, with an in-between number through Other
+  await page.click('#setupBody [data-item="coins"]');
+  assert.deepEqual(await choices(), ["80%", "85%", "90%", "95%", "Other"]); assert.equal(await text("#setupBody .w-item"), "Silver Coins");
+  await pick("Other");
+  assert.equal(await text("#setupBody .w-step b"), "90%"); await settle(page, 450); await onePage("other number");
+  await page.click('#setupBody [data-d="-1"]'); await page.click('#setupBody [data-d="-1"]');
+  assert.equal(await text("#setupBody .w-step b"), "88%");
+  await pick("Next"); await pick("98%");
+  assert.equal(await q(), "On 40 Coins"); await pick("Looks Right");
+  assert.equal(await page.getAttribute('#setupBody [data-item="coins"]', "data-done"), "true", "the item he set is ticked");
+  // bars: an answer that would lose money is stopped on the spot
+  await page.click('#setupBody [data-item="bullion"]');
+  await pick("97%"); await pick("94%");
+  assert.equal(await q(), "This Loses Money"); assert.equal(await page.locator("#setupBody [data-yes]").count(), 0, "a losing answer cannot be accepted");
+  await settle(page, 450); await onePage("loses money"); await shot(page, tag("8-setup-loses-money"));
+  await pick("Pick Again");
+  assert.equal(await q(), "When You Buy This, You Pay About…"); await pick("92%"); await pick("99%"); await pick("Looks Right");
+  await pick("Done");
+  assert.equal(await q(), "Warn You On Small Sales?"); await settle(page, 450); await onePage("small sales");
+  await pick("Yes");
+  assert.equal(await q(), "Warn When You Make Under…"); assert.deepEqual(await choices(), ["$10", "$20", "$50", "Other"]);
+  await pick("$50");
+  assert.equal(await q(), "Pay More On Big Lots?"); await settle(page, 450); await onePage("big lots");
+  await pick("Yes");
+  assert.equal(await q(), "A Big Lot Is Over…"); assert.deepEqual(await choices(), ["500 Grams", "1,000 Grams", "2,000 Grams", "Other"]);
+  await pick("500 Grams");
+  assert.equal(await q(), "On Big Lots, You Pay About…"); assert.deepEqual(await choices(), ["77%", "80%", "83%", "Other"], "more than he pays now, less than the refiner pays him");
+  await pick("Other");
+  for (let i = 0; i < 5; i++) await page.click('#setupBody [data-d="1"]');
+  assert.equal(await text("#setupBody .w-step b"), "85%"); await pick("Next");
+  assert.equal(await q(), "On 1,000 Grams"); assert.equal(await text("#setupBody .w-two"), "You Pay $796.27 You Make $94");
+  assert.equal(await page.evaluate(() => localStorage.getItem("agcalc:margins")), null, "still nothing saved");
+  await pick("Looks Right");
+  assert.equal(await q(), "All Set"); await settle(page, 450); await onePage("all set");
+  const saved = await stored();
+  assert.deepEqual([saved.rates.sterling, saved.rates.coins, saved.rates.bullion, saved.rates.scrap], [{ pay: 0.75, back: 0.95 }, { pay: 0.88, back: 0.98 }, { pay: 0.92, back: 0.99 }, { pay: 0.75, back: 0.93 }], "his answers, and the starting numbers where he did not answer");
+  assert.deepEqual([saved.floor, saved.tiers.on, saved.tiers.bands.sterling, saved.setup.done], [{ on: true, amount: 50 }, true, { cut: 500, over: { pay: 0.85, back: 0.95 } }, true]);
+  assert.equal(await page.evaluate(() => localStorage.getItem("agdesk:settings")), null, "the Buy Desk's settings are never written");
+  await pick("See My Money");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal(await page.locator("#moneySummary .m-note").count(), 0, "the note goes once he has finished the walkthrough");
+  assert.equal(await text("#changeAnswers"), "Change My Answers"); assert.equal(await buttonUp(), true, `${label}: Change My Answers is in view without scrolling`);
+  assert.equal(await card("Sterling Silver"), "Sterling Silver 500 Grams: You Make $94 You Pay 75%");
+  assert.equal(await card("Small Sale Warning"), "Small Sale Warning Under $50"); assert.equal(await card("Big Lots"), "Big Lots Over 500 Grams You Pay 85%");
+  await tapOk(page, `${label} money, his numbers`, "[data-screen-panel=money]"); await textOk(page, `${label} money, his numbers`, "[data-screen-panel=money]");
+  await shot(page, tag("9-my-money-his-numbers"));
+
+  // 5. The sale just shows the right numbers: his share, the small-sale warning, and the big-lot numbers
+  await go("#/sale");
+  await page.click('#quick [data-mat="sterling"]');
+  for (const k of ["1", "0", "0"]) await page.click(`#pad [data-k="${k}"]`);
+  await page.click("#toPay");
+  assert.equal(await text("#payBig"), "$70.26"); assert.equal(await text("#marginLine"), "You Make $19 · 20%", "the sale uses his answer");
+  await page.evaluate(() => { window.__ag.market.status = "closed"; window.__ag.paintMarket(); });   // the fullest the pay card gets
+  assert.equal(await text("#floorLine"), "This Sale Makes Less Than Your Minimum");
+  assert.equal(await page.isEnabled("#payBtn"), true, "a warning only: he can still pay, and the amount is unchanged");
+  assert.equal(await page.evaluate(() => { const c = getComputedStyle(document.querySelector("#floorLine")).color.match(/\d+/g).map(Number); return c[0] > 200 && c[1] > 170 && c[2] < 180; }), true, "the warning is amber");
+  await tapOk(page, `${label} pay, warning`); await textOk(page, `${label} pay, warning`); await fits("pay, with the warning");
+  await shot(page, tag("6b-pay-below-minimum"));
+  await page.click("#toCustomer");
+  assert.equal(await page.isVisible("#floorLine"), false, "the warning is hidden in Customer View");
+  await page.click("#viewBtn");
+  await weigh(5000);
+  assert.equal(await text("#payBig"), "$3,981.37"); assert.equal(await text("#marginLine"), "You Make $468 · 10%", "over 500 grams uses the big-lot number");
+  assert.equal(await page.isVisible("#floorLine"), false, "a big lot clears the minimum");
+  await weigh(500);
+  assert.equal(await text("#payBig"), "$351.30", "exactly 500 grams is not a big lot"); assert.equal(await text("#marginLine"), "You Make $94 · 20%");
+  const receipt = await page.evaluate(() => window.__ag.history()[0]);
+  assert.equal(receipt.total, 3747.17, "the receipt already paid keeps the numbers it was saved with"); assert.equal(Math.round(receipt.private.spread), 703);
+
+  // 6. Leaving partway changes nothing
+  await go("#/setup"); await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await pick("Start"); await pick("70%");
+  assert.equal(await page.isVisible("#setupBack"), true); await page.click("#setupBack");
+  assert.equal(await q(), "When You Buy This, You Pay About…", "Back goes one page back");
+  await pick("70%"); await page.click("#setupClose");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal((await stored()).rates.sterling.pay, 0.75, "closing partway keeps what he had");
+
+  // 7. He can go back to the starting numbers
+  await page.click("#changeAnswers"); await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await pick("Use Starting Numbers");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  const fresh = await stored();
+  assert.deepEqual([fresh.rates.sterling, fresh.rates.coins, fresh.tiers.on, fresh.tiers.bands.sterling.over, fresh.floor, fresh.setup.done], [{ pay: 0.8, back: 0.95 }, { pay: 0.9, back: 0.98 }, false, null, { on: false, amount: 0 }, false]);
+  assert.equal(await text("#changeAnswers"), "Set My Numbers");
+  await go("#/sale"); assert.equal(await text("#payBig"), "$374.72", "the sale in hand goes back too"); assert.equal(await text("#marginLine"), "You Make $70 · 15%");
+
+  // 8. The book and the receipts say what he made; the customer record never does
+  await page.evaluate(() => { const r = window.__ag.history()[0];        // the book keeps the customer's side of the sale only
+    window.__owner.book.save({ first: "Sample", last: "Customer 3", phone: "7135550103" }, { receipt_no: String(r.no), sold_at: r.at, payment: r.paidBy, total_cents: Math.round(r.total * 100),
+      items: r.lines.map((l) => ({ label: l.title, purity: l.purity, weight: l.weight, amount_cents: Math.round(l.amount * 100) })) }); });
+  await go("#/customers");
+  await page.waitForSelector("[data-screen-panel=customers]", { state: "visible" });
+  assert.equal(await page.locator("#bookMade").count(), 0); assert.equal((await text("[data-screen-panel=customers]")).includes("You Made"), false, "Today and This Week are on Home and My Money only, not on Customers");
+  assert.equal(await page.locator("#bookSum > div").count(), 3, "Customers, Sales and Paid Out stay as they are");
+  await textOk(page, `${label} book`, "[data-screen-panel=customers]");
+  await shot(page, tag("8-book-front"));
+  assert.equal(await page.evaluate(() => /spread|private|melt/.test(localStorage.getItem("agowner:customers"))), false, "no margin on a customer");
+  await go("#/receipts");
+  assert.equal(await page.locator("#histMade").count(), 0); assert.match(await text("#historyBody"), /Made \$703/);
+  assert.deepEqual(errors, [], `${label} console errors`);
+  await context.close();
+  console.log(`${label}: ok`);
+}
+
+// Wide screens (1024 and 1440): layouts made for the space. Home as three cards in a row, the sale in two columns with
+// the sale so far on the right, Customers as list and detail side by side, and My Margins as a grid.
+async function runDesk(label, viewport) {
+  const { context, page, errors } = await open(viewport, false);
+  const tag = (n) => `desk-${label}-${n}`;
+  const text = async (sel) => (await page.innerText(sel)).replace(/\s+/g, " ").trim();
+  const box = (sel) => page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height }; }, sel);
+  const noSideScroll = async (what) => assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 1, `${label} ${what}: nothing runs off the side`);
+  const layout = [];                                                  // layout findings, reported together at the end
+  const fits = async (what) => { const over = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight); if (over > 1) layout.push(`${label} ${what}: ${over}px taller than the screen`); };
+  const cols = (sel) => page.evaluate((q) => new Set([...document.querySelectorAll(q)].map((el) => Math.round(el.getBoundingClientRect().left))).size, sel);
+  await page.goto(`${base}/owner`);
+  await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+
+  // Home: three large cards side by side, using the width
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  await page.mouse.move(2, 2); await settle(page, 600);                // let the screen settle, with the pointer off the cards
+  const cards = await page.evaluate(() => [...document.querySelectorAll(".h-card")].map((el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: Math.round(r.top), w: r.width, h: r.height }; }));
+  assert.equal(cards.length, 3); assert.ok(Math.abs(cards[0].top - cards[1].top) <= 1 && Math.abs(cards[1].top - cards[2].top) <= 1 && cards[0].right < cards[1].left && cards[1].right < cards[2].left, `${label}: the three choices sit side by side`);
+  assert.ok(cards.every((c) => c.w >= 260 && c.h >= 300), `${label}: the cards are large (${JSON.stringify(cards.map((c) => [Math.round(c.w), Math.round(c.h)]))})`);
+  assert.ok(cards[2].right - cards[0].left >= viewport.width * 0.78 && cards[0].left >= 40 && viewport.width - cards[2].right >= 40, `${label}: Home uses the width, with margins`);
+  // the three cards stay level, whichever one the pointer is over
+  for (const id of ["#homeSale", "#homeCustomers", "#homeMoney"]) { await page.hover(id); await settle(page, 250);
+    const tops = await page.evaluate(() => [...document.querySelectorAll(".h-card")].map((el) => el.getBoundingClientRect().top));
+    assert.ok(Math.max(...tops) - Math.min(...tops) < 0.5, `${label}: the Home cards sit level with the pointer on ${id} (${tops.map((t) => t.toFixed(1))})`); }
+  await page.mouse.move(2, 2);
+  await tapOk(page, `${label} home`, "[data-screen-panel=home]"); await textOk(page, `${label} home`, "[data-screen-panel=home]"); await noSideScroll("home"); await fits("home");
+  await guideIs(page, `${label} home`, "#homeSale", "Tap Start A Sale");
+  await shot(page, tag("1-home"));
+  await page.click("#homeSale");
+  await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
+
+  // The sale: the step on the left, the sale so far on the right
+  const twoCols = async (leftSel, what) => { const l = await box(leftSel), r = await box("#deskSum"); if (!(r.width >= 300 && l.right + 24 <= r.left && l.width >= viewport.width * 0.4)) layout.push(`${label} ${what}: two columns (${Math.round(l.width)} and ${Math.round(r.width)} wide)`); };
+  assert.equal(await page.isVisible("#deskSum"), true, "the sale-so-far panel shows on a wide screen");
+  await twoCols("#quick", "pick"); assert.match(await text("#deskSum"), /^This Sale Nothing Yet Silver \$31\.50 \/ oz$/);
+  await tapOk(page, `${label} pick`); await textOk(page, `${label} pick`); await noSideScroll("pick"); await fits("pick");
+  await guideIs(page, `${label} pick`, "#quick", "Tap Your Item");
+  await shot(page, tag("2-sale-pick"));
+  await page.click('#quick [data-mat="sterling"]');
+  await twoCols("#pad", "weigh");
+  for (const k of ["5", "0", "0"]) await page.click(`#pad [data-k="${k}"]`);
+  assert.equal(await text("#deskSum"), "This Sale Sterling Silver 500 Grams Pay $374.72 You Make $70 15% Silver $31.50 / oz", "the summary follows the weight as he types: weight, pay and You Make");
+  await page.click('#pad [data-k="0"]');
+  assert.match(await text("#deskSum"), /5,000 Grams Pay \$3,747\.17 You Make \$703 15%/, "and it keeps up");
+  await tapOk(page, `${label} weigh`); await textOk(page, `${label} weigh`); await noSideScroll("weigh"); await fits("weigh");
+  await shot(page, tag("3-sale-weigh"));
+  await page.click("#toPay");
+  await twoCols(".s-pay", "pay");
+  assert.equal(await text("#payBig"), "$3,747.17"); assert.equal(await text("#marginLine"), "You Make $703 · 15%");
+  assert.equal(await text("#deskSum"), "This Sale Sterling Silver 5,000 Grams Silver $31.50 / oz", "on the pay step the amount is said once, on the card");
+  await tapOk(page, `${label} pay`); await textOk(page, `${label} pay`); await noSideScroll("pay"); await fits("pay");
+  await shot(page, tag("4-sale-pay"));
+  await page.click("#toCustomer");
+  assert.equal((await text("#deskSum")).includes("You Make"), false, "Customer View never shows what he makes, in either column");
+  await page.click("#viewBtn");
+  await page.click("#payBtn"); await page.click('#paidBy [data-p="Cash"]');
+  await page.waitForSelector("#printBtn", { state: "visible" });
+  assert.equal(await page.isVisible("#deskSum"), false, "the paid screen stands alone");
+  await noSideScroll("paid"); await shot(page, tag("5-sale-paid"));
+
+  // Customers: the list on the left, the customer on the right, on one screen
+  await page.evaluate(() => { const r = window.__ag.history()[0];
+    const order = { receipt_no: String(r.no), sold_at: r.at, payment: r.paidBy, total_cents: Math.round(r.total * 100), items: r.lines.map((l) => ({ label: l.title, purity: l.purity, weight: l.weight, amount_cents: Math.round(l.amount * 100) })) };
+    window.__owner.book.save({ first: "Sample", last: "Customer 4", phone: "7135550104" }, order); window.__owner.book.save({ first: "Sample", last: "Customer 5", phone: "7135550105" }); });
+  await page.click("#nextCustomer"); await page.click("#homeBtn");
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  await page.click("#homeCustomers");
+  await page.waitForSelector("[data-screen-panel=customers]", { state: "visible" });
+  assert.equal(await text("#customerPane"), "Tap A Customer");
+  await page.click('#customerList .c-row:has-text("Sample Customer 4")');
+  await page.waitForFunction(() => /Sample Customer 4/.test(document.querySelector("#customerPane").textContent));
+  assert.equal(await page.evaluate(() => document.body.dataset.screen), "customers", "the customer opens beside the list, on the same screen");
+  const list = await box("#customerList"), pane = await box("#customerPane");
+  assert.ok(list.right + 24 <= pane.left && pane.width >= viewport.width * 0.4 && list.width >= 320, `${label}: list and detail side by side (${Math.round(list.width)} and ${Math.round(pane.width)} wide)`);
+  assert.match(await text("#customerPane"), /Every Sale.*Sterling Silver.*Paid Cash.*Receipt 1001.*Notes/);
+  assert.equal(await page.getAttribute('#customerList .c-row:has-text("Sample Customer 4")', "aria-current"), "true", "the open customer is marked in the list");
+  await page.fill("#custNote", "Calls Ahead"); await page.locator("#custNote").blur();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:customers")).find((c) => c.last === "Customer 4").note), "Calls Ahead");
+  await page.click('#customerPane [data-receipt="1001"]'); await page.waitForSelector("#reprintSheet", { state: "visible" }); await page.click("#reprintSheet [data-close]");
+  await tapOk(page, `${label} customers`, "[data-screen-panel=customers]"); await textOk(page, `${label} customers`, "[data-screen-panel=customers]"); await noSideScroll("customers");
+  await shot(page, tag("6-customers"));
+  await page.click('#customerList .c-row:has-text("Sample Customer 5")');
+  await page.waitForFunction(() => /Sample Customer 5/.test(document.querySelector("#customerPane").textContent));
+  assert.equal(await page.locator("#custNote").count(), 1, "one customer open at a time");
+
+  // My Money: the two figures, then his numbers as a grid of pictures
+  await page.click("[data-screen-panel=customers] .o-back");
+  await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  assert.equal(await text("#homeMade"), "Today You Made $703 · This Week $703");
+  await page.click("#homeMoney");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal(await text("#moneyBody"), "Today You Made $703 This Week $703");
+  assert.equal(await cols("#moneySummary .n-card"), 5, `${label}: his numbers are a compact grid of pictures, five across`);
+  assert.equal(await page.locator("#moneySummary .n-card svg").count(), 10);
+  assert.equal(await page.evaluate(() => { scrollTo(0, 0); const b = document.querySelector("#changeAnswers").getBoundingClientRect(), c = document.querySelector("#moneySummary .n-card").getBoundingClientRect(); return b.bottom <= innerHeight && b.bottom <= c.top; }), true, `${label}: the button is above the cards and in view without scrolling`);
+  await tapOk(page, `${label} money`, "[data-screen-panel=money]"); await textOk(page, `${label} money`, "[data-screen-panel=money]"); await noSideScroll("money");
+  await shot(page, tag("7-my-money"));
+
+  // The walkthrough: the picture on the left, the question and its answers on the right
+  const pick = (label2) => page.locator("#setupBody .w-choice, #setupBody .button", { hasText: new RegExp(`^\\s*${label2}\\s*$`) }).first().click();
+  const wide = async (what) => { const pic = await box("#setupBody .w-pic"), ask = await box("#setupBody .w-ask"); if (!(pic.right + 24 <= ask.left && pic.width >= 180 && ask.width >= viewport.width * 0.35)) layout.push(`${label} ${what}: picture and question side by side (${Math.round(pic.width)}, ${Math.round(ask.width)})`);
+    await settle(page, 450); await fits(what); await noSideScroll(what); await tapOk(page, `${label} ${what}`, "[data-screen-panel=setup]"); await textOk(page, `${label} ${what}`, "[data-screen-panel=setup]"); };
+  await page.click("#changeAnswers");
+  await page.waitForSelector("[data-screen-panel=setup]", { state: "visible" });
+  await wide("setup start"); await pick("Start");
+  await wide("setup you pay"); await shot(page, tag("8-setup-you-pay"));
+  await pick("80%"); await wide("setup refiner pays"); await pick("95%");
+  assert.equal(await text("#setupBody .w-two"), "You Pay $374.72 You Make $70");
+  await wide("setup check"); await shot(page, tag("9-setup-check"));
+  await pick("Looks Right"); await wide("setup other items"); await pick("Not Now");
+  await wide("setup small sales"); await pick("No");
+  await wide("setup big lots"); await pick("No");
+  assert.equal(await text("#setupBody .w-q"), "All Set"); await wide("setup all set");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agcalc:margins")).setup.done), true);
+  await pick("See My Money");
+  await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
+  assert.equal(await text("#changeAnswers"), "Change My Answers");
+  assert.deepEqual(layout, [], `${label} layout`);
+  assert.deepEqual(errors, [], `${label} console errors`);
+  await context.close();
+  console.log(`${label}: ok`);
+}
+
+const marginOnly = process.argv.includes("--margin-only");
+const deskOnly = process.argv.includes("--desk-only");            // only the wide-screen runs, for a quick look       // only the My Margins runs, for a quick look
 try {
-  {                                                                     // reduced motion: the guide still shows, but it holds still
+  if (!marginOnly && !deskOnly) {                                                    // reduced motion: the guide still shows, but it holds still
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", hasTouch: true, isMobile: true });
     const page = await context.newPage();
     await page.route("**/api/spot", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ price: SPOT, source: "test", updatedAt: new Date().toISOString(), fetchedAt: new Date().toISOString() }) }));
     await page.goto(`${base}/owner`); await page.fill("#lockCode", CODE); await page.click("#lockBtn");
-    await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+    await toSale(page);
     await guideIs(page, "reduced motion", "#quick", "Tap Your Item");
     const still = await page.evaluate(() => { const r = getComputedStyle(document.querySelector(".g-ring")), h = getComputedStyle(document.querySelector(".g-hint")); return r.animationName === "none" && parseFloat(r.transitionDuration) < 0.01 && parseFloat(h.transitionDuration) < 0.01; });
     assert.equal(still, true, "with reduced motion the guide does not pulse or slide");
     await context.close();
     console.log("guide, reduced motion: ok");
   }
-  await runPad("pad 390x844", { width: 390, height: 844 });
-  await runPad("pad 390x664", { width: 390, height: 664 });
-  await runPad("pad 375x548", { width: 375, height: 548 });
-  await runPad("pad 320x568", { width: 320, height: 568 });
-  await run("phone", { width: 390, height: 844 }, true, { first: "Sample", last: "Customer 1", phone: "(713) 555-0101", email: "sample1@example.com" });
-  await run("ipad", { width: 820, height: 1180 }, false, { first: "Sample", last: "Customer 2", phone: "(281) 555-0102", email: "sample2@example.com" });
+  if (!marginOnly && !deskOnly) await runPad("pad 390x844", { width: 390, height: 844 });
+  if (!marginOnly && !deskOnly) await runPad("pad 390x664", { width: 390, height: 664 });
+  if (!marginOnly && !deskOnly) await runPad("pad 375x548", { width: 375, height: 548 });
+  if (!marginOnly && !deskOnly) await runPad("pad 320x568", { width: 320, height: 568 });
+  if (!marginOnly) { await runDesk("1024x768", { width: 1024, height: 768 }); await runDesk("1440x900", { width: 1440, height: 900 }); }
+  if (!deskOnly) await runMargin("margin 320x568", { width: 320, height: 568 }, true);
+  if (!deskOnly) await runMargin("margin 390x844", { width: 390, height: 844 }, true);
+  if (!deskOnly) await runMargin("margin 820x1180", { width: 820, height: 1180 }, false);
+  if (!marginOnly && !deskOnly) await run("phone", { width: 390, height: 844 }, true, { first: "Sample", last: "Customer 1", phone: "(713) 555-0101", email: "sample1@example.com" });
+  if (!marginOnly && !deskOnly) await run("ipad", { width: 820, height: 1180 }, false, { first: "Sample", last: "Customer 2", phone: "(281) 555-0102", email: "sample2@example.com" });
   console.log("OWNER_BROWSER_OK");
 } finally {
   await browser.close(); server.close();

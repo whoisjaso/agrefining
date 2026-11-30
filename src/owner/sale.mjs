@@ -6,6 +6,8 @@ import { buildReceiptPdf } from "./pdf.mjs";
 import { BIZ } from "./biz.mjs";
 import { icon } from "./icons.mjs";
 import { art } from "./art.mjs";
+import { cleanMargins, priceWith, belowFloor, madeTotals } from "./margins.mjs";
+import { createSetup } from "./setup.mjs";
 import { guideInit, guideUpdate, guideSaleDone, guideReplay, guideOn, guideDebug } from "./guide.mjs";
 
 /* ===================== CONFIG ===================== */
@@ -53,6 +55,7 @@ const S = {
   view: store.get("view", "owner"), ...freshState(),
   opts: { spot: true, sig: true, ...store.get("opts", {}) }          // the receipt shows the silver price and a signature line, as before
 };
+let MG = cleanMargins(store.get("margins", null), MATS);            // My Margins: his own Pay Them / I Get Back numbers
 let market = { silver: store.get("silver", null), status: "loading", manual: null, checkedAt: null };
 
 /* ===================== pricing ===================== */
@@ -61,7 +64,7 @@ const spotUsed = () => S.lock?.price || spotNow();
 function priceDraft(d, spot) {
   const m = materialById(d.material); if (!m) return null;
   const item = { material: m.id, mode: m.mode, unit: d.unit, purity: d.purity, coin: d.coin, byFace: d.byFace, amount: parseFloat(d.amount) || 0 };
-  const base = priceItem(item, spot);                       // Buy Desk rate
+  const base = priceWith(m, item, spot, MG);                // the Buy Desk engine, with his My Margins numbers
   const custom = parseFloat(d.override) > 0;
   const offer = custom ? roundCents(parseFloat(d.override)) : base.offer;
   const spread = roundCents(base.expectedReturn - offer);
@@ -253,7 +256,19 @@ function renderNow() {
   $("#otherAmount").hidden = !draftHas();
   const ml = $("#marginLine");
   ml.hidden = !has; ml.dataset.tone = tone(t.spread, t.def, has);
-  ml.textContent = !has ? "" : t.spread <= 0 ? `You Lose ${money0(Math.abs(t.spread))}` : `You Make ${money0(t.spread)}`;
+  // the dollars, and the share of the silver's value he keeps: the share is what tells a big lot from a small one
+  ml.innerHTML = !has ? "" : t.spread <= 0 ? `<span>You Lose</span> <b class="num">${money0(Math.abs(t.spread))}</b>`
+    : `<span>You Make</span> <b class="num">${money0(t.spread)}</b><span class="dot"> · </span><small class="num">${t.melt > 0 ? Math.round((t.spread / t.melt) * 100) : 0}%</small>`;
+  $("#floorLine").hidden = !belowFloor(MG, t.spread, has);   // a warning only: what he pays never changes by itself
+  document.body.dataset.floor = $("#floorLine").hidden ? "no" : "yes";
+  // Wide screens: the sale so far sits beside the step he is on, and follows every key he types.
+  const makeHTML = ml.innerHTML;
+  $("#deskSum").innerHTML = `<h2>This Sale</h2>${has
+    ? `<ul class="d-items">${lines.map(l => { const x = describe(l); return `<li><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></li>`; }).join("")}</ul>
+       <div class="d-pay"><span>Pay</span><b class="num">${money(t.pay)}</b></div>
+       <p class="d-make owner-only" data-tone="${ml.dataset.tone}">${makeHTML}</p>`
+    : `<p class="d-empty">${S.step === "weigh" ? `${esc(w.name)}` : "Nothing Yet"}</p>`}
+    ${spotUsed() ? `<p class="d-spot">Silver <b class="num">${money(spotUsed())}</b> / oz</p>` : ""}`;
   const live = spotNow(), moved = S.lock && live && Math.abs(live - S.lock.price) >= 0.005 && !S.paid && owner;
   $("#movedLine").hidden = !moved;
   if (moved) $("#movedText").textContent = `Silver Now ${money(live)}`;
@@ -414,7 +429,7 @@ $("#quick").addEventListener("click", e => {
   setStep("weigh");
 });
 $("#backBtn").onclick = goBack;
-$("#showGuide").onclick = () => { closeSheets(); if (S.paid) newCustomer(); else setStep("pick"); guideReplay(); };
+$("#showGuide").onclick = () => { closeSheets(); if (S.paid) newCustomer(); else setStep("pick"); guideReplay(); location.hash = "#/"; };   // the lesson starts from Home
 $("#toPay").onclick = () => setStep("pay");
 $("#heroBtn").onclick = () => { const m = materialById(S.draft.material); if (m.mode === "coins") openWhat("coin"); else if (m.purities?.length > 1) openWhat("purity"); };
 $("#changeHow").onclick = () => openSheet("howSheet");
@@ -446,9 +461,25 @@ $("#rpPdf").onclick = () => reprintRec && doPdf(reprintRec, S.opts.paper);
 $("#nextCustomer").onclick = newCustomer;
 document.addEventListener("visibilitychange", () => { if (!document.hidden && (!market.checkedAt || Date.now() - new Date(market.checkedAt) > CONFIG.REFRESH_MS)) loadMarket(); });
 
+/* ===================== My Margins ===================== */
+const pctText = v => `${Math.round(v * 1000) / 10}%`;
+// Today and this week, from the saved receipts. Empty until there is a sale this week.
+function madeText() {
+  const t = madeTotals(store.get("history", []), new Date(), CONFIG.TZ);
+  return t.weekSales ? `<span>Today You Made <b class="num">${money0(t.today)}</b></span><span class="dot"> · </span><span>This Week <b class="num">${money0(t.week)}</b></span>` : "";
+}
+function saveMargins() {
+  store.set("margins", MG);
+  if (S.items.length) repriceAll(spotUsed());               // the sale in hand follows the new numbers; paid receipts keep theirs
+  render();
+}
+// My Numbers: the walkthrough he taps through, and the summary My Money shows afterwards.
+const setup = createSetup({ host: $("#setupBody"), backBtn: $("#setupBack"), mats: MATS, main: CONFIG.DEFAULT_MATERIAL, get: () => MG,
+  save: next => { MG = cleanMargins(next, MATS); saveMargins(); }, spot: spotUsed, art, icon, money, money0, title, number: formatNumber });
+
 guideInit(() => S); paintPaper(); render(); paintMarket(); loadMarket(); setInterval(loadMarket, CONFIG.REFRESH_MS);
 function linkReceipt(no, customerId) {   // remember which customer a saved receipt belongs to
   const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
 }
 const receiptHistory = () => store.get("history", []);
-window.__ag = { S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { margins: { get: () => MG, setup, madeText, made: () => madeTotals(store.get("history", []), new Date(), CONFIG.TZ) }, S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
