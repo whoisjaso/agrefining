@@ -8,8 +8,8 @@
    The hint only ever sits on empty background. If there is no free place for it, the ring shows alone. */
 
 const KEY = "agowner:guide";
-export const GUIDE_STEPS = ["home", "pick", "items", "coin", "weigh", "next", "pay", "paid", "print", "nextCustomer"];
-const SALE_STEPS = GUIDE_STEPS.filter((k) => k !== "home");
+export const GUIDE_STEPS = ["home", "pick", "items", "coin", "weigh", "next", "pay", "paid", "print", "thank", "nextCustomer"];
+const SALE_STEPS = GUIDE_STEPS.filter((k) => k !== "home" && k !== "thank");   // the two newer hints still show once on an older device
 export const MAX_SHOWINGS = 3;                          // a hint he never acts on stops after this many showings
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
 // What this device remembers: which hints he has used, and how often each has been shown.
@@ -41,7 +41,13 @@ function target() {
   if (open("whatSheet")) { if (visible(q("#coins"))) return [q("#coins"), "Tap The Coin", "coin"]; if (visible(q("#whatTiles"))) return [q("#whatTiles"), "Tap Your Item", "items"]; return null; }
   if (open("confirmSheet")) return [q("#paidBy"), "Tap How You Paid", "paid"];
   if ([...document.querySelectorAll(".sheet")].some((s) => !s.hidden)) return null;   // Help, Menu and the rest: no pointing
-  if (st.paid) return st.paid.printed ? [q("#nextCustomer"), "Tap Next Customer", "nextCustomer"] : [q("#printBtn"), "Tap Print", "print"];
+  if (st.paid) {
+    if (!st.paid.printed) return [q("#printBtn"), "Tap Print", "print"];
+    // after printing: the thank-you text while it is on offer and its hint is still wanted, then Next Customer
+    const thank = q("#thankBtn");
+    if (thank && visible(thank) && guideOn("thank")) return [thank, "Tap Text Thank You", "thank"];
+    return [q("#nextCustomer"), "Tap Next Customer", "nextCustomer"];
+  }
   if (st.step === "pick") return [q("#quick"), "Tap Your Item", "pick"];
   if (st.step === "weigh") return (parseFloat(st.draft.amount) || 0) > 0 ? [q("#toPay"), "Tap Next", "next"] : [q("#pad"), "Type The Weight", "weigh"];
   if (st.step === "pay") return [q("#payBtn"), "Tap Pay Them", "pay"];

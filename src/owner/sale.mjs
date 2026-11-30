@@ -288,6 +288,8 @@ function renderPaid() {
   $("#paid").dataset.printed = printed ? "yes" : "no";
   $("#printBtn").classList.toggle("button-primary", !printed); $("#printBtn").classList.toggle("button-secondary", printed);
   $("#nextCustomer").classList.toggle("button-pay", printed); $("#nextCustomer").classList.toggle("button-secondary", !printed);
+  // owner.mjs paints the thank-you step between the two, and takes the fill from Next Customer while it is waiting
+  document.dispatchEvent(new CustomEvent("ag:paid-render"));
 }
 const paintPaper = () => { $("#paperText").textContent = S.opts.paper === "thermal" ? "Paper: Receipt Roll" : "Paper: Regular"; };
 

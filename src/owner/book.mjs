@@ -49,6 +49,15 @@ export function mailtoHref(customer, lang) {
   const body = `${thankYouMessage(customer, lang).replace(/ (Reply STOP to opt out\.|Responda STOP para no recibir mensajes\.)$/, "")}\n\nDennis\nAG Refining, 9125 Airport Blvd., Suite B-1, Houston, TX 77061\n(281) 898-2719`;
   return `mailto:${encodeURIComponent(customer.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
+// Where a finished sale stands on its one thank-you text.
+// "ask": no phone or no yes on file yet. "ready": phone and yes on file, so one tap sends it.
+// "sent": this receipt already had its thank-you. "off": they opted out, so it is never offered.
+export function thankState(customer, receiptNo) {
+  if (!customer) return "ask";
+  if (customer.opted_out_at) return "off";
+  if ((customer.thanks || []).some((t) => t.receipt_no === String(receiptNo))) return "sent";
+  return customer.ok_text && normalizePhone(customer.phone) ? "ready" : "ask";
+}
 export const canThank = (c) => !c.opted_out_at && ((c.ok_text && normalizePhone(c.phone)) || (c.ok_email && c.email));
 
 export function blankCustomer(now = new Date().toISOString()) {

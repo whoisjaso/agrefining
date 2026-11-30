@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/owner/margin.css">
 <link rel="stylesheet" href="/owner/home.css">
 <link rel="stylesheet" href="/owner/setup.css">
+<link rel="stylesheet" href="/owner/thanks.css">
 <link rel="stylesheet" href="/owner/guide.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
@@ -154,6 +155,8 @@
         <h1 class="s-paid-title"><span class="s-paid-word">Paid</span> <span class="num" id="doneAmt"></span></h1>
         <p class="s-paid-sub" id="doneSub"></p>
         <button class="p-tile p-print button-primary" type="button" id="printBtn"><i data-art="print"></i><span>Print</span></button>
+        <!-- The thank-you text: painted by owner.mjs. Never shown in Customer View, never for someone who opted out. -->
+        <div class="t-slot owner-only" id="thankSlot" hidden></div>
         <button class="p-tile p-next s-next" type="button" id="nextCustomer"><span>Next Customer</span><i data-ic="next"></i></button>
         <div class="s-paid-row">
           <div class="o-save owner-only" id="saveBox">
@@ -248,6 +251,13 @@
   <div class="s-opt" id="unitBox"><div class="chips s-wide" id="units"></div></div>
   <div class="s-opt" id="coinMode" hidden><div class="chips s-wide"><button type="button" data-cm="count">Count</button><button type="button" data-cm="face">Face Value</button></div></div>
   <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
+</div></div>
+
+<div class="sheet" id="thankSheet" hidden><div class="sheet-card t-card">
+  <div class="sheet-head"><h2>Text Them A Thank You</h2><button class="x" type="button" data-close>Close</button></div>
+  <label class="o-field" for="thankPhone"><span>Their Phone</span>
+    <input id="thankPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="(713) 555-0100"></label>
+  <div id="thankBody"></div>
 </div></div>
 
 <div class="sheet" id="confirmSheet" hidden><div class="sheet-card">

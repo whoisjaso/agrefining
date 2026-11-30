@@ -336,7 +336,7 @@ async function run(label, viewport, isMobile, who) {
   assert.match(await page.innerText("#receiptHost"), /Cash/, "the receipt says how he paid");
   const mark = await page.evaluate(() => document.querySelector(".s-paid .done-mark svg").getBoundingClientRect().height);
   assert.ok(mark >= 100, `the paid check mark is big (${mark}px)`);
-  const nb = await page.evaluate(() => ({ bottom: Math.max(...["#printBtn", "#nextCustomer", "#saveCustomer", "#pdfBtn"].map((q) => document.querySelector(q).getBoundingClientRect().bottom)), vh: innerHeight, y: scrollY }));
+  const nb = await page.evaluate(() => ({ bottom: Math.max(...["#printBtn", "#thankBtn", "#nextCustomer", "#saveCustomer", "#pdfBtn"].map((q) => document.querySelector(q).getBoundingClientRect().bottom)), vh: innerHeight, y: scrollY }));
   assert.ok(nb.y === 0 && nb.bottom <= nb.vh, `${label}: every paid button is on the first screen (ends at ${nb.bottom} of ${nb.vh})`);
   await shot(page, tag("08-paid"), "#paid");
   await shot(page, tag("09-receipt"), "#receiptHost");
@@ -353,7 +353,7 @@ async function run(label, viewport, isMobile, who) {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#pdfBtn")]);
   assert.equal(download.suggestedFilename(), "Receipt-AG-1001.pdf");
   assert.equal(await page.evaluate(() => { let n = 0; window.print = () => { n++; }; document.querySelector("#printBtn").click(); return n; }), 1, "Print Receipt opens the print dialog");
-  await guideIs(page, "paid, printed", "#nextCustomer", "Tap Next Customer");
+  await guideIs(page, "paid, printed", "#thankBtn", "Tap Text Thank You");
 
   // 6. Save the customer from the paid screen
   await page.click("#saveCustomer");
@@ -509,7 +509,7 @@ async function run(label, viewport, isMobile, who) {
   // a device from before this change (it only counted finished sales) is treated as having used every sale step
   await page.evaluate(() => { localStorage.setItem("agowner:guide", JSON.stringify({ sales: 2 })); window.__ag.guide.update(); });
   assert.equal(await page.evaluate(() => ["pick", "weigh", "pay", "print"].every((k) => !window.__ag.guide.on(k)) && window.__ag.guide.on("home")), true, "an older device keeps quiet on the sale, and shows the new Home hint once");
-  await page.evaluate(() => { const g = { used: {}, seen: {} }; for (const k of ["home", "pick", "items", "coin", "weigh", "next", "pay", "paid", "print", "nextCustomer"]) g.used[k] = true; localStorage.setItem("agowner:guide", JSON.stringify(g)); window.__ag.guide.update(); });
+  await page.evaluate(() => { const g = { used: {}, seen: {} }; for (const k of ["home", "pick", "items", "coin", "weigh", "next", "pay", "paid", "print", "thank", "nextCustomer"]) g.used[k] = true; localStorage.setItem("agowner:guide", JSON.stringify(g)); window.__ag.guide.update(); });
   assert.equal(await page.evaluate(() => window.__ag.guide.on()), false, "with everything used, nothing is left to show");
   // Show Me How brings the whole lesson back for one sale
   await page.click("#moreBtn"); await page.click("#showGuide");
@@ -984,8 +984,132 @@ async function runHeader(label, viewport, isMobile) {
   console.log(`${label}: ok`);
 }
 
+// The thank-you text on the Paid screen: one step between Print and Next Customer. Texts only ever leave from his own
+// phone through an sms: link; the test stops the link from leaving the page and reads where it would have gone.
+async function runThank(label, viewport, isMobile) {
+  const { context, page, errors } = await open(viewport, isMobile);
+  const tag = (n) => `thank-${label}-${n}`;
+  const CONSENT = "One thank-you text with a review link. Reply STOP to opt out. Msg & data rates may apply.";
+  await page.goto(`${base}/owner`);
+  await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+  await toSale(page);
+  await page.waitForFunction(() => document.querySelector("#silverText").textContent.includes("$31.50"));
+  const sale = async () => { await page.click('#quick [data-mat="sterling"]'); for (const k of ["2", "5", "0"]) await page.click(`#pad [data-k="${k}"]`); await page.click("#toPay"); await page.click("#payBtn"); await page.click('#paidBy [data-p="Cash"]'); await page.waitForSelector("#printBtn", { state: "visible" }); await settle(page, 900); };
+  const print = () => page.evaluate(() => { window.print = () => {}; document.querySelector("#printBtn").click(); });
+  const has = (sel, cls) => page.evaluate(([s, c]) => document.querySelector(s).classList.contains(c), [sel, cls]);
+  const filled = () => page.evaluate(() => ["#printBtn", "#thankBtn", "#nextCustomer"].filter((s) => { const el = document.querySelector(s); return el && el.getClientRects().length && (el.classList.contains("button-primary") || el.classList.contains("button-pay")); }));
+  const customers = () => page.evaluate(() => JSON.parse(localStorage.getItem("agowner:customers") || "[]"));
+  const firstScreen = async (what) => { const f = await page.evaluate(() => ({ y: scrollY, vh: innerHeight, side: document.documentElement.scrollWidth - innerWidth, bottom: Math.max(...["#printBtn", "#thankBtn", "#thankSent", "#nextCustomer", "#saveBox", "#pdfBtn"].map((q) => document.querySelector(q)).filter((el) => el && el.getClientRects().length).map((el) => el.getBoundingClientRect().bottom)) }));
+    assert.ok(f.y === 0 && f.bottom <= f.vh + 0.5, `${label} ${what}: every paid button is on the first screen (ends at ${f.bottom} of ${f.vh})`); assert.ok(f.side <= 1, `${label} ${what}: nothing runs off the side`); };
+  const PHONE = "(713) 555-0144", E164 = "+17135550144";
+
+  // 1. A walk-in: the step is offered, in order after Print, and skipping it costs nothing.
+  await sale();
+  assert.equal((await page.innerText("#thankBtn")).trim(), "Text Thank You");
+  assert.equal(await page.getAttribute("#thankBtn", "data-state"), "ask");
+  assert.deepEqual(await page.evaluate(() => ["printBtn", "thankBtn", "nextCustomer"].map((id) => document.getElementById(id).getBoundingClientRect().top)).then((t) => t[0] < t[1] && t[1] < t[2]), true, "Print, then Text Thank You, then Next Customer");
+  assert.deepEqual(await filled(), ["#printBtn"], "before printing, only Print is filled");
+  await tapOk(page, `${label} paid`, ".s-paid"); await textOk(page, `${label} paid`, ".s-paid"); await firstScreen("paid");
+  assert.equal(await words(page, ".s-paid"), true, "no sentences on the paid screen");
+  await page.click("#nextCustomer");
+  assert.equal(await page.isVisible("#entry"), true, "Next Customer is still one tap, with no thank-you sent");
+  assert.deepEqual(await customers(), [], "skipping saves nothing and sends nothing");
+
+  // 2. The usual path: print, tap Text Thank You, type the phone, tick the yes, Send Text.
+  await sale(); await print();
+  assert.deepEqual(await filled(), ["#thankBtn"], "after printing, Text Thank You is the one filled button");
+  await guideIs(page, "paid, printed", "#thankBtn", "Tap Text Thank You");
+  await firstScreen("paid, printed");
+  await shot(page, tag("1-paid-before"));
+  await page.click("#thankBtn");
+  await page.waitForSelector("#thankSheet", { state: "visible" });
+  assert.equal((await guide(page)).on, false, "no guide over the sheet");
+  assert.equal((await page.innerText("#thankSheet h2")).trim(), "Text Them A Thank You");
+  assert.equal(await page.locator("#thankSheet input:not([type=checkbox])").count(), 1, "one field: their phone");
+  assert.equal(await page.locator("#thankSheet input[type=checkbox]").count(), 1, "one yes");
+  const fine = await page.evaluate(() => { const el = document.querySelector("#thankOk").closest("label").querySelector("small"); return { text: el.innerText, px: parseFloat(getComputedStyle(el).fontSize) }; });
+  assert.equal(fine.text, CONSENT, "the consent line, word for word"); assert.ok(fine.px >= 18, `consent small print is legible (${fine.px}px)`);
+  assert.equal(await page.isChecked("#thankOk"), false, "the yes is never ticked for a new customer");
+  assert.equal(await page.isDisabled("#thankSend"), true, "nothing to send yet");
+  await page.fill("#thankPhone", PHONE);
+  assert.equal(await page.isDisabled("#thankSend"), true, "a phone alone is not a yes");
+  await page.check("#thankOk");
+  const href = await page.getAttribute("a#thankSend", "href");
+  assert.ok(href.startsWith(`sms:${E164}?&body=`), "the text goes from his own phone");
+  assert.match(decodeURIComponent(href), /agrefining\.com\/r Reply STOP to opt out\.$/, "English gets the /r review link");
+  await page.click('#thankSheet [data-lang="es"]');
+  assert.match(decodeURIComponent(await page.getAttribute("a#thankSend", "href")), /agrefining\.com\/resena Responda STOP/, "Spanish gets /resena");
+  await page.click('#thankSheet [data-lang="en"]');
+  await tapOk(page, `${label} thank sheet`, "#thankSheet"); await textOk(page, `${label} thank sheet`, "#thankSheet");
+  const card = await page.evaluate(() => { const c = document.querySelector("#thankSheet .sheet-card"); return { over: c.scrollHeight - c.clientHeight, side: document.documentElement.scrollWidth - innerWidth }; });
+  assert.ok(card.side <= 1, `${label}: the sheet stays inside the screen`);
+  await shot(page, tag("2-sheet"));
+  await page.click("a#thankSend");
+  assert.equal(await page.evaluate(() => window.__lastHref), href, "one tap opens Messages with the thank-you ready");
+  await page.waitForSelector("#thankSheet", { state: "hidden" });
+  assert.equal((await page.innerText("#thankSent")).trim(), "Thank You Sent");
+  assert.equal(await page.locator("#thankBtn").count(), 0, "it is not offered twice for the same receipt");
+  assert.deepEqual(await filled(), ["#nextCustomer"], "then Next Customer is the one filled button");
+  assert.equal(await page.isVisible("#savedLine"), true, "the customer is saved without a Save Customer trip"); assert.equal(await page.isVisible("#saveCustomer"), false);
+  let book = await customers(); const no1 = await page.evaluate(() => String(window.__ag.state.paid.no));
+  assert.equal(book.length, 1); assert.equal(book[0].phone, "7135550144"); assert.equal(book[0].ok_text, true); assert.ok(book[0].consent_at && book[0].consent_version, "the yes is dated");
+  assert.equal(book[0].orders.length, 1); assert.equal(book[0].orders[0].receipt_no, no1);
+  assert.deepEqual(book[0].thanks.map((t) => [t.receipt_no, t.channel]), [[no1, "sms-own-phone"]], "the thank-you is on record");
+  assert.equal(await page.evaluate((id) => window.__ag.history()[0].customerId === id, book[0].id), true, "the receipt is tied to the customer");
+  assert.equal(JSON.stringify(book).includes("spread"), false, "no private margin in the book");
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:guide")).used.thank), true, "the hint retired when he used it");
+  await settle(page, 600); await firstScreen("paid, thanked");
+  await tapOk(page, `${label} paid, thanked`, ".s-paid"); await textOk(page, `${label} paid, thanked`, ".s-paid");
+  await shot(page, tag("3-paid-after"));
+  await page.reload(); await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+
+  // 3. They come back: the phone alone brings the yes along. One more tap sends it.
+  await sale(); await print();
+  assert.equal(await page.evaluate(() => { const g = document.querySelector(".g-ring"); return g.classList.contains("is-on") ? g.dataset.words : ""; }).then((w) => w !== "Tap Text Thank You"), true, "the retired hint does not come back");
+  await page.click("#thankBtn"); await page.fill("#thankPhone", PHONE);
+  await page.waitForSelector("#thankSheet .o-returning");
+  assert.equal(await page.isChecked("#thankOk"), true, "the yes on file is already ticked");
+  await page.click("a#thankSend"); await page.waitForSelector("#thankSent");
+  book = await customers(); assert.equal(book.length, 1, "no second copy of the same customer"); assert.equal(book[0].orders.length, 2); assert.equal(book[0].thanks.length, 2);
+  await page.click("#nextCustomer");
+
+  // 4. A receipt already tied to a customer with a yes and a phone: the button itself is the text. One tap.
+  await sale();
+  await page.evaluate((id) => { const r = window.__ag.history()[0]; window.__ag.linkReceipt(r.no, id); window.__ag.render(); }, book[0].id);
+  assert.equal(await page.getAttribute("#thankBtn", "data-state"), "ready");
+  const ready = await page.getAttribute("a#thankBtn", "href"); assert.ok(ready.startsWith(`sms:${E164}?&body=`));
+  await page.click("a#thankBtn"); await page.waitForSelector("#thankSent");
+  assert.equal(await page.isVisible("#thankSheet"), false, "no sheet, no typing");
+  book = await customers(); assert.equal(book[0].orders.length, 3, "the sale joined their page"); assert.equal(book[0].thanks.length, 3);
+  await page.click("#nextCustomer");
+
+  // 5. Someone who replied STOP is never offered a text, by phone or by receipt.
+  await page.evaluate((id) => window.__owner.book.stop(id), book[0].id);
+  await sale(); await print();
+  await page.click("#thankBtn"); await page.fill("#thankPhone", PHONE);
+  await page.waitForSelector("#thankOff");
+  assert.equal(await page.locator("#thankSend").count(), 0, "no Send Text for someone who opted out"); assert.equal(await page.locator("#thankOk").count(), 0);
+  await page.click("#thankSheet [data-close]");
+  await page.evaluate((id) => { const r = window.__ag.history()[0]; window.__ag.linkReceipt(r.no, id); window.__ag.render(); }, book[0].id);
+  assert.equal(await page.isVisible("#thankSlot"), false, "and nothing is offered on the Paid screen");
+  assert.deepEqual(await filled(), ["#nextCustomer"], "Next Customer is the filled button");
+  assert.equal((await customers())[0].thanks.length, 3, "nothing more was recorded");
+  await page.click("#nextCustomer");
+
+  // 6. Customer View never shows it.
+  await sale();
+  await page.click("#toCustomer");
+  assert.equal(await page.isVisible("#thankSlot"), false, "hidden in Customer View");
+  await page.click("#viewBtn");
+  assert.deepEqual(errors, [], `${label} console errors`);
+  await context.close();
+  console.log(`${label}: ok`);
+}
+
 const marginOnly = process.argv.includes("--margin-only");
 const headerOnly = process.argv.includes("--header-only");         // only the header runs, for a quick look
+const thankOnly = process.argv.includes("--thank-only");          // only the thank-you runs, for a quick look
+if (thankOnly) { try { for (const [w, h, m] of [[320, 568, true], [390, 844, true], [820, 1180, false], [1440, 900, false]]) await runThank(`${w}x${h}`, { width: w, height: h }, m); console.log("OWNER_THANK_OK"); } finally { await browser.close(); server.close(); } process.exit(0); }
 const deskOnly = process.argv.includes("--desk-only");            // only the wide-screen runs, for a quick look       // only the My Margins runs, for a quick look
 try {
   if (!marginOnly && !deskOnly && !headerOnly) {                                                    // reduced motion: the guide still shows, but it holds still
@@ -1013,6 +1137,7 @@ try {
   if (!deskOnly && !headerOnly) await runMargin("margin 820x1180", { width: 820, height: 1180 }, false);
   if (!marginOnly && !deskOnly && !headerOnly) await run("phone", { width: 390, height: 844 }, true, { first: "Sample", last: "Customer 1", phone: "(713) 555-0101", email: "sample1@example.com" });
   if (!marginOnly && !deskOnly && !headerOnly) await run("ipad", { width: 820, height: 1180 }, false, { first: "Sample", last: "Customer 2", phone: "(281) 555-0102", email: "sample2@example.com" });
+  if (!marginOnly && !deskOnly && !headerOnly) for (const [w, h, m] of [[320, 568, true], [390, 844, true], [820, 1180, false], [1440, 900, false]]) await runThank(`${w}x${h}`, { width: w, height: h }, m);
   console.log("OWNER_BROWSER_OK");
 } finally {
   await browser.close(); server.close();

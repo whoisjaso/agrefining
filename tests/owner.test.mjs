@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import handler, { sign, verify, readCookie, COOKIE } from "../api/owner.js";
-import { createBook, normalizePhone, smsHref, mailtoHref, thankYouMessage, orderFromReceipt, canThank, splitName } from "../src/owner/book.mjs";
+import { createBook, normalizePhone, smsHref, mailtoHref, thankYouMessage, orderFromReceipt, canThank, thankState, splitName } from "../src/owner/book.mjs";
 
 const CODE = `test-${Math.random().toString(36).slice(2)}`;
 const env = { OWNER_ACCESS_CODE: CODE, OWNER_COOKIE_SECRET: "unit-test-secret" };
@@ -85,8 +85,44 @@ test("book: saves by phone, one order per receipt, never the private margin", ()
   assert.match(book.exportCsv(), /"Sample Customer 1","\(713\) 555-0101"/);
 });
 
+test("thank-you on the Paid screen: asked once, one tap when the yes is on file, never after STOP", () => {
+  const store = new Map(), storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+  const book = createBook(storage);
+  const order = (no) => orderFromReceipt({ no, at: "2026-11-30T16:00:00.000Z", paidBy: "Cash", total: 10, lines: [{ title: "Sterling Silver", weight: "10 g", amount: 10 }] });
+  assert.equal(thankState(null, 2001), "ask", "a walk-in is asked for a phone and a yes");
+  const noYes = book.save({ phone: "(713) 555-0144" }, order(2001));
+  assert.equal(thankState(noYes, 2001), "ask", "a phone alone is not a yes");
+  // sending from the Paid screen: one save sets the yes, attaches the sale, and the thank-you goes on record
+  const c = book.save({ id: noYes.id, phone: "7135550144", ok_text: true, lang: "en" }, order(2001));
+  assert.equal(book.all().length, 1); assert.equal(c.orders.length, 1); assert.ok(c.consent_at && c.consent_version);
+  assert.equal(thankState(c, 2001), "ready");
+  assert.match(decodeURIComponent(smsHref(c)), /^sms:\+17135550144\?&body=.*agrefining\.com\/r Reply STOP to opt out\.$/);
+  assert.match(decodeURIComponent(smsHref({ ...c, lang: "es" })), /agrefining\.com\/resena Responda STOP/);
+  assert.match(thankYouMessage({ first: "", phone: c.phone }), /AG Refining, friend\./, "no name on the sale still reads well");
+  const sent = book.markThanked(c.id, 2001, "sms-own-phone");
+  assert.equal(thankState(sent, 2001), "sent", "never twice for one receipt");
+  assert.equal(thankState(sent, 2002), "ready", "their next sale is one tap");
+  assert.equal(book.markThanked(c.id, 2001, "sms-own-phone").thanks.length, 1, "a second tap does not add a second record");
+  book.stop(c.id);
+  assert.equal(thankState(book.get(c.id), 2002), "off", "never offered after STOP");
+  assert.equal(thankState(book.get(c.id), 2001), "off");
+  // the same words and the same link for everyone: nothing in the message depends on the sale or the customer's history
+  assert.equal(thankYouMessage({ first: "A" }).replace("A.", ""), thankYouMessage({ first: "B" }).replace("B.", ""));
+});
+
+test("owner guide: the thank-you hint follows the same retire rule", () => {
+  const guide = readFileSync(new URL("../src/owner/guide.mjs", import.meta.url), "utf8");
+  assert.match(guide, /"print", "thank", "nextCustomer"\]/, "the hint sits between Print and Next Customer");
+  assert.match(guide, /"Tap Text Thank You", "thank"/);
+  const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), owner = readFileSync(new URL("../src/owner/owner.mjs", import.meta.url), "utf8");
+  assert.ok(html.indexOf('id="printBtn"') < html.indexOf('id="thankSlot"') && html.indexOf('id="thankSlot"') < html.indexOf('id="nextCustomer"'), "Print, then the thank-you, then Next Customer");
+  assert.match(html, /Text Them A Thank You/);
+  assert.match(owner, /One thank-you text with a review link\. Reply STOP to opt out\. Msg &amp; data rates may apply\./);
+  assert.equal(/fetch\([^)]*(sms|twilio|message)/i.test(owner), false, "no server text: only the sms: link from his own phone");
+});
+
 test("owner files: no em dashes, no pills, no Stage, noindex", () => {
-  for (const f of ["index.html", "owner.mjs", "owner.css", "sale.mjs", "sale.css", "base.css", "polish.css", "visual.css", "art.css", "flow.css", "easy.css", "calm.css", "margin.css", "home.css", "setup.css", "setup.mjs", "margins.mjs", "sound.mjs", "guide.css", "guide.mjs", "icons.mjs", "art.mjs", "book.mjs", "pdf.mjs"]) {
+  for (const f of ["index.html", "owner.mjs", "owner.css", "sale.mjs", "sale.css", "base.css", "polish.css", "visual.css", "art.css", "flow.css", "easy.css", "calm.css", "margin.css", "home.css", "setup.css", "thanks.css", "setup.mjs", "margins.mjs", "sound.mjs", "guide.css", "guide.mjs", "icons.mjs", "art.mjs", "book.mjs", "pdf.mjs"]) {
     const s = readFileSync(new URL(`../src/owner/${f}`, import.meta.url), "utf8");
     assert.equal(/\u2014/.test(s), false, f);
     assert.equal(/class="[^"]*\b(pill|badge)\b/.test(s), false, f);

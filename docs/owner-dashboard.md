@@ -422,3 +422,63 @@ Before this, the whole guide ran for the first three sales and its ring pulsed w
 
 - `tests/owner-browser.mjs`: a header run at 320x568, 375x667, 390x844, 430x932, 820x1180 and 1440x900 measuring the air between the band and the buttons on Pick, Weigh and Pay (`--header-only` runs just these). The guide checks now cover: each hint retired once used, still retired after a reload, an unused hint still waiting, retirement after three showings, the finite pulse, the older-device case, Show Me How, and no glow under reduced motion.
 - `tests/owner-center.mjs`: unchanged and passing (the hint overlap test at every step).
+
+## Thank-You Text On The Paid Screen
+
+Branch `owner-review-in-sale`. Not merged and not deployed.
+
+Before this, the thank-you text lived only in My Customers, so a finished sale never offered it. Now every finished sale offers it once, on the Paid screen, between Print and Next Customer.
+
+### What Dennis Sees
+
+- **Paid screen order:** Print, Text Thank You, Next Customer. One filled button at a time: Print first, Text Thank You after printing, Next Customer once the text is sent, or when there is nothing to offer.
+- **Skipping costs nothing.** Next Customer is always there and always one tap. Skipping saves nothing and sends nothing.
+- **A walk-in:** tap Text Thank You. A small sheet, "Text Them A Thank You", has one field (Their Phone), one checkbox (Yes, Text, with the consent line under it) and Send Text. English and Espanol sit under Send Text for the times he needs them. Send Text stays off until there is a full phone number and the box is ticked. The box is never ticked for him.
+- **Someone who has been in before:** typing their phone shows "Welcome Back" with their name, and the yes already on file is ticked. One more tap sends it.
+- **A receipt already tied to a saved customer with a yes and a phone:** the Text Thank You button is the text itself. One tap, no sheet, no typing.
+- **After the tap:** his own Messages app opens with the thank-you and the review link filled in. The Paid screen shows "Thank You Sent", the Save Customer tile reads Saved, and Next Customer is the filled button.
+- **Never offered:** to anyone who replied STOP (by phone or by receipt), twice for the same receipt, or in Customer View.
+
+### What Happens Behind The Tap
+
+Sending does the Save Customer trip for him:
+
+1. Saves or updates the customer in the book by phone (`book.save`), with the yes dated and versioned.
+2. Attaches the sale and ties the receipt to the customer (`linkReceipt`).
+3. Records the thank-you against that receipt (`markThanked`, channel `sms-own-phone`).
+
+The name comes from Add Name on the sale when he used it. With no name the message says "friend" and the customer shows by phone number until he edits it.
+
+### Rules Kept
+
+- Texts go only from Dennis's own phone through the `sms:` link. No server text, no paid service, no new account.
+- The consent line is word for word: "One thank-you text with a review link. Reply STOP to opt out. Msg & data rates may apply."
+- No review gating, incentive or filtering. Every customer gets the same message and the same link: `agrefining.com/r` in English, `agrefining.com/resena` in Spanish.
+- "Thank You Sent" means his Messages app was opened with the text ready. The dashboard cannot see whether he pressed send there.
+
+### The Review Link, Checked Nov 30, 2026
+
+`/r` goes to `/reviews`, whose button goes to `https://search.google.com/local/writereview?placeid=ChIJMRKZYGKXQIYRloXurhXnxbc` (`defaultGoogleReviewUrl` in `scripts/build.mjs`). That place ID opens the Google Maps listing for AG Refining, 9125 Airport Blvd Suite B-1, Houston, TX 77061, (281) 898-2719, with the right hours and website. It is correct and was not changed.
+
+One thing to flag, not changed here: the listing's category reads "Gold dealer" on Google Maps. The site makes no gold claims until Dennis confirms in writing, so the category is worth a look in the Business Profile.
+
+### Guide
+
+One new hint, "Tap Text Thank You", on the same rule as the rest (`agowner:guide`): three pulses, retires for good the first time he taps the button, and retires by itself after three showings he ignores. While it is still wanted it shows after printing; once retired, the guide goes straight to Next Customer. A device that used the dashboard before this change still sees the new hint.
+
+### Layout
+
+- Phone and iPad: the new button sits in the column between Print and Next Customer. Everything on the Paid screen is on the first screen at 320x568, 390x844 and 820x1180.
+- A short phone and a wide screen (1024px and up): the green check sits beside the amount, so the three buttons and the Save and PDF row fit without scrolling.
+- Also fixed on short phones: the word "Paid" is 18px and Next Customer is 64px tall.
+
+### Files
+
+`src/owner/owner.mjs` (the step and its sheet), `src/owner/book.mjs` (`thankState`), `src/owner/sale.mjs` (one event after the Paid screen paints), `src/owner/guide.mjs`, `src/owner/index.html`, new `src/owner/thanks.css`. Sale math, storage keys, auth, the `/api` routes, the receipt, the PDF and `/desk` are untouched.
+
+### Tests And Shots
+
+- `tests/owner.test.mjs`: `thankState` (ask, ready, sent, off), the English and Spanish links, one record per receipt, and the guide and markup order.
+- `tests/owner-browser.mjs`: a thank-you run at 320x568, 390x844, 820x1180 and 1440x900 (`--thank-only` runs just these): skip with no penalty, the fill order, the sheet, the consent line, both languages, the saved customer, the tied receipt, the record, a returning customer, the one-tap case, STOP, and Customer View.
+- `tests/owner-center.mjs`: the hint overlap test covers the new hint.
+- Shots in `docs/owner-review-shots/`: phone, iPad and desktop, each as paid before the tap, the sheet, and paid after.
