@@ -396,3 +396,29 @@ Phones and the iPad stack the picture over the question. At 1024px and up the pi
 - **My Money:** Set My Numbers / Change My Answers sits at the top of My Numbers, right under the two figures, in view without scrolling on phones and wide screens. On wide screens the item cards are a compact grid of pictures, five across.
 - **Today and This Week** are on Home and My Money only. The line is gone from Customers and from Receipts (each receipt still shows what it made).
 - **Home on wide screens:** the three cards always sit level. The hover effect is a deeper shadow only; it used to lift the card under the pointer by 3px.
+
+## Header Room And A Guide That Retires
+
+Branch `owner-polish-2`, from `main` after PR #26. **Not merged and not deployed.** Only `src/owner/home.css`, `src/owner/guide.mjs`, `src/owner/guide.css` and the tests changed. Sale math, storage of sales and customers, auth, the `/api` routes, the consent line and `/desk` are untouched.
+
+### The sale header
+
+The Owner View band ends in a 5px gold rule that overlaps the top of the header, and Home, Help and Menu (or Back and the step dots) used to start right at it. The button row now stands clear: 13px under the rule on phones, 10px on short phones, more on the iPad and desktop. On a 320px phone the band's own side margins give a little so "Only You See This" and Hide Numbers are not pressed together. "Owner View" stays Title Case at 18px or more, with no logo, pills or badges. Every sale step still fits 320x568, 390x844, 820x1180, 1024x768 and 1440x900 without scrolling.
+
+### The guide
+
+The only glow or pulse on `/owner` is the guide ring (the other animations are one-shot: the paid check, screens sliding in, sheets rising). It now follows one rule, **guide once, then get out of the way**:
+
+- **Each hint retires when he first uses what it points at.** There are ten: Start A Sale on Home, the item tiles, the full item list, the coin picker, the number pad, Next, Pay Them, how he paid, Print and Next Customer. A tap inside the ringed control retires that hint (so does typing a number on a keyboard for the pad). It is saved on the device (`localStorage`, key `agowner:guide`, as `used`) and never shows again, including after a reload.
+- **A hint he never acts on also retires**, after three showings (counted once per sale). Nothing asks forever.
+- **The ring never loops.** It pulses three times when a hint comes up, then holds still.
+- **Reduced motion gets no glow:** no pulse and no halo, only a plain 3px gold line where to tap.
+- **Show Me How** in the Menu still brings the whole lesson back for one sale, whatever has been retired.
+- A device from before this change only kept a count of finished sales. If it finished at least one, every sale hint counts as used; the Home hint, which is newer, shows once.
+
+Before this, the whole guide ran for the first three sales and its ring pulsed without end while it was up.
+
+### Tests
+
+- `tests/owner-browser.mjs`: a header run at 320x568, 375x667, 390x844, 430x932, 820x1180 and 1440x900 measuring the air between the band and the buttons on Pick, Weigh and Pay (`--header-only` runs just these). The guide checks now cover: each hint retired once used, still retired after a reload, an unused hint still waiting, retirement after three showings, the finite pulse, the older-device case, Show Me How, and no glow under reduced motion.
+- `tests/owner-center.mjs`: unchanged and passing (the hint overlap test at every step).
