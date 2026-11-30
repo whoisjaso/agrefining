@@ -482,3 +482,13 @@ One new hint, "Tap Text Thank You", on the same rule as the rest (`agowner:guide
 - `tests/owner-browser.mjs`: a thank-you run at 320x568, 390x844, 820x1180 and 1440x900 (`--thank-only` runs just these): skip with no penalty, the fill order, the sheet, the consent line, both languages, the saved customer, the tied receipt, the record, a returning customer, the one-tap case, STOP, and Customer View.
 - `tests/owner-center.mjs`: the hint overlap test covers the new hint.
 - Shots in `docs/owner-review-shots/`: phone, iPad and desktop, each as paid before the tap, the sheet, and paid after.
+
+## Thank-You Sheet: Simpler, Self-Formatting, With Sound
+
+Branch `owner-thanks-simple`. Not merged and not deployed. Jason asked for it to be extremely simple, with a sound, and for the phone number to format by itself.
+
+- **The sheet is three things:** Their Phone, the Yes, Text box with the consent line, and Send Text. The English and Espanol row is gone. A saved customer's language still picks the link (`/r` or `/resena`); a new customer gets English. Language can still be set from the customer's page.
+- **The phone sets itself as he types.** He types digits only and sees (713) 555-0144. A leading 1 is dropped, digits past ten are ignored, and Backspace always removes a digit. The same applies to the phone field in Save Customer, Add Customer and Edit Customer (`typePhone` in `src/owner/book.mjs`).
+- **Sound.** A soft tick for each digit typed, and the gentle chime (the one Paid and Print use) when the thank-you goes out, from the sheet or from the one-tap button. No new sound files. Menu, Sound still turns it all off.
+- The consent line, the `sms:` link from his own phone, no gating, STOP handling, once per receipt, and Next Customer in one tap are unchanged.
+- Tests: `typePhone` in `tests/owner.test.mjs`; the thank-you run in `tests/owner-browser.mjs` types raw digits, checks the format, the ticks, the chime and that the sheet holds only three controls. Shots in `docs/owner-review-shots/` were retaken.

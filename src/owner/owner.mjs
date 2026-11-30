@@ -1,8 +1,8 @@
 /* AG Refining owner dashboard: sign-in, receipts, My Customers and the thank-you flow.
    The sale is the one-screen calculator in sale.mjs, loaded only after the server accepts the owner code. */
-import { createBook, normalizePhone, formatPhone, splitName, fullName, thankYouMessage, smsHref, mailtoHref, canThank, thankState,
+import { createBook, normalizePhone, formatPhone, splitName, fullName, thankYouMessage, smsHref, mailtoHref, canThank, thankState, typePhone,
   orderFromReceipt, totalCents, lastOrder, bookSummary } from "./book.mjs";
-import { soundInit } from "./sound.mjs";
+import { soundInit, play } from "./sound.mjs";
 import { icon, hydrateIcons } from "./icons.mjs";
 import { hydrateArt } from "./art.mjs";
 hydrateIcons(); hydrateArt(); soundInit();
@@ -152,7 +152,7 @@ function paintThank(r, c) {
   next.classList.toggle("button-pay", nextFilled); next.classList.toggle("button-secondary", !nextFilled);
 }
 function thanked(customerId, r) {                       // the phone's Messages app is opening: keep the record, then tidy the screen
-  book.markThanked(customerId, r.no, SMS);
+  book.markThanked(customerId, r.no, SMS); play("done");   // the same gentle chime as Paid and Print
   setTimeout(() => { $("#thankSheet").hidden = true; tk = null; ag.render(); ag.guide.update(); ag.toast("Thank You Sent"); }, 400);
 }
 $("#thankSlot").addEventListener("click", (e) => {
@@ -182,14 +182,16 @@ function renderThank() {
     ${known ? `<p class="o-returning"><b>Welcome Back, ${esc(fullName(known))}</b></p>` : ""}
     <label class="o-check"><input type="checkbox" id="thankOk" ${tk.ok ? "checked" : ""}><span><b>Yes, Text</b><small>One thank-you text with a review link. Reply STOP to opt out. Msg &amp; data rates may apply.</small></span></label>
     ${href ? `<a class="button button-primary big wide" id="thankSend" href="${esc(href)}">${icon("text")}Send Text</a>`
-      : `<button class="button button-primary big wide" type="button" id="thankSend" disabled>${icon("text")}Send Text</button>`}
-    <div class="seg big-seg o-lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${lang === "en"}">English</button><button type="button" data-lang="es" aria-pressed="${lang === "es"}">Español</button></div>`;
+      : `<button class="button button-primary big wide" type="button" id="thankSend" disabled>${icon("text")}Send Text</button>`}`;
 }
-$("#thankPhone").addEventListener("input", (e) => { if (!tk) return; tk.phone = e.target.value; thankMatch(); renderThank(); });
+// The number sets itself as he types, with a soft tick for each digit.
+$("#thankPhone").addEventListener("input", (e) => { if (!tk) return;
+  const was = tk.phone.replace(/\D/g, "").length, shown = typePhone(e.target.value);
+  e.target.value = shown; tk.phone = shown; if (shown.replace(/\D/g, "").length > was) play("key");
+  thankMatch(); renderThank(); });
 $("#thankBody").addEventListener("change", (e) => { if (tk && e.target.id === "thankOk") { tk.ok = e.target.checked; renderThank(); } });
 $("#thankBody").addEventListener("click", (e) => {
   if (!tk) return;
-  const lang = e.target.closest("[data-lang]"); if (lang) { tk.lang = lang.dataset.lang; return renderThank(); }
   if (!e.target.closest("a#thankSend")) return;
   // Sending saves or updates the customer, ties the receipt to them and records the thank-you. No separate Save Customer trip.
   const digits = normalizePhone(tk.phone), details = { id: tk.id, phone: digits, ok_text: true, lang: tk.lang };
@@ -400,10 +402,11 @@ $("#flow").addEventListener("click", (e) => {
 $("#flow").addEventListener("input", (e) => {
   if (!flow || !e.target.dataset.f) return;
   const f = flow, key = e.target.dataset.f; f.c[key] = e.target.value;
+  if (key === "phone") { e.target.value = f.c.phone = typePhone(e.target.value); }
   if (key === "phone" && !f.existing && !f.edit) {
     const m = book.byPhone(e.target.value);
     if (m) { Object.assign(f.c, { first: m.first, last: m.last, email: m.email || f.c.email, lang: m.lang, ok_text: m.ok_text, ok_email: m.ok_email }); f.id = m.id; }
-    const pos = e.target.selectionStart; renderFlow(); const inp = $("#flowSheet [data-f=phone]"); if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+    renderFlow(); const inp = $("#flowSheet [data-f=phone]"); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     return;
   }
   const next = $("#flowSheet [data-next]"); if (next && f.step === 1) next.disabled = !(f.c.first && normalizePhone(f.c.phone));

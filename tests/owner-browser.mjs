@@ -1031,21 +1031,32 @@ async function runThank(label, viewport, isMobile) {
   assert.equal(fine.text, CONSENT, "the consent line, word for word"); assert.ok(fine.px >= 18, `consent small print is legible (${fine.px}px)`);
   assert.equal(await page.isChecked("#thankOk"), false, "the yes is never ticked for a new customer");
   assert.equal(await page.isDisabled("#thankSend"), true, "nothing to send yet");
-  await page.fill("#thankPhone", PHONE);
+  // he types only digits: the number sets itself, drops a leading 1, stops at ten, and Backspace still works
+  await page.evaluate(() => { window.__sound.played.length = 0; });
+  await page.locator("#thankPhone").pressSequentially("17135550");
+  assert.equal(await page.inputValue("#thankPhone"), "(171) 355-50", "partway through, it is already taking shape");
+  await page.locator("#thankPhone").pressSequentially("144");
+  assert.equal(await page.inputValue("#thankPhone"), PHONE, "eleven digits starting with 1 become a clean ten-digit number");
+  await page.locator("#thankPhone").pressSequentially("99");
+  assert.equal(await page.inputValue("#thankPhone"), PHONE, "extra digits are ignored");
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Backspace");
+  assert.equal(await page.inputValue("#thankPhone"), "(713) 55", "Backspace removes a digit every time");
+  await page.locator("#thankPhone").pressSequentially("50144");
+  assert.equal(await page.inputValue("#thankPhone"), PHONE);
+  assert.ok(await page.evaluate(() => window.__sound.played.filter((s) => s === "key").length) >= 10, "a soft tick for each digit");
+  assert.equal(await page.locator("#thankSheet .sheet-card").evaluate((c) => c.querySelectorAll("input, button:not([data-close]), a").length), 3, "the sheet is the phone, the yes and Send Text, nothing else");
   assert.equal(await page.isDisabled("#thankSend"), true, "a phone alone is not a yes");
   await page.check("#thankOk");
   const href = await page.getAttribute("a#thankSend", "href");
   assert.ok(href.startsWith(`sms:${E164}?&body=`), "the text goes from his own phone");
   assert.match(decodeURIComponent(href), /agrefining\.com\/r Reply STOP to opt out\.$/, "English gets the /r review link");
-  await page.click('#thankSheet [data-lang="es"]');
-  assert.match(decodeURIComponent(await page.getAttribute("a#thankSend", "href")), /agrefining\.com\/resena Responda STOP/, "Spanish gets /resena");
-  await page.click('#thankSheet [data-lang="en"]');
   await tapOk(page, `${label} thank sheet`, "#thankSheet"); await textOk(page, `${label} thank sheet`, "#thankSheet");
   const card = await page.evaluate(() => { const c = document.querySelector("#thankSheet .sheet-card"); return { over: c.scrollHeight - c.clientHeight, side: document.documentElement.scrollWidth - innerWidth }; });
   assert.ok(card.side <= 1, `${label}: the sheet stays inside the screen`);
   await shot(page, tag("2-sheet"));
   await page.click("a#thankSend");
   assert.equal(await page.evaluate(() => window.__lastHref), href, "one tap opens Messages with the thank-you ready");
+  assert.equal(await page.evaluate(() => window.__sound.played[window.__sound.played.length - 1]), "done", "sending ends on the gentle chime");
   await page.waitForSelector("#thankSheet", { state: "hidden" });
   assert.equal((await page.innerText("#thankSent")).trim(), "Thank You Sent");
   assert.equal(await page.locator("#thankBtn").count(), 0, "it is not offered twice for the same receipt");
@@ -1066,7 +1077,7 @@ async function runThank(label, viewport, isMobile) {
   // 3. They come back: the phone alone brings the yes along. One more tap sends it.
   await sale(); await print();
   assert.equal(await page.evaluate(() => { const g = document.querySelector(".g-ring"); return g.classList.contains("is-on") ? g.dataset.words : ""; }).then((w) => w !== "Tap Text Thank You"), true, "the retired hint does not come back");
-  await page.click("#thankBtn"); await page.fill("#thankPhone", PHONE);
+  await page.click("#thankBtn"); await page.locator("#thankPhone").pressSequentially("7135550144");
   await page.waitForSelector("#thankSheet .o-returning");
   assert.equal(await page.isChecked("#thankOk"), true, "the yes on file is already ticked");
   await page.click("a#thankSend"); await page.waitForSelector("#thankSent");
@@ -1079,7 +1090,10 @@ async function runThank(label, viewport, isMobile) {
   assert.equal(await page.getAttribute("#thankBtn", "data-state"), "ready");
   const ready = await page.getAttribute("a#thankBtn", "href"); assert.ok(ready.startsWith(`sms:${E164}?&body=`));
   await page.click("a#thankBtn"); await page.waitForSelector("#thankSent");
+  assert.equal(await page.evaluate(() => window.__sound.played[window.__sound.played.length - 1]), "done", "the one tap chimes too");
   assert.equal(await page.isVisible("#thankSheet"), false, "no sheet, no typing");
+  // a Spanish speaker's saved language still picks the Spanish link, with nothing to choose on the sheet
+  assert.match(decodeURIComponent(await page.evaluate((c) => { const b = window.__owner.book; return import("/owner/book.js").then((m) => m.smsHref({ ...b.get(c), lang: "es" })); }, book[0].id)), /agrefining\.com\/resena Responda STOP/);
   book = await customers(); assert.equal(book[0].orders.length, 3, "the sale joined their page"); assert.equal(book[0].thanks.length, 3);
   await page.click("#nextCustomer");
 

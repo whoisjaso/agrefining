@@ -7,10 +7,9 @@
 .p-tile.p-thank .ic{height:1.9rem;width:1.9rem}
 .t-sent{align-items:center;color:var(--paid-deep);display:flex;font-size:1.25rem;font-weight:720;gap:.6rem;justify-content:center;margin:0;min-height:3rem}
 .t-sent .ic{height:1.6rem;stroke-width:4;width:1.6rem}
-/* the sheet: their phone, the yes, the language, Send Text */
+/* the sheet: their phone, the yes, Send Text. Nothing else. */
 .t-card .o-field input{font-size:1.6rem;min-height:4.5rem}
 .t-card .o-check{align-items:center}
-.t-card .o-lang{margin:1rem 0 0}
 .t-card .o-returning{margin:0 0 .9rem}
 .t-off{color:var(--ink);font-size:1.25rem;font-weight:700;margin:.5rem 0 1rem;text-align:center}
 #thankSend[disabled]{opacity:.45}

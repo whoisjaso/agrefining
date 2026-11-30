@@ -52,6 +52,7 @@ export function soundInit() {
     if (el.id === "soundLink") { on = !on; writeOn(on); paintRow(); if (on) play("tap"); return; }
     if (el.closest("#pad")) { if (performance.now() - lastKeyAt > 600) play("key"); return; }
     if (el.id === "printBtn") return play("done");
+    if (el.id === "thankSend" || (el.id === "thankBtn" && el.dataset.state === "ready")) return;   // the chime comes when the thank-you is recorded
     if (el.closest("#paidBy [data-p]")) return;            // the chime comes when the sale is recorded as paid
     play("tap");
   }, true);

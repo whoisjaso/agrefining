@@ -20,6 +20,18 @@ export function formatPhone(phone) {
   return d ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(phone || "");
 }
 
+// The phone as he types it: digits only, a leading 1 dropped, ten at most, shown as (713) 555-0144.
+// The closing bracket and the dash only appear once a digit follows them, so Backspace always removes a digit.
+export function typePhone(value) {
+  let d = String(value || "").replace(/\D/g, "");
+  if (d.length > 10 && d.startsWith("1")) d = d.slice(1);
+  d = d.slice(0, 10);
+  if (!d) return "";
+  if (d.length <= 3) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
 export function splitName(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length || /^walk-in customer$/i.test(parts.join(" "))) return { first: "", last: "" };

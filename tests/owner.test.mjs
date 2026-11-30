@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import handler, { sign, verify, readCookie, COOKIE } from "../api/owner.js";
-import { createBook, normalizePhone, smsHref, mailtoHref, thankYouMessage, orderFromReceipt, canThank, thankState, splitName } from "../src/owner/book.mjs";
+import { createBook, normalizePhone, smsHref, mailtoHref, thankYouMessage, orderFromReceipt, canThank, thankState, typePhone, splitName } from "../src/owner/book.mjs";
 
 const CODE = `test-${Math.random().toString(36).slice(2)}`;
 const env = { OWNER_ACCESS_CODE: CODE, OWNER_COOKIE_SECRET: "unit-test-secret" };
@@ -108,6 +108,16 @@ test("thank-you on the Paid screen: asked once, one tap when the yes is on file,
   assert.equal(thankState(book.get(c.id), 2001), "off");
   // the same words and the same link for everyone: nothing in the message depends on the sale or the customer's history
   assert.equal(thankYouMessage({ first: "A" }).replace("A.", ""), thankYouMessage({ first: "B" }).replace("B.", ""));
+});
+
+test("phone field: sets itself as he types", () => {
+  assert.equal(typePhone(""), ""); assert.equal(typePhone("7"), "(7"); assert.equal(typePhone("713"), "(713");
+  assert.equal(typePhone("7135"), "(713) 5"); assert.equal(typePhone("713555"), "(713) 555"); assert.equal(typePhone("7135550"), "(713) 555-0");
+  assert.equal(typePhone("7135550144"), "(713) 555-0144");
+  assert.equal(typePhone("17135550144"), "(713) 555-0144", "a leading 1 is dropped");
+  assert.equal(typePhone("+1 713.555.0144"), "(713) 555-0144"); assert.equal(typePhone("713555014499"), "(713) 555-0144", "ten digits at most");
+  assert.equal(typePhone("(713) "), "(713", "Backspace over the bracket takes it away");
+  assert.equal(normalizePhone(typePhone("7135550144")), "7135550144");
 });
 
 test("owner guide: the thank-you hint follows the same retire rule", () => {
