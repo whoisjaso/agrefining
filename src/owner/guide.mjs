@@ -1,39 +1,55 @@
 /* AG Refining owner dashboard: the first-use guide.
    A soft gold ring and a small hint sit by the one thing to tap on each screen and move along as he goes.
-   It shows by itself for the first few sales on a device, and "Show Me How" in the menu brings it back.
+   Guide once, then get out of the way: each hint shows only until he first uses the thing it points at, and then
+   never again on that device (kept in localStorage). A hint he ignores also retires after a few showings, so nothing
+   nags. The ring pulses a few times and then holds still; it never loops. "Show Me How" in the menu brings the whole
+   lesson back for one sale.
    The ring and the hint ignore taps (pointer-events: none), so a tap always lands on the real control.
    The hint only ever sits on empty background. If there is no free place for it, the ring shows alone. */
 
 const KEY = "agowner:guide";
-const AUTO_SALES = 3;                                  // it shows by itself for this many finished sales
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+export const GUIDE_STEPS = ["home", "pick", "items", "coin", "weigh", "next", "pay", "paid", "print", "nextCustomer"];
+const SALE_STEPS = GUIDE_STEPS.filter((k) => k !== "home");
+export const MAX_SHOWINGS = 3;                          // a hint he never acts on stops after this many showings
 const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} };
+// What this device remembers: which hints he has used, and how often each has been shown.
+// A device from before this change kept only a count of finished sales: anyone who finished a sale has used every sale step.
+function read() {
+  let g = {}; try { g = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+  const used = { ...(g.used || {}) }, seen = { ...(g.seen || {}) };
+  if (!g.used && g.sales >= 1) for (const k of SALE_STEPS) used[k] = true;
+  return { used, seen };
+}
+const retired = (g, key) => g.used[key] === true || (g.seen[key] || 0) > MAX_SHOWINGS;
+function markUsed(key) { const g = read(); if (g.used[key]) return; g.used[key] = true; write(g); }
 
-let ring = null, hint = null, replay = false, getState = null, lastKey = "", raf = 0, until = 0;
+const counted = new Set();                              // a hint counts as shown once per sale, however often the screen redraws
+let ring = null, hint = null, replay = false, getState = null, lastKey = "", raf = 0, until = 0, nowKey = "", nowEl = null;
 
 const visible = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
 const open = (id) => { const s = document.getElementById(id); return !!s && !s.hidden; };
 
-/* What to point at right now: [element, words]. Null means stay out of the way. */
+/* What to point at right now: [element, words, which hint]. Null means stay out of the way. */
 function target() {
   const st = getState ? getState() : null; if (!st) return null;
   const body = document.body.dataset;
   if (body.view === "customer") return null;
-  if (body.screen === "home") return document.querySelector(".o-modal:not([hidden]), .sheet:not([hidden])") ? null : [document.querySelector("#homeSale"), "Tap Start A Sale"];
+  if (body.screen === "home") return document.querySelector(".o-modal:not([hidden]), .sheet:not([hidden])") ? null : [document.querySelector("#homeSale"), "Tap Start A Sale", "home"];
   if (body.screen !== "sale") return null;
   const q = (s) => document.querySelector(s);
   if (document.querySelector(".o-modal:not([hidden])")) return null;
-  if (open("whatSheet")) { if (visible(q("#coins"))) return [q("#coins"), "Tap The Coin"]; if (visible(q("#whatTiles"))) return [q("#whatTiles"), "Tap Your Item"]; return null; }
-  if (open("confirmSheet")) return [q("#paidBy"), "Tap How You Paid"];
+  if (open("whatSheet")) { if (visible(q("#coins"))) return [q("#coins"), "Tap The Coin", "coin"]; if (visible(q("#whatTiles"))) return [q("#whatTiles"), "Tap Your Item", "items"]; return null; }
+  if (open("confirmSheet")) return [q("#paidBy"), "Tap How You Paid", "paid"];
   if ([...document.querySelectorAll(".sheet")].some((s) => !s.hidden)) return null;   // Help, Menu and the rest: no pointing
-  if (st.paid) return st.paid.printed ? [q("#nextCustomer"), "Tap Next Customer"] : [q("#printBtn"), "Tap Print"];
-  if (st.step === "pick") return [q("#quick"), "Tap Your Item"];
-  if (st.step === "weigh") return (parseFloat(st.draft.amount) || 0) > 0 ? [q("#toPay"), "Tap Next"] : [q("#pad"), "Type The Weight"];
-  if (st.step === "pay") return [q("#payBtn"), "Tap Pay Them"];
+  if (st.paid) return st.paid.printed ? [q("#nextCustomer"), "Tap Next Customer", "nextCustomer"] : [q("#printBtn"), "Tap Print", "print"];
+  if (st.step === "pick") return [q("#quick"), "Tap Your Item", "pick"];
+  if (st.step === "weigh") return (parseFloat(st.draft.amount) || 0) > 0 ? [q("#toPay"), "Tap Next", "next"] : [q("#pad"), "Type The Weight", "weigh"];
+  if (st.step === "pay") return [q("#payBtn"), "Tap Pay Them", "pay"];
   return null;
 }
 
-export const guideOn = () => replay || (read().sales || 0) < AUTO_SALES;
+// Is this hint still wanted? During "Show Me How" every hint shows. With no key: is anything left to show at all?
+export const guideOn = (key) => { if (replay) return true; const g = read(); return key ? !retired(g, key) : GUIDE_STEPS.some((k) => !retired(g, k)); };
 
 /* ---- where things are ----
    The hint may only sit on empty background. Everything he reads or taps is an obstacle: every control, every
@@ -89,9 +105,14 @@ function spot(box, w, h, obs, top) {
 let last = null;
 
 function place() {
-  const t = guideOn() ? target() : null;
-  if (!t || !visible(t[0])) { ring.classList.remove("is-on"); hint.classList.remove("is-on"); lastKey = ""; last = null; delete ring.dataset.words; return; }
-  const [el, words] = t, r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+  const t = target(), wanted = t && visible(t[0]) && guideOn(t[2]);
+  if (!wanted) { ring.classList.remove("is-on"); hint.classList.remove("is-on"); lastKey = ""; nowKey = ""; nowEl = null; last = null; delete ring.dataset.words; return; }
+  const [el, words, key] = t, r = el.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+  if (key !== nowKey) {                                 // a hint has just come up: count the showing, and let the ring pulse afresh
+    if (!replay && !counted.has(key)) { counted.add(key); const g = read(); g.seen[key] = (g.seen[key] || 0) + 1; write(g); if (retired(g, key)) { nowKey = ""; nowEl = null; return place(); } }
+    ring.classList.remove("is-on"); void ring.offsetWidth;
+  }
+  nowKey = key; nowEl = el;
   // The ring: 6px outside its target where there is room. Near an edge of the screen it pulls in, so the gold line
   // and its glow are always whole and never run off the screen.
   const out = (room) => Math.max(0, Math.min(6, room - 10));
@@ -115,9 +136,9 @@ function place() {
 function follow() { cancelAnimationFrame(raf); until = performance.now() + 900; const tick = () => { place(); if (performance.now() < until) raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); }
 
 export function guideUpdate() { if (ring) follow(); }
-export function guideSaleDone() {                      // called when he taps Next Customer: one more sale behind him
-  const g = read(); g.sales = (g.sales || 0) + 1; write(g);
+export function guideSaleDone() {                      // called when he taps Next Customer: the "Show Me How" lesson ends with the sale
   if (replay) replay = false;
+  counted.clear();
   guideUpdate();
 }
 export function guideReplay() { replay = true; guideUpdate(); }
@@ -130,6 +151,10 @@ export function guideInit(stateGetter) {
   window.visualViewport?.addEventListener("resize", guideUpdate, { passive: true });
   new MutationObserver(guideUpdate).observe(document.body, { attributes: true, attributeFilter: ["data-screen", "data-view", "data-step", "data-phase"] });
   for (const s of document.querySelectorAll(".sheet, .o-modal")) new MutationObserver(guideUpdate).observe(s, { attributes: true, attributeFilter: ["hidden"] });
+  // He used the thing the hint points at: that hint is done for good. Taps anywhere inside its target count,
+  // and so does typing a number on a keyboard while the hint is on the number pad.
+  document.addEventListener("click", (e) => { if (nowKey && nowEl && nowEl.contains(e.target)) { markUsed(nowKey); guideUpdate(); } }, true);
+  document.addEventListener("keydown", (e) => { if (nowKey === "weigh" && /^[0-9.]$/.test(e.key) && !e.target.closest?.("input,textarea")) { markUsed("weigh"); guideUpdate(); } }, true);
   guideUpdate();
 }
-export const guideDebug = { read, write, key: KEY, get words() { return lastKey; } };
+export const guideDebug = { read, write, key: KEY, get words() { return lastKey; }, get now() { return nowKey; } };

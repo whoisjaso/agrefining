@@ -487,20 +487,40 @@ async function run(label, viewport, isMobile, who) {
   assert.equal(await page.evaluate(() => window.__ag.state.lock.price), 33);
   assert.notEqual((await page.innerText("#payBig")).trim(), dwtPay, "new price changes the payout");
 
-  // 8c. The guide: it stops by itself after three finished sales, and Show Me How brings it back
+  // 8c. The guide: each hint shows only until he first uses what it points at, then never again on this device.
   await page.click("#backBtn"); await page.click("#backBtn");
   assert.equal(await step(), "pick");
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:guide")).sales), 2, "two finished sales so far");
-  assert.equal((await guide(page)).on, true, "still showing on the third sale");
-  await page.evaluate(() => { localStorage.setItem("agowner:guide", JSON.stringify({ sales: 3 })); window.__ag.guide.update(); });
-  assert.equal((await guide(page)).on, false, "after three sales the guide rests");
+  const mem = await page.evaluate(() => JSON.parse(localStorage.getItem("agowner:guide")));
+  for (const k of ["home", "pick", "coin", "weigh", "next", "pay", "paid", "print", "nextCustomer"]) assert.equal(mem.used[k], true, `the "${k}" hint was retired when he used it`);
+  assert.equal((await guide(page)).on, false, "he has tapped an item before: the Pick screen no longer points at the tiles");
+  assert.equal(await page.evaluate(() => window.__ag.guide.on("pick")), false); assert.equal(await page.evaluate(() => window.__ag.guide.on("items")), true, "a hint he has not used yet is still waiting");
+  await page.reload(); await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  assert.equal((await guide(page)).on, false, "it stays retired after a reload: the sale stays quiet");
+  await page.click("#homeBtn"); await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
+  assert.equal((await guide(page)).on, false, "and Home no longer points at Start A Sale");
+  await page.click("#homeSale"); await page.waitForSelector("[data-screen-panel=sale]", { state: "visible" });
+  // a hint he never acts on also retires, after three showings
+  await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("agowner:guide")); g.seen.items = 3; localStorage.setItem("agowner:guide", JSON.stringify(g)); });
+  await page.click("#changeWhat"); await page.waitForSelector("#whatTiles", { state: "visible" });
+  assert.equal((await guide(page)).on, false, "shown three times and never used: it stops asking");
+  await page.click("#whatSheet [data-close]");
+  // the pulse is finite: three slow pulses, then still
+  assert.equal(await page.evaluate(() => { const rule = [...document.styleSheets].flatMap((sh) => { try { return [...sh.cssRules]; } catch { return []; } }).find((r) => r.selectorText === ".g-ring.is-on"); return rule.style.animationIterationCount; }), "3", "the ring never loops forever");
+  // a device from before this change (it only counted finished sales) is treated as having used every sale step
+  await page.evaluate(() => { localStorage.setItem("agowner:guide", JSON.stringify({ sales: 2 })); window.__ag.guide.update(); });
+  assert.equal(await page.evaluate(() => ["pick", "weigh", "pay", "print"].every((k) => !window.__ag.guide.on(k)) && window.__ag.guide.on("home")), true, "an older device keeps quiet on the sale, and shows the new Home hint once");
+  await page.evaluate(() => { const g = { used: {}, seen: {} }; for (const k of ["home", "pick", "items", "coin", "weigh", "next", "pay", "paid", "print", "nextCustomer"]) g.used[k] = true; localStorage.setItem("agowner:guide", JSON.stringify(g)); window.__ag.guide.update(); });
+  assert.equal(await page.evaluate(() => window.__ag.guide.on()), false, "with everything used, nothing is left to show");
+  // Show Me How brings the whole lesson back for one sale
   await page.click("#moreBtn"); await page.click("#showGuide");
   assert.equal(await page.isVisible("#moreSheet"), false);
   await guideIs(page, "Show Me How", "#homeSale", "Tap Start A Sale");
   await page.click("#homeSale");
   await guideIs(page, "Show Me How, on the sale", "#quick", "Tap Your Item");
   await page.click('#quick [data-mat="sterling"]');
-  await guideIs(page, "Show Me How, next step", "#toPay", "Tap Next");     // the weight from before is still there
+  await guideIs(page, "Show Me How, next step", "#pad", "Type The Weight");
+  await page.click('#pad [data-k="5"]');
+  await guideIs(page, "Show Me How, after typing", "#toPay", "Tap Next");
   await page.click("#toPay");
 
   // 9. Sign out locks it again
@@ -647,10 +667,7 @@ async function runMargin(label, viewport, isMobile) {
   assert.equal(await text("#homeMade"), "Today You Made $703 · This Week $703");
   await tapOk(page, `${label} home`, "[data-screen-panel=home]"); await textOk(page, `${label} home`, "[data-screen-panel=home]");
   assert.ok((await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)) <= 1, `${label}: Home fits the screen with the Today line`);
-  const g = await guide(page, "#homeSale");
-  assert.equal(g.on && g.onTarget && g.tapsPass && g.hintOnScreen, true, `${label}: the guide points at Start A Sale`);
-  if (g.shown) assert.equal(await page.evaluate(() => { const h = document.querySelector(".g-hint").getBoundingClientRect(); const ink = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };   // the words, not the full-width line they sit in
-    return [ink(document.querySelector("#homeTitle")), ink(document.querySelector("#homeMade")), ...[...document.querySelectorAll(".h-card")].map((el) => el.getBoundingClientRect())].every((m) => { return h.bottom <= m.top || h.top >= m.bottom || h.right <= m.left || h.left >= m.right; }); }), true, `${label}: the hint covers nothing on Home`);
+  assert.equal((await guide(page)).on, false, `${label}: he has used Start A Sale, so Home no longer points at it`);
   await shot(page, tag("3-home-today-this-week"));
   await page.click("#homeMoney");
   await page.waitForSelector("[data-screen-panel=money]", { state: "visible" });
@@ -934,10 +951,44 @@ async function runDesk(label, viewport) {
   console.log(`${label}: ok`);
 }
 
+// The sale header: the Owner View band and the buttons under it never crowd each other, on any size.
+async function runHeader(label, viewport, isMobile) {
+  const { context, page, errors } = await open(viewport, isMobile);
+  await page.goto(`${base}/owner`);
+  await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+  await toSale(page);
+  await settle(page, 500);
+  const air = (sels) => page.evaluate((list) => { const ink = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };   // the words themselves, not the box they sit in
+    const band = document.querySelector("#ownerBand").getBoundingClientRect(), label = ink(document.querySelector("#ownerBand strong")), sub = ink(document.querySelector("#ownerBand p span")), hide = document.querySelector("#toCustomer").getBoundingClientRect();
+    const rule = band.bottom + 5;                                       // the band ends in a 5px gold rule
+    const tops = list.map((q) => document.querySelector(q)).filter((el) => el && el.getClientRects().length).map((el) => el.getBoundingClientRect());
+    return { n: tops.length, gap: Math.round(Math.min(...tops.map((r) => r.top)) - rule), fromWords: Math.round(Math.min(...tops.map((r) => r.top)) - Math.max(label.bottom, sub.bottom)), toHide: Math.round(hide.left - Math.max(label.right, sub.right)),
+      side: document.documentElement.scrollWidth - innerWidth, over: document.documentElement.scrollHeight - innerHeight, title: document.querySelector("#ownerBand strong").textContent, logo: document.querySelectorAll(".o-header img, .o-header .brand").length, labelPx: parseFloat(getComputedStyle(document.querySelector("#ownerBand strong")).fontSize) }; }, sels);
+  const check = (what, a, n) => { assert.equal(a.n, n, `${label} ${what}: all the header buttons are showing`);
+    assert.ok(a.gap >= 10, `${label} ${what}: the buttons stand clear of the band (${a.gap}px under its gold rule)`);
+    assert.ok(a.fromWords >= 24, `${label} ${what}: the buttons are well below the Owner View words (${a.fromWords}px)`);
+    assert.ok(a.toHide >= 10, `${label} ${what}: Owner View does not crowd Hide Numbers (${a.toHide}px)`);
+    assert.ok(a.side <= 1, `${label} ${what}: nothing runs off the side`); if (viewport.height >= 560) assert.ok(a.over <= 1, `${label} ${what}: still fits the screen (${a.over}px over)`);
+    assert.equal(a.title, "Owner View"); assert.equal(a.logo, 0, "no logo"); assert.ok(a.labelPx >= 18); };
+  check("pick", await air(["#homeBtn", "#helpBtn", "#moreBtn"]), 3);
+  await tapOk(page, `${label} pick`); await textOk(page, `${label} pick`);
+  await shot(page, `header-${label}-pick`);
+  await page.click('#quick [data-mat="sterling"]'); await settle(page, 450);
+  check("weigh", await air(["#backBtn", "#dots"]), 2);
+  for (const k of ["5", "0", "0"]) await page.click(`#pad [data-k="${k}"]`);
+  await page.click("#toPay"); await settle(page, 450);
+  check("pay", await air(["#backBtn", "#dots"]), 2);
+  await shot(page, `header-${label}-pay`);
+  assert.deepEqual(errors, [], `${label} console errors`);
+  await context.close();
+  console.log(`${label}: ok`);
+}
+
 const marginOnly = process.argv.includes("--margin-only");
+const headerOnly = process.argv.includes("--header-only");         // only the header runs, for a quick look
 const deskOnly = process.argv.includes("--desk-only");            // only the wide-screen runs, for a quick look       // only the My Margins runs, for a quick look
 try {
-  if (!marginOnly && !deskOnly) {                                                    // reduced motion: the guide still shows, but it holds still
+  if (!marginOnly && !deskOnly && !headerOnly) {                                                    // reduced motion: the guide still shows, but it holds still
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", hasTouch: true, isMobile: true });
     const page = await context.newPage();
     await page.route("**/api/spot", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ price: SPOT, source: "test", updatedAt: new Date().toISOString(), fetchedAt: new Date().toISOString() }) }));
@@ -946,19 +997,22 @@ try {
     await guideIs(page, "reduced motion", "#quick", "Tap Your Item");
     const still = await page.evaluate(() => { const r = getComputedStyle(document.querySelector(".g-ring")), h = getComputedStyle(document.querySelector(".g-hint")); return r.animationName === "none" && parseFloat(r.transitionDuration) < 0.01 && parseFloat(h.transitionDuration) < 0.01; });
     assert.equal(still, true, "with reduced motion the guide does not pulse or slide");
+    const glow = await page.evaluate(() => getComputedStyle(document.querySelector(".g-ring")).boxShadow.replace(/rgba?\([^)]*\)/g, "").split(",").map((x) => x.trim().split(/\s+/).map(parseFloat)));
+    assert.equal(glow.length, 1, "with reduced motion there is no glow, only the line"); assert.deepEqual(glow[0].slice(-4), [0, 0, 0, 3], "a plain 3px gold line");
     await context.close();
     console.log("guide, reduced motion: ok");
   }
-  if (!marginOnly && !deskOnly) await runPad("pad 390x844", { width: 390, height: 844 });
-  if (!marginOnly && !deskOnly) await runPad("pad 390x664", { width: 390, height: 664 });
-  if (!marginOnly && !deskOnly) await runPad("pad 375x548", { width: 375, height: 548 });
-  if (!marginOnly && !deskOnly) await runPad("pad 320x568", { width: 320, height: 568 });
-  if (!marginOnly) { await runDesk("1024x768", { width: 1024, height: 768 }); await runDesk("1440x900", { width: 1440, height: 900 }); }
-  if (!deskOnly) await runMargin("margin 320x568", { width: 320, height: 568 }, true);
-  if (!deskOnly) await runMargin("margin 390x844", { width: 390, height: 844 }, true);
-  if (!deskOnly) await runMargin("margin 820x1180", { width: 820, height: 1180 }, false);
-  if (!marginOnly && !deskOnly) await run("phone", { width: 390, height: 844 }, true, { first: "Sample", last: "Customer 1", phone: "(713) 555-0101", email: "sample1@example.com" });
-  if (!marginOnly && !deskOnly) await run("ipad", { width: 820, height: 1180 }, false, { first: "Sample", last: "Customer 2", phone: "(281) 555-0102", email: "sample2@example.com" });
+  if (!marginOnly && !deskOnly && !headerOnly) await runPad("pad 390x844", { width: 390, height: 844 });
+  if (!marginOnly && !deskOnly && !headerOnly) await runPad("pad 390x664", { width: 390, height: 664 });
+  if (!marginOnly && !deskOnly && !headerOnly) await runPad("pad 375x548", { width: 375, height: 548 });
+  if (!marginOnly && !deskOnly && !headerOnly) await runPad("pad 320x568", { width: 320, height: 568 });
+  if (!marginOnly && !deskOnly) for (const [w, h, m] of [[320, 568, true], [375, 667, true], [390, 844, true], [430, 932, true], [820, 1180, false], [1440, 900, false]]) await runHeader(`header ${w}x${h}`, { width: w, height: h }, m);
+  if (!marginOnly && !headerOnly) { await runDesk("1024x768", { width: 1024, height: 768 }); await runDesk("1440x900", { width: 1440, height: 900 }); }
+  if (!deskOnly && !headerOnly) await runMargin("margin 320x568", { width: 320, height: 568 }, true);
+  if (!deskOnly && !headerOnly) await runMargin("margin 390x844", { width: 390, height: 844 }, true);
+  if (!deskOnly && !headerOnly) await runMargin("margin 820x1180", { width: 820, height: 1180 }, false);
+  if (!marginOnly && !deskOnly && !headerOnly) await run("phone", { width: 390, height: 844 }, true, { first: "Sample", last: "Customer 1", phone: "(713) 555-0101", email: "sample1@example.com" });
+  if (!marginOnly && !deskOnly && !headerOnly) await run("ipad", { width: 820, height: 1180 }, false, { first: "Sample", last: "Customer 2", phone: "(281) 555-0102", email: "sample2@example.com" });
   console.log("OWNER_BROWSER_OK");
 } finally {
   await browser.close(); server.close();
