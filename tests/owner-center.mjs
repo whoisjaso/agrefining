@@ -224,7 +224,10 @@ for (const [label, width, height, isMobile] of SIZES) {
   await page.click('#paidBy [data-p="Cash"]'); await page.waitForSelector("#printBtn", { state: "visible" });
   await step("paid", "Tap Print");
   await page.evaluate(() => { window.print = () => {}; document.querySelector("#printBtn").click(); });
-  await step("paid, printed", "Tap Next Customer");
+  await step("paid, printed", "Tap Text Thank You");
+  // the thank-you is skipped past here: with its hint retired, the guide moves on to Next Customer
+  await page.evaluate(() => { const g = JSON.parse(localStorage.getItem("agowner:guide") || "{}"); g.used = { ...(g.used || {}), thank: true }; g.seen = g.seen || {}; localStorage.setItem("agowner:guide", JSON.stringify(g)); window.__ag.guide.update(); });
+  await step("paid, thank-you skipped", "Tap Next Customer");
   await context.close();
 }
 console.log(guideRows.join("\n"));

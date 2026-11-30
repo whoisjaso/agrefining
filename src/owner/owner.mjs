@@ -1,6 +1,6 @@
 /* AG Refining owner dashboard: sign-in, receipts, My Customers and the thank-you flow.
    The sale is the one-screen calculator in sale.mjs, loaded only after the server accepts the owner code. */
-import { createBook, normalizePhone, formatPhone, splitName, fullName, thankYouMessage, smsHref, mailtoHref, canThank,
+import { createBook, normalizePhone, formatPhone, splitName, fullName, thankYouMessage, smsHref, mailtoHref, canThank, thankState,
   orderFromReceipt, totalCents, lastOrder, bookSummary } from "./book.mjs";
 import { soundInit } from "./sound.mjs";
 import { icon, hydrateIcons } from "./icons.mjs";
@@ -126,10 +126,80 @@ function renderSaveBox() {
   $("#saveCustomer").hidden = !!c;
   $("#savedLine").hidden = !c;
   if (c) $("#savedLine").innerHTML = `<a class="p-tile is-saved" href="#/customer/${encodeURIComponent(c.id)}" aria-label="${esc(fullName(c))}">${icon("tick")}<span>Saved</span></a>`;
+  paintThank(r, c);
 }
 document.addEventListener("ag:paid", () => setTimeout(renderSaveBox, 0));
+document.addEventListener("ag:paid-render", () => { if (ag) renderSaveBox(); });
+
+/* ---------------- Paid: text them a thank you ----------------
+   One step on the Paid screen, between Print and Next Customer. The text goes from his own phone: this only builds
+   the sms: link. Every customer gets the same message and the same review link. It is never offered to someone who
+   opted out, and never twice for one receipt. Skipping it costs nothing: Next Customer is always one tap. */
+const SMS = "sms-own-phone";
+let thankHtml = null, tk = null;
+function paintThank(r, c) {
+  const st = thankState(c, r.no), printed = !!ag.state.paid.printed, waiting = st === "ask" || st === "ready";
+  const slot = $("#thankSlot"), fill = printed ? " button-primary" : " button-secondary";
+  $("#paid").dataset.thank = st;
+  const html = st === "off" ? ""
+    : st === "sent" ? `<p class="t-sent" id="thankSent">${icon("tick")}<span>Thank You Sent</span></p>`
+    : st === "ready" ? `<a class="p-tile p-thank${fill}" id="thankBtn" data-state="ready" href="${esc(smsHref(c))}">${icon("text")}<span>Text Thank You</span></a>`
+    : `<button class="p-tile p-thank${fill}" type="button" id="thankBtn" data-state="ask">${icon("text")}<span>Text Thank You</span></button>`;
+  if (html !== thankHtml) { slot.innerHTML = html; thankHtml = html; }   // only when it changes, so the guide keeps hold of the button
+  slot.hidden = !html;
+  // one filled button at a time: Print, then Text Thank You, then Next Customer
+  const next = $("#nextCustomer"), nextFilled = printed && !waiting;
+  next.classList.toggle("button-pay", nextFilled); next.classList.toggle("button-secondary", !nextFilled);
+}
+function thanked(customerId, r) {                       // the phone's Messages app is opening: keep the record, then tidy the screen
+  book.markThanked(customerId, r.no, SMS);
+  setTimeout(() => { $("#thankSheet").hidden = true; tk = null; ag.render(); ag.guide.update(); ag.toast("Thank You Sent"); }, 400);
+}
+$("#thankSlot").addEventListener("click", (e) => {
+  const b = e.target.closest("#thankBtn"), r = paidRecord(); if (!b || !r) return;
+  const c = r.customerId ? book.get(r.customerId) : book.byReceipt(r.no);
+  if (b.dataset.state === "ready" && c) { book.save({ id: c.id }, orderFromReceipt(r)); return thanked(c.id, r); }   // one tap: consent and phone are on file
+  // otherwise ask for the phone and the yes, on one small sheet
+  tk = { r, linked: c?.id || null, id: c?.id || null, phone: c?.phone ? formatPhone(c.phone) : "", ok: false, lang: c?.lang || "en" };
+  $("#thankPhone").value = tk.phone;
+  thankMatch(); renderThank(); ag.openSheet("thankSheet"); ag.guide.update();
+  if (!tk.phone) $("#thankPhone").focus();
+});
+// A phone already in the book brings its owner along: name, language, and the yes if it is on file.
+function thankMatch() {
+  const m = book.byPhone(tk.phone), id = m ? m.id : tk.linked;
+  if (id === tk.id && tk.matched !== undefined) return;
+  const c = id ? book.get(id) : null;
+  tk.id = id; tk.matched = m ? m.id : null;
+  tk.ok = !!(c && c.ok_text && !c.opted_out_at); tk.lang = c?.lang || "en";
+}
+function renderThank() {
+  const digits = normalizePhone(tk.phone), c = tk.id ? book.get(tk.id) : null, known = tk.matched && tk.matched !== tk.linked ? c : null;
+  const first = c?.first || splitName(tk.r.customer).first;
+  const lang = tk.lang === "es" ? "es" : "en";
+  const href = digits && tk.ok ? smsHref({ first, phone: digits, lang }, lang) : "";
+  $("#thankBody").innerHTML = c?.opted_out_at ? `<p class="t-off" id="thankOff">They Asked For No Texts</p>` : `
+    ${known ? `<p class="o-returning"><b>Welcome Back, ${esc(fullName(known))}</b></p>` : ""}
+    <label class="o-check"><input type="checkbox" id="thankOk" ${tk.ok ? "checked" : ""}><span><b>Yes, Text</b><small>One thank-you text with a review link. Reply STOP to opt out. Msg &amp; data rates may apply.</small></span></label>
+    ${href ? `<a class="button button-primary big wide" id="thankSend" href="${esc(href)}">${icon("text")}Send Text</a>`
+      : `<button class="button button-primary big wide" type="button" id="thankSend" disabled>${icon("text")}Send Text</button>`}
+    <div class="seg big-seg o-lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="${lang === "en"}">English</button><button type="button" data-lang="es" aria-pressed="${lang === "es"}">Español</button></div>`;
+}
+$("#thankPhone").addEventListener("input", (e) => { if (!tk) return; tk.phone = e.target.value; thankMatch(); renderThank(); });
+$("#thankBody").addEventListener("change", (e) => { if (tk && e.target.id === "thankOk") { tk.ok = e.target.checked; renderThank(); } });
+$("#thankBody").addEventListener("click", (e) => {
+  if (!tk) return;
+  const lang = e.target.closest("[data-lang]"); if (lang) { tk.lang = lang.dataset.lang; return renderThank(); }
+  if (!e.target.closest("a#thankSend")) return;
+  // Sending saves or updates the customer, ties the receipt to them and records the thank-you. No separate Save Customer trip.
+  const digits = normalizePhone(tk.phone), details = { id: tk.id, phone: digits, ok_text: true, lang: tk.lang };
+  if (!tk.id) Object.assign(details, splitName(tk.r.customer));
+  const saved = book.save(details, orderFromReceipt(tk.r));
+  ag.linkReceipt(tk.r.no, saved.id);
+  thanked(saved.id, tk.r);
+});
 $("#saveCustomer").addEventListener("click", () => { const r = paidRecord(); if (r) openFlow({ receipt: r }); });
-$("#nextCustomer").addEventListener("click", () => { $("#saveCustomer").hidden = false; $("#savedLine").hidden = true; });
+$("#nextCustomer").addEventListener("click", () => { $("#saveCustomer").hidden = false; $("#savedLine").hidden = true; $("#thankSlot").hidden = true; tk = null; });
 
 /* ---------------- receipts ---------------- */
 $("#historyBody").addEventListener("click", (e) => {
