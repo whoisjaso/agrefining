@@ -538,3 +538,38 @@ New: `src/owner/app.css`, `actions.mjs`, `data.mjs`, `metals.mjs`, `prices.mjs`,
 - One percentage applies to the whole sale. Per-item percentages are a small follow-up if mixed lots need them.
 - A ticket with a mix of known and To Be Determined items is saved whole and paid whole.
 - Margins, the walkthrough and the Today and This Week figures are gone with My Money; the receipts still hold the private numbers if a money screen comes back.
+
+## Luxury Revision After Jason's Review
+
+Same branch `nov30-review` (PR #30). Not merged and not deployed. Every Nov 30 feature above still works; this round changes the look and the pacing.
+
+- **Home, to the standard of the first luxury `/owner` home (commit `606af67`):**
+  - Warm cream canvas (`#F4F1EA`).
+  - The date and a Newsreader time-of-day greeting ("Good Evening, Dennis", Houston time).
+  - One quiet white price card: silver per troy ounce large, gold beside it, live or market-closed status. Tapping it opens Set Today's Prices.
+  - Two large cards with their own drawn icons: a deep navy Start A Sale (a balance scale with gold pans) and a white Customers (a gold-accented customer card).
+- **No price bar on `/owner`.** The gold, silver, platinum and palladium bar is gone from every owner screen. The prices a sale used still show on the Pay page, and Set Today's Prices stays in Menu.
+- **The sale, one calm page at a time:**
+  - **Customer:** Who Is Selling? (New Customer, or pick one, or reopen a ticket). New customers get one page for First Name and Last Name, then one for Business Name, Phone (formats itself) and Email. English only.
+  - **Item:** three pages each, in order: Purity Type; Description with To Be Determined under it; Weight on a calculator keypad (Grams, Pennyweight, Troy Ounces, Pounds; coin presets count on the same keypad). A metal with no purity picked starts on To Be Determined.
+  - **Review:** the item list.
+  - **Pay:** the percentage, Owner View, then Pay Now.
+- **Progress bar:** across the top of the sale. It fills page by page under four labels (Customer, Item, Review, Pay); finished stages get a gold check, and "Step 2 Of 4" sits under it. Hidden in Customer View.
+- **The main button never falls below the fold:** every page's main button sits in a bar fixed to the bottom of the screen, with Back beside it. On Pay the bar shows We Pay and Pay Now.
+- **Feedback for every finished step:**
+  - A short buzz through `navigator.vibrate` where the device supports it. Phones and many Android tablets do; iPad Safari does not.
+  - A gold check that pops in with a word: Customer Saved, Purity Set, Description Set, Item Added, Items Ready, Ticket Saved, Sale Complete.
+  - Reduced motion keeps the check and drops the movement.
+- **Customer edit sheet:** First Name and Last Name, Business Name, Phone, Email.
+
+Tests: `tests/owner-browser.mjs` was rewritten for the page-by-page flow and runs at 390x844, 834x1194, 1194x834 and 1440x900. It checks that Home has no price bar, the greeting and the large cards, every page's main button being on screen, the progress bar moving forward, the buzz and the gold check, and the keypad. The money math, receipts, tickets and email checks are unchanged. Screenshots: `docs/owner-nov30-shots/`.
+
+## Public Site Header, Revised
+
+The gold-and-white bar read as heavy. The header is now quiet and editorial:
+- a warm white nav bar with one hairline;
+- the address set small and muted above it, behind a short gold thread;
+- the phone in navy, the email and Español beside it;
+- the live spot bar as a calm ledger: small capital metal names, large Newsreader figures, and the day's change in green or red.
+
+The site-wide button now reads **Get Paid For Gold And Silver** (Spanish: **Reciba Pago Por Su Oro Y Plata**).

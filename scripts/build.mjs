@@ -49,7 +49,7 @@ const email = "dennis@agrefining.com";
 const street = "9125 Airport Blvd., Suite B-1";
 const cityLine = "Houston, TX 77061";
 // One call to action site-wide: direct, and it says what the visitor gets.
-const primaryCta = "Get Paid For Your Silver";
+const primaryCta = "Get Paid For Gold And Silver";
 // Hours match the verified Google Business Profile (set Nov 2026).
 const openingHours = [
   { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], label: "Monday to Friday", opens: "09:00", closes: "17:00", display: "9:00 AM to 5:00 PM" },
@@ -69,7 +69,7 @@ const defaultGoogleReviewUrl = "https://search.google.com/local/writereview?plac
 const googleReviewUrl = (process.env.GOOGLE_REVIEW_URL || defaultGoogleReviewUrl).trim();
 // Pending pages describe services Dennis has not confirmed in writing yet.
 const includePending = process.env.AG_INCLUDE_PENDING === "1";
-const spanishPrimaryCta = "Reciba Pago Por Su Plata";
+const spanishPrimaryCta = "Reciba Pago Por Su Oro Y Plata";
 const arrow = '<span class="icon-arrow" aria-hidden="true"></span>';
 // Owner rule: Title Case means every word starts with a capital, small words included.
 const titleCaseMinorWords = { en: new Set(), es: new Set() };

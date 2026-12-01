@@ -159,7 +159,7 @@ else {
     if (!primaryAction.classes.includes("button") || !primaryAction.classes.includes("button-primary")) {
       failures.push("Homepage hero pickup anchor must use button button-primary classes");
     }
-    if (primaryAction.text !== "Get Paid For Your Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
+    if (primaryAction.text !== "Get Paid For Gold And Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
   }
   if (heroAnchors.length !== 1) failures.push("Homepage hero must carry exactly one action");
   const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh And Pay In One Visit"];

@@ -6,7 +6,7 @@
 <title>Owner | AG Refining</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="same-origin">
-<meta name="theme-color" content="#f1ede4">
+<meta name="theme-color" content="#f4f1ea">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="AG Owner">
 <link rel="icon" href="/assets/ag-mark-path.svg" type="image/svg+xml">
@@ -27,9 +27,6 @@
   </form>
 </section>
 
-<!-- Live spot prices, dollars per troy ounce, on every screen -->
-<section class="o-prices" id="priceBar" aria-label="Live Spot Prices, Dollars Per Troy Ounce"></section>
-
 <!-- Owner View: the numbers only Dennis sees. Hide Numbers turns the screen into Customer View. -->
 <div class="o-band" id="ownerBand">
   <p><strong>Owner View</strong> <span>Only You See This</span></p>
@@ -38,27 +35,59 @@
 
 <header class="o-header" id="header">
   <a class="o-top" id="homeBtn" href="#/">Home</a>
-  <ol class="o-steps" id="steps" aria-label="Sale Steps">
-    <li data-step="customer">Customer</li><li data-step="items">Items</li><li data-step="pay">Pay</li>
-  </ol>
+  <p class="o-wordmark" aria-hidden="true">AG Refining</p>
   <button class="o-top" type="button" id="menuBtn">Menu</button>
   <button class="o-top o-top-owner" type="button" id="toOwner">Back To Owner View</button>
 </header>
 
-<!-- Home: Start A Sale and Customers. Nothing else. -->
-<main class="o-screen" data-screen-panel="home" aria-labelledby="homeTitle">
-  <h1 id="homeTitle">Hi Dennis</h1>
-  <nav class="o-home" aria-label="Home">
-    <a class="o-home-card o-home-sale" id="homeSale" href="#/sale"><span>Start A Sale</span></a>
-    <a class="o-home-card" id="homeCustomers" href="#/customers"><span>Customers</span></a>
+<!-- Home: a greeting, one quiet price card, and two large choices. Nothing else. -->
+<main class="o-screen o-home" data-screen-panel="home" aria-labelledby="homeTitle">
+  <p class="o-eyebrow" id="homeDate"></p>
+  <h1 id="homeTitle">Good Day, Dennis</h1>
+  <button class="o-spot" type="button" id="homeSpot" aria-label="Today's prices, dollars per troy ounce">
+    <span class="o-spot-main"><span class="o-spot-label">Silver Today, Per Troy Ounce</span><strong class="num" id="spotSilver">Checking</strong></span>
+    <span class="o-spot-side"><span class="o-spot-label">Gold</span><b class="num" id="spotGold"></b></span>
+    <span class="o-spot-time" id="spotTime">Checking the market</span>
+  </button>
+  <nav class="o-home-cards" aria-label="Home">
+    <a class="o-home-card o-home-sale" id="homeSale" href="#/sale">
+      <svg class="o-home-ic" viewBox="0 0 96 96" aria-hidden="true">
+        <path d="M48 14v58M28 80h40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M18 30h60" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="48" cy="14" r="4" fill="none" stroke="#c9a85c" stroke-width="2.4"/>
+        <path d="M18 30L8 54h20zM78 30l-10 24h20z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M8 54a10 6 0 0 0 20 0M68 54a10 6 0 0 0 20 0" fill="none" stroke="#c9a85c" stroke-width="2.4"/>
+        <path d="M58 64h22l4 8H54z" fill="#c9a85c" opacity=".9"/>
+      </svg>
+      <span class="o-home-title" id="homeSaleTitle">Start A Sale</span>
+      <span class="o-home-sub">Weigh it, price it, pay and print</span>
+    </a>
+    <a class="o-home-card" id="homeCustomers" href="#/customers">
+      <svg class="o-home-ic" viewBox="0 0 96 96" aria-hidden="true">
+        <rect x="14" y="20" width="68" height="52" rx="6" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <circle cx="36" cy="40" r="8" fill="none" stroke="#b8913f" stroke-width="2.4"/>
+        <path d="M22 62c2-8 8-12 14-12s12 4 14 12" fill="none" stroke="#b8913f" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M56 38h16M56 48h16M56 58h10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M30 20v-6h36v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+      </svg>
+      <span class="o-home-title">Customers</span>
+      <span class="o-home-sub" id="homeCustomersSub">Everyone you have bought from</span>
+    </a>
   </nav>
   <a class="o-waiting-line" id="homeWaiting" href="#/customers" hidden></a>
 </main>
 
 <!-- The sale: Customer, Items, Pay. Painted by sale.mjs. -->
-<main class="o-screen" data-screen-panel="sale" aria-live="polite">
+<main class="o-screen o-sale" data-screen-panel="sale" aria-live="polite">
+  <div class="s-progress" id="progress" role="progressbar" aria-label="Sale Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="s-progress-track"><span class="s-progress-fill"></span></div>
+    <ol><li>Customer</li><li>Item</li><li>Review</li><li>Pay</li></ol>
+    <p id="progressText">Step 1 Of 4</p>
+  </div>
   <div id="saleHost"></div>
 </main>
+<!-- the gold check that answers every finished step -->
+<div class="o-done" id="doneMark" role="status" hidden><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#1f5d3a"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span></div>
 
 <!-- Customers -->
 <main class="o-screen" data-screen-panel="customers" aria-labelledby="customersTitle">

@@ -173,7 +173,7 @@ test("the homepage hero is the film, the headline, one short line and one button
   assert.match(hero, /<h1>Houston Gold And Silver Buyer, Valued Precisely\.<\/h1>/);
   assert.match(hero, /<p class="hero-lede">See The Weight\. You Decide\.<\/p>/);
   assert.equal((hero.match(/<a\b/g) || []).length, 1);
-  assert.match(hero, />Get Paid For Your Silver<\/a>/);
+  assert.match(hero, />Get Paid For Gold And Silver<\/a>/);
 });
 
 test("every closing band carries exactly one white button and no second action", () => {

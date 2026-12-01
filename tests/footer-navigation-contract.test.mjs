@@ -70,7 +70,7 @@ const footerGroups = [
     ["Our Story", "/about"],
     ["How It Works", "/how-it-works"],
     ["Contact AG Refining", "/contact"],
-    ["Get Paid For Your Silver", "/sell?intent=pickup"],
+    ["Get Paid For Gold And Silver", "/sell?intent=pickup"],
     ["(281) 898-2719", "tel:+12818982719"],
     ["dennis@agrefining.com", "mailto:dennis@agrefining.com"],
     ["FAQ", "/faq"],
@@ -211,7 +211,7 @@ test("Spanish footer preserves localized contact actions and identifies English 
     "Nuestra historia en ingles",
     "Cómo funciona en ingles",
     "Contacto AG Refining en ingles",
-    "Reciba Pago Por Su Plata",
+    "Reciba Pago Por Su Oro Y Plata",
     "(281) 898-2719",
     "dennis@agrefining.com",
     "Preguntas Frecuentes en ingles",
@@ -227,7 +227,7 @@ test("Spanish footer preserves localized contact actions and identifies English 
       "Navegación del pie de página: Empresa y Contacto"
     ]
   );
-  assert.match(footer, />Reciba Pago Por Su Plata<\/a>/);
+  assert.match(footer, />Reciba Pago Por Su Oro Y Plata<\/a>/);
   assert.match(footer, /href="\/vender"/);
   assert.doesNotMatch(footer, /href="\/contact\?intent=pickup"/);
   for (const anchor of footer.matchAll(/<a\b([^>]*)>/g)) {

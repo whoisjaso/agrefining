@@ -174,7 +174,12 @@ test("receipt email: the signed-in owner can send /owner receipts and tickets; t
 test("owner: Home is Start A Sale and Customers, thank-you texts are off until turned on, and the consent line is kept", () => {
   const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), data = readFileSync(new URL("../src/owner/data.mjs", import.meta.url), "utf8");
   const home = html.slice(html.indexOf('data-screen-panel="home"'), html.indexOf("</main>", html.indexOf('data-screen-panel="home"')));
-  assert.deepEqual([...home.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ["Start A Sale", "Customers"]);
+  assert.deepEqual([...home.matchAll(/<span class="o-home-title"[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]), ["Start A Sale", "Customers"]);
+  assert.equal(/id="priceBar"|class="o-prices"/.test(html), false, "no four-metal price bar on /owner");
+  assert.match(html, /id="progress" role="progressbar"/, "the sale has a progress bar");
+  const sale = readFileSync(new URL("../src/owner/sale.mjs", import.meta.url), "utf8");
+  assert.match(sale, /navigator\.vibrate/, "finished steps buzz where the device can");
+  assert.match(sale, /First Name[\s\S]*Last Name/, "the new customer page asks First Name, then Last Name");
   assert.equal(/My Money|Espa/.test(html), false, "no money tab, no language toggle");
   assert.match(data, /thanks: false/);
   assert.match(html, /One thank-you text with a review link\. Reply STOP to opt out\. Msg &amp; data rates may apply\./);

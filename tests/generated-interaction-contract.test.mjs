@@ -368,7 +368,7 @@ test("Spanish shared chrome does not masquerade English labels as Spanish", () =
     spanish.match(/<details class="material-guide"[\s\S]*?<\/details>/)?.[0] || ""
   ].join("\n");
   const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  for (const englishLabel of ["Materials", "Industries", "Service areas", "How it works", "Our story", "Get Paid For Your Silver", "Quick actions", "Identify your material", "Request a review"]) {
+  for (const englishLabel of ["Materials", "Industries", "Service areas", "How it works", "Our story", "Get Paid For Gold And Silver", "Quick actions", "Identify your material", "Request a review"]) {
     assert.doesNotMatch(chrome, new RegExp(`>${escapeRegex(englishLabel)}<`), `unexpected English control: ${englishLabel}`);
   }
   assert.match(chrome, /hreflang="en"/);
@@ -407,7 +407,7 @@ test("every pickup call to action opens the standalone sell portal", () => {
     assert.equal(stray, null, `${name}: ${stray?.[0]} must point at the portal`);
   }
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
-  assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid For Your Silver<\/a>/);
+  assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid For Gold And Silver<\/a>/);
   assert.match(homePage, /<form class="intake-panel" action="\/sell" method="get"/);
   const coins = readFileSync(join(dist, "sell-silver-coins-houston", "index.html"), "utf8");
   assert.match(coins, /href="\/sell\?intent=pickup&(?:amp;)?material=silver_coins"/, "material pages carry their material into the portal");

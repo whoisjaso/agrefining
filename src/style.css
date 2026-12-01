@@ -5479,49 +5479,74 @@ html.portal-locked .portal.is-typing .portal-body {
   --spot-down: #b03a2e;
 }
 
-/* Gold-and-white header: white bar, gold rule, the shop address and phone in plain view. */
+/* The header: quiet and editorial. A warm white bar, one hairline, the address and phone set small above the nav,
+   and nothing heavy. The gold is a single thread, never a bar. */
 .site-header,
 .site-header[data-stuck="true"],
 .home-page .site-header,
 .home-page .site-header[data-stuck="true"] {
-  background: #fff;
-  border-bottom: 2px solid var(--gold);
+  background: #fffdf9;
+  border-bottom: 1px solid rgba(16, 42, 67, 0.08);
+}
+
+.site-header[data-stuck="true"] {
+  box-shadow: 0 10px 30px rgba(16, 42, 67, 0.05);
 }
 
 .utility-bar {
-  background: #fff;
-  border-bottom: 1px solid var(--gold-soft);
+  background: #fbf9f4;
+  border-bottom: 1px solid rgba(16, 42, 67, 0.06);
 }
 
 .utility-inner {
-  font-size: 0.84rem;
-  letter-spacing: 0.01em;
+  font-size: 0.78rem;
+  font-weight: 560;
+  letter-spacing: 0.04em;
+  min-height: 2.35rem;
   text-transform: none;
 }
 
 .utility-inner .utility-address {
-  color: var(--navy);
-  font-weight: 700;
+  color: var(--muted);
+  font-weight: 560;
+}
+
+.utility-inner .utility-address::before {
+  background: var(--gold);
+  content: "";
+  display: inline-block;
+  height: 1px;
+  margin: 0 0.75rem 0.22rem 0;
+  vertical-align: middle;
+  width: 1.5rem;
+}
+
+.utility-inner > div {
+  gap: 1rem;
+}
+
+.utility-inner a {
+  color: var(--ink-soft);
 }
 
 .utility-inner .utility-phone {
-  color: var(--gold-deep);
-  font-size: 0.95rem;
-  font-weight: 800;
+  color: var(--navy);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
-/* Live spot prices: big, bold, green when up, red when down. */
+/* Live spot prices: a calm ledger under the header. Large serif figures, the day's change in green or red. */
 .spot-bar {
-  background: #fff;
-  border-bottom: 1px solid var(--gold-soft);
-  box-shadow: inset 0 -3px 0 var(--gold-soft);
+  background: #fffdf9;
+  border-bottom: 1px solid rgba(16, 42, 67, 0.08);
 }
 
 .spot-inner {
   align-items: center;
   display: flex;
-  gap: 1.5rem;
-  min-height: 4.6rem;
+  gap: 2rem;
+  min-height: 4.4rem;
 }
 
 .spot-title {
@@ -5529,17 +5554,17 @@ html.portal-locked .portal.is-typing .portal-body {
   display: grid;
   flex: 0 0 auto;
   font-family: var(--serif);
-  font-size: 1.15rem;
-  line-height: 1.15;
+  font-size: 1.05rem;
+  line-height: 1.2;
   margin: 0;
 }
 
 .spot-title span {
-  color: var(--gold-deep);
+  color: var(--muted);
   font-family: var(--sans);
-  font-size: 0.78rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
 }
 
 .spot-list {
@@ -5554,61 +5579,64 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .spot-list li {
   align-items: baseline;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid rgba(16, 42, 67, 0.08);
   column-gap: 0.6rem;
   display: grid;
   grid-template-areas: "name change" "price price";
   grid-template-columns: auto 1fr;
-  padding: 0.55rem 1rem;
+  padding: 0.5rem 1.1rem;
 }
 
 .spot-name {
-  color: var(--navy);
-  font-size: 0.95rem;
-  font-weight: 800;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
   grid-area: name;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .spot-price {
   color: var(--navy);
-  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+  font-family: var(--serif);
+  font-size: clamp(1.4rem, 2vw, 1.75rem);
   font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 800;
+  font-weight: 500;
   grid-area: price;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .spot-change {
-  font-size: 0.95rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 800;
+  font-weight: 700;
   grid-area: change;
   justify-self: end;
 }
 
 .spot-list li[data-dir="up"] .spot-price,
 .spot-list li[data-dir="up"] .spot-change {
-  color: var(--spot-up);
+  color: #1e6b40;
 }
 
 .spot-list li[data-dir="down"] .spot-price,
 .spot-list li[data-dir="down"] .spot-change {
-  color: var(--spot-down);
+  color: #9a3428;
 }
 
 .spot-list li[data-dir="up"] .spot-change::before {
-  border: 0.32rem solid transparent;
-  border-bottom: 0.45rem solid currentColor;
+  border: 0.28rem solid transparent;
+  border-bottom: 0.38rem solid currentColor;
   content: "";
   display: inline-block;
   margin-right: 0.3rem;
-  transform: translateY(-0.12rem);
+  transform: translateY(-0.1rem);
 }
 
 .spot-list li[data-dir="down"] .spot-change::before {
-  border: 0.32rem solid transparent;
-  border-top: 0.45rem solid currentColor;
+  border: 0.28rem solid transparent;
+  border-top: 0.38rem solid currentColor;
   content: "";
   display: inline-block;
   margin-right: 0.3rem;
@@ -5874,7 +5902,7 @@ html.portal-locked .portal.is-typing .portal-body {
   }
 
   .spot-price {
-    font-size: 1.3rem;
+    font-size: 1.35rem;
   }
 }
 

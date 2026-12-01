@@ -134,7 +134,7 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   // Minimal hero: one headline, one short line, one button. Nothing else competes with the film.
   assert.match(hero, /<p class="hero-lede">See The Weight\. You Decide\.<\/p>/);
   assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
-  assert.match(hero, /href="\/sell\?intent=pickup">Get Paid For Your Silver<\/a>/);
+  assert.match(hero, /href="\/sell\?intent=pickup">Get Paid For Gold And Silver<\/a>/);
   assert.equal((hero.match(/<a\b/g) || []).length, 1, "the hero must carry exactly one action");
   assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
   assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");

@@ -85,7 +85,7 @@ test("the deployable homepage hero presents its single approved action", () => {
   assert.ok(primary, "the primary pickup CTA must be an anchor that lands on the pickup form");
   assert.ok(primary.classes.includes("button"), "the primary pickup CTA must use the shared button class");
   assert.ok(primary.classes.includes("button-primary"), "the primary pickup CTA must use the primary button class");
-  assert.equal(primary.text, "Get Paid For Your Silver");
+  assert.equal(primary.text, "Get Paid For Gold And Silver");
   assert.equal(anchors.length, 1, "the minimal hero carries exactly one action");
 });
 

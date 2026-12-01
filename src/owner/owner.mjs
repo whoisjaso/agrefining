@@ -50,16 +50,16 @@ async function start() {
   route();
 }
 
-/* ---------------- the price bar: every metal, dollars per troy ounce ---------------- */
+/* ---------------- one quiet price card on Home: silver, with gold beside it, dollars per troy ounce ---------------- */
 function paintPrices() {
-  const closed = marketClosed();
-  $("#priceBar").innerHTML = METALS.map((m) => {
-    const info = liveInfo(m.id), p = spotFor(m.id), mine = isManual(m.id), dir = mine ? "flat" : info?.direction || "flat";
-    const change = !mine && info?.changePct != null ? `${info.changePct > 0 ? "+" : ""}${info.changePct.toFixed(2)}%` : "";
-    return `<div class="o-price" data-metal="${m.id}" data-dir="${dir}"><span class="o-price-name">${m.label}</span>
-      <b class="num">${p ? perOz(p) : "Not Set"}</b><small>${mine ? "Your Price" : change || (priceStatus() === "stale" ? "Last Price" : "&nbsp;")}</small></div>`;
-  }).join("") + `<p class="o-price-note">${closed ? "Market Closed" : priceStatus() === "off" ? "No Live Price" : "Live"}</p>`;
+  const silver = spotFor("silver"), gold = spotFor("gold"), mine = isManual("silver") || isManual("gold");
+  $("#spotSilver").textContent = silver ? perOz(silver) : "Not Set";
+  $("#spotGold").textContent = gold ? perOz(gold) : "Not Set";
+  const info = liveInfo("silver"), st = mine ? "manual" : marketClosed() ? "closed" : priceStatus();
+  $("#homeSpot").dataset.state = st;
+  $("#spotTime").textContent = mine ? "Your Price, Set In Menu" : st === "closed" ? "Market Closed, Last Price" : st === "off" ? "No Live Price, Tap To Set" : st === "stale" ? "Last Price" : info?.at ? `Live, ${new Date(info.at).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })}` : "Checking the market";
 }
+$("#homeSpot").addEventListener("click", () => $("#menuPrices").click());
 onPrices(paintPrices);
 
 /* ---------------- screens ---------------- */
@@ -83,10 +83,17 @@ function route() {
 const history_replace = (h) => { if (location.hash !== h) window.history.replaceState(null, "", h); };
 addEventListener("hashchange", route);
 
+// "Good Evening, Dennis": the greeting follows the time of day in Houston.
+export const greeting = (d = new Date()) => { const h = +new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hour12: false }).format(d) % 24;
+  return h < 12 ? "Good Morning, Dennis" : h < 17 ? "Good Afternoon, Dennis" : "Good Evening, Dennis"; };
 function paintHome() {
+  $("#homeTitle").textContent = greeting();
+  $("#homeDate").textContent = new Date().toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
   const n = tickets.all().length, line = $("#homeWaiting");
   line.hidden = !n; line.textContent = n ? `${n} ${n === 1 ? "Ticket" : "Tickets"} Waiting On Assay` : "";
-  $("#homeSale span").textContent = sale.inProgress() ? "Continue Sale" : "Start A Sale";
+  $("#homeSaleTitle").textContent = sale.inProgress() ? "Continue Sale" : "Start A Sale";
+  const c = book.all().length; $("#homeCustomersSub").textContent = c ? `${c} ${c === 1 ? "Customer" : "Customers"} In Your Book` : "Everyone you have bought from";
+  paintPrices();
 }
 
 /* ---------------- Owner View and Customer View ---------------- */
@@ -130,7 +137,7 @@ function paintCustomer(id) {
     <button class="o-btn o-btn-primary o-wide o-btn-big" type="button" data-start-sale>Start A Sale For ${esc(c.first || "Them")}</button>
     ${waiting.length ? `<h2 class="s-sub">Waiting On Assay</h2><ul class="o-list">${waiting.map(sale.ticketRow).join("")}</ul>` : ""}
     <h2 class="s-sub">Every Sale</h2>
-    ${orders.length ? orders.map((o) => `<article class="o-sale"><header><b>${esc(fDate(o.sold_at))}</b><span class="num">${cents(o.total_cents)}</span></header>
+    ${orders.length ? orders.map((o) => `<article class="o-sale-card"><header><b>${esc(fDate(o.sold_at))}</b><span class="num">${cents(o.total_cents)}</span></header>
       <ul>${o.items.map((i) => `<li><span>${esc(i.label)}<small>${esc([i.purity, i.weight].filter(Boolean).join(" · "))}</small></span><span class="num">${cents(i.amount_cents)}</span></li>`).join("")}</ul>
       <footer><span>${o.payment ? `Paid ${esc(o.payment)}` : "Paid"}</span>${receiptByNo(o.receipt_no) ? `<button class="o-btn o-btn-secondary" type="button" data-receipt="${esc(o.receipt_no)}">Receipt ${esc(o.receipt_no)}</button>` : `<span>Receipt ${esc(o.receipt_no)}</span>`}</footer></article>`).join("")
       : `<p class="o-empty">None Yet</p>`}
@@ -154,23 +161,23 @@ function openEdit(id) {
   const c = id ? book.get(id) : null; editing = id;
   $("#editTitle").textContent = c ? "Edit Customer" : "New Customer";
   $("#editForm").innerHTML = `
-    <label class="o-label" for="eName">Name</label><input class="o-input" id="eName" value="${esc(c ? fullName(c) : "")}" autocapitalize="words" autocomplete="off">
+    <label class="o-label" for="eFirst">First Name</label><input class="o-input" id="eFirst" value="${esc(c?.first || "")}" autocapitalize="words" autocomplete="off">
+    <label class="o-label" for="eLast">Last Name</label><input class="o-input" id="eLast" value="${esc(c?.last || "")}" autocapitalize="words" autocomplete="off">
     <label class="o-label" for="eBiz">Business Name <em>(If Any)</em></label><input class="o-input" id="eBiz" value="${esc(c?.business || "")}" autocapitalize="words" autocomplete="off">
     <label class="o-label" for="ePhone">Phone</label><input class="o-input" id="ePhone" type="tel" inputmode="tel" value="${esc(c?.phone ? formatPhone(c.phone) : "")}" placeholder="(713) 555-0100" autocomplete="off">
     <label class="o-label" for="eEmail">Email</label><input class="o-input" id="eEmail" type="email" inputmode="email" value="${esc(c?.email || "")}" autocapitalize="off" autocomplete="off">
     <p class="o-error" id="editError" role="alert" hidden></p>
     <div class="o-actions"><button class="o-btn o-btn-secondary" type="button" data-close>Cancel</button><button class="o-btn o-btn-primary" type="submit" id="editSave">Save</button></div>`;
-  openSheet("editSheet"); setTimeout(() => $("#eName").focus(), 40);
+  openSheet("editSheet"); setTimeout(() => { const a = document.activeElement; if (!a || !a.matches("input")) $("#eFirst").focus(); }, 40);
 }
 $("#editForm").addEventListener("input", (e) => { if (e.target.id === "ePhone") e.target.value = typePhone(e.target.value); });
 $("#editForm").addEventListener("submit", (e) => {
   e.preventDefault();
-  const name = $("#eName").value.trim(), phone = $("#ePhone").value, err = $("#editError");
-  if (!name) { err.textContent = "Type A Name"; err.hidden = false; return; }
+  const first = $("#eFirst").value.trim(), last = $("#eLast").value.trim(), phone = $("#ePhone").value, err = $("#editError");
+  if (!first) { err.textContent = "Type A First Name"; err.hidden = false; return; }
   if (phone && !normalizePhone(phone)) { err.textContent = "Phone Needs 10 Digits"; err.hidden = false; return; }
-  const { first, last } = splitName(name);
   const c = book.save({ id: editing || undefined, first, last, business: $("#eBiz").value.trim(), phone: normalizePhone(phone), email: $("#eEmail").value.trim() });
-  closeSheets(); toast("Saved");
+  closeSheets(); sale.done("Customer Saved", [10, 40, 10]);
   if (location.hash === `#/customer/${encodeURIComponent(c.id)}`) paintCustomer(c.id); else location.hash = `#/customer/${encodeURIComponent(c.id)}`;
 });
 
