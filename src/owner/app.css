@@ -152,7 +152,7 @@ body[data-view="customer"] .s-progress{display:none}
 .s-bar-in>.s-back{flex:0 0 auto;min-width:7rem}
 .s-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift);padding:.5rem 1.6rem 1.75rem}
 .s-who{align-items:baseline;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:.25rem .6rem;margin-bottom:1.1rem;padding-bottom:.6rem}
-.s-who span{color:var(--muted);font-size:1.125rem;font-weight:700}.s-who b{color:var(--navy);font-size:1.2rem}.s-who em{color:var(--muted);font-style:normal;font-weight:650}
+.s-who b{color:var(--navy);font-size:1.2rem}.s-who em{color:var(--muted);font-style:normal;font-weight:650}
 .s-choice{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--lift);color:var(--navy);display:grid;gap:.3rem;min-height:9rem;padding:1.6rem 1.8rem;text-align:left;width:100%}
 .s-choice-main{background:linear-gradient(155deg,#183c5f,#102a43 55%,#0b1f33);border-color:#0b1f33;box-shadow:var(--lift-strong);color:#fff}
 .s-choice-title{font-family:var(--serif);font-size:clamp(2rem,5vw,2.5rem);font-weight:400;letter-spacing:-.02em}
@@ -160,10 +160,8 @@ body[data-view="customer"] .s-progress{display:none}
 .s-match{align-items:center;background:var(--gold-soft);border-radius:var(--r-sm);display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;margin-top:.75rem;padding:.6rem .9rem}
 .s-note{background:var(--amber-soft);border-radius:var(--r-sm);color:#5c3c08;font-size:1.125rem;font-weight:650;margin:1rem 0;padding:.85rem 1.1rem}
 .s-quiet{margin:1rem 0 0;text-align:center}
-.s-tabs{display:grid;gap:.45rem;grid-template-columns:repeat(5,1fr);margin-bottom:1rem}
-.s-tabs button,.s-units button,.s-chips button{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-sm);color:var(--navy);font-size:1.125rem;font-weight:760;min-height:4rem;padding:0 .5rem}
-.s-tabs button[aria-pressed="true"],.s-units button[aria-pressed="true"],.s-chips button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
-.s-tabs button[aria-pressed="true"]{box-shadow:inset 0 -3px 0 var(--gold)}
+.s-units button,.s-chips button{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-sm);color:var(--navy);font-size:1.125rem;font-weight:760;min-height:4rem;padding:0 .5rem}
+.s-units button[aria-pressed="true"],.s-chips button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
 .s-tbd{margin-top:1.25rem}
 
 /* the calculator: a display, the units, and a keypad */
@@ -192,26 +190,53 @@ body[data-view="customer"] .s-progress{display:none}
 .s-add span{color:var(--gold-deep);font-size:1.6rem;line-height:1}
 
 /* pay */
-.s-pay-grid{display:grid;gap:1.25rem}
 .s-lines{border-collapse:collapse;width:100%}
 .s-lines th{border-bottom:1px solid var(--line-strong);color:var(--muted);font-size:1.125rem;font-weight:760;padding:.5rem .25rem;text-align:right}
 .s-lines th:first-child,.s-lines td:first-child{text-align:left}
 .s-lines td{border-bottom:1px solid var(--line);font-size:1.2rem;padding:.75rem .25rem;text-align:right;vertical-align:top}
 .s-lines td b{color:var(--navy);display:block}.s-lines td span{color:var(--muted);font-size:1.125rem;font-weight:640}
 .s-pct{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift);padding:1.1rem 1.4rem 1.3rem}
-.s-pct-top{align-items:baseline;display:flex;justify-content:space-between}
-.s-pct-top span{color:var(--muted);font-size:1.2rem;font-weight:720}.s-pct-top b{color:var(--navy);font-size:1.5rem}
-.s-margin{border-top:1px solid var(--line);margin-top:1rem;padding-top:.75rem}.s-margin b{color:var(--gold-deep)}
-.s-pct-row{align-items:center;display:grid;gap:.75rem;grid-template-columns:5rem 1fr 5rem;margin:.75rem 0}
+.s-pct-row{align-items:center;display:grid;gap:.6rem;grid-template-columns:4.5rem minmax(0,1fr) 4.5rem;margin:.25rem 0 .9rem}
 .s-step-btn{font-size:2rem;min-height:4.5rem;padding:0}
 #pctOut{color:var(--navy);font-family:var(--serif);font-size:clamp(3.2rem,9vw,4.4rem);font-weight:420;line-height:1;text-align:center}
-.s-chips{display:grid;gap:.45rem;grid-template-columns:repeat(5,1fr)}
-.s-payout{align-items:baseline;display:grid;flex:1 1 auto;gap:0;line-height:1.05}
-.s-payout span{color:var(--green);font-size:1.125rem;font-weight:800}
-#payOut{color:var(--green);font-family:var(--serif);font-size:clamp(2rem,5vw,2.6rem);font-weight:520;letter-spacing:-.02em}
-.s-bar-in>#payNow{flex:0 0 auto;min-width:11rem}
+.s-chips{display:grid;gap:.5rem;grid-template-columns:repeat(3,1fr)}
 .s-used{color:var(--muted);font-size:1.125rem;font-weight:640;margin:.75rem 0 0}
 .s-warn{color:var(--red);font-weight:780}
+
+/* answers: big tiles that move on by themselves, Yes and No, the percent, and the price */
+.s-big-tiles{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}
+.s-big{align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--lift);color:var(--navy);display:flex;font-family:var(--serif);font-size:clamp(1.6rem,4.2vw,2rem);font-weight:420;gap:1rem;letter-spacing:-.01em;min-height:6.5rem;padding:1rem 1.5rem;text-align:left;transition:transform .12s,background .2s,box-shadow .2s}
+.s-big:active{transform:scale(.985)}
+.s-big[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);box-shadow:inset 0 -4px 0 var(--gold),var(--lift);color:#fff}
+.s-big i{border-radius:50%;box-shadow:inset 0 -3px 6px rgba(0,0,0,.18),inset 0 3px 5px rgba(255,255,255,.6);flex:0 0 auto;height:2.6rem;width:2.6rem}
+.s-big[data-tone="gold"] i{background:radial-gradient(circle at 35% 30%,#f6e3a8,#c99a3c 60%,#9a7224)}
+.s-big[data-tone="silver"] i{background:radial-gradient(circle at 35% 30%,#fbfbfb,#bfc5cc 60%,#8d949c)}
+.s-big[data-tone="platinum"] i{background:radial-gradient(circle at 35% 30%,#f1f3f4,#a9b1b7 60%,#6f777d)}
+.s-big[data-tone="palladium"] i{background:radial-gradient(circle at 35% 30%,#eeeae4,#b2aba1 60%,#7b746b)}
+.s-big[data-tone="coins"] i{background:radial-gradient(circle at 35% 30%,#fbfbfb,#bfc5cc 55%,#8d949c);outline:3px double #8d949c;outline-offset:-7px}
+.s-big-unsure{background:transparent;border-style:dashed;border-color:var(--line-strong);box-shadow:none;color:var(--gold-deep)}
+.s-choices{display:grid;gap:.9rem}
+.s-yesno{display:grid;gap:.9rem;grid-template-columns:1fr 1fr}
+.s-yesno .s-choice{align-content:center;justify-items:center;min-height:12rem;text-align:center}
+.s-yesno .s-choice-title{font-size:clamp(2.6rem,8vw,3.4rem)}
+.s-search{margin:1.25rem 0 .75rem}
+.s-pct{margin:0 auto;max-width:34rem;padding:1.25rem 1.4rem 1.4rem}
+.s-pct-big{color:var(--navy);font-family:var(--serif);font-size:clamp(3rem,12vw,6rem)!important;font-weight:400;letter-spacing:-.04em;line-height:1;text-align:center;white-space:nowrap}
+.s-chips button{font-size:1.3rem;min-height:4.25rem}
+.s-pct-other{margin-top:.5rem;text-align:center}
+.s-pct-sums{border-top:1px solid var(--line);display:grid;gap:.5rem;grid-template-columns:1fr 1fr;margin-top:1.1rem;padding-top:.9rem;text-align:center}
+.s-pct-sums span{color:var(--muted);display:block;font-size:1.125rem;font-weight:720}.s-pct-sums b{color:var(--navy);font-size:1.4rem}
+.s-pct-sums div:last-child b{color:var(--gold-deep)}
+.s-wait{padding-top:3rem;text-align:center}
+.s-price{display:grid;justify-items:center;padding-top:clamp(1rem,6vh,4rem);text-align:center}
+.s-price-label{color:var(--green);font-size:1.3rem;font-weight:800;letter-spacing:.02em;margin:0}
+.s-price-big{color:var(--green);font-family:var(--serif);font-size:clamp(3.6rem,15vw,7rem);font-weight:440;letter-spacing:-.035em;line-height:1.05;margin:.25rem 0 1rem;white-space:nowrap}
+.s-price-items{max-width:32rem;width:100%}
+.s-price-items summary{color:var(--navy);cursor:pointer;font-size:1.2rem;font-weight:760;list-style:none;min-height:4rem;display:flex;align-items:center;justify-content:center;gap:.5rem}
+.s-price-items summary::after{content:"";border:solid var(--muted);border-width:0 2px 2px 0;height:.55rem;transform:rotate(45deg) translateY(-3px);width:.55rem}
+.s-price-items[open] summary::after{transform:rotate(-135deg)}
+.s-price-items summary::-webkit-details-marker{display:none}
+.s-price .s-used{text-align:center}
 
 /* paid */
 .s-done{text-align:center}
@@ -302,25 +327,23 @@ body[data-view="customer"] .s-progress{display:none}
   .o-home-ic{height:4.25rem;width:4.25rem}.o-home-title{margin-top:1.25rem}
   .o-spot{grid-template-columns:1fr;padding:1.25rem 1.35rem}.o-spot-side{text-align:left}
   .s-progress li{font-size:1.125rem}
-  .s-tabs{grid-template-columns:repeat(3,1fr)}
   .s-units{grid-template-columns:repeat(2,1fr)}
-  .s-chips{grid-template-columns:repeat(5,1fr)}.s-chips button{padding:0}
   .s-pad button{min-height:4.25rem}
   .s-item{align-items:flex-start;flex-direction:column}.s-item-acts{width:100%}.s-item-acts .o-btn{flex:1}
   .o-tiles{grid-template-columns:1fr 1fr}
+  .s-big-tiles{grid-template-columns:1fr 1fr;gap:.6rem}.s-big{font-size:1.45rem;gap:.6rem;line-height:1.15;min-height:5.75rem;padding:.8rem .9rem}.s-big i{height:2rem;width:2rem}
+  .s-yesno .s-choice{min-height:10rem}
   .s-bar-in>.s-back{min-width:5.5rem;padding:0 .9rem}
-  .s-bar-in>#payNow{min-width:8.5rem}
   .rc{padding:.25in}.rc-meta{grid-template-columns:1fr 1fr}
   .o-sum b{font-size:1.25rem}
 }
-@media (max-width:389px){.s-progress ol{display:none}.s-chips{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:389px){.s-progress ol{display:none}}
 /* a short phone: the keypad gets a little shorter so Add Item stays in view */
 @media (max-width:699px) and (max-height:760px){.s-pad button{min-height:4rem;font-size:2rem}.s-display b{font-size:2.6rem}}
 
 /* ---------- iPad landscape and desktop: room to breathe ---------- */
 @media (min-width:1024px){
   .o-screen{padding-top:2.5rem}
-  .s-pay-grid{align-items:start;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:2rem}
   .s-calc{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none;align-items:start}
   .s-calc .s-displays,.s-calc .s-units,.s-calc .s-preview{grid-column:1}
   .s-calc .s-pad{grid-column:2;grid-row:1 / span 3}

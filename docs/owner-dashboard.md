@@ -573,3 +573,24 @@ The gold-and-white bar read as heavy. The header is now quiet and editorial:
 - the live spot bar as a calm ledger: small capital metal names, large Newsreader figures, and the day's change in green or red.
 
 The site-wide button now reads **Get Paid For Gold And Silver** (Spanish: **Reciba Pago Por Su Oro Y Plata**).
+
+## One Question A Page: The Answers Pick The Path
+
+Jason asked for the sale to feel like a tutorial Dennis never notices: one question to a page, as few words as possible, and the answer he gives decides the next page. The order follows the shop's SOP: the customer first (so the lead is saved even if the deal falls through), then the material, then his percentage, then the price.
+
+- **Who Is Selling?** One big New Customer card, a search box and the customer list. Lab tickets are listed under it.
+  - New Customer: **Name** (First, Last), then **Details** (Business Name, Phone, Email). Next saves the customer.
+  - A customer picked from the list who has a ticket at the lab gets **Lab Ticket Waiting**: Open Ticket (the main card) or New Sale.
+- **What Metal?** Five big tiles (Gold, Silver, Platinum, Palladium, Coins), each with a small drawn coin of that metal. No Next button: the tap is the answer.
+  - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **Not Sure**. Not Sure marks the item To Be Determined.
+  - Coins go to **Which Coin?**, then straight to **How Many?** (a coin names itself, so there is no description page).
+- **What Is It?** One Description box and the To Be Determined box (already ticked after Not Sure). Next.
+- **Weight** on the calculator pad, and **Done**. In Owner View, one line under the pad reads "Market $X".
+- **Another Item?** Two huge cards, Yes and No. Yes goes back to What Metal. A quiet See Items link opens the list for Edit or Remove.
+  - No, with anything To Be Determined: the assay ticket is saved at once (**Saved For Lab**), nothing is priced.
+  - No, with everything known: **Your Percent**.
+- **Your Percent** (Owner View only). One big number with minus and plus, six chips (60 to 85), an Other box, and Market and You Keep underneath. In Customer View this page reads only "One Moment".
+- **We Pay.** One giant green number, "3 Items" folded under it, the $/oz prices used in small type (Owner View only), and one button: Pay Now. Paid How? is Cash, Check, Wire or Other.
+- **Paid.** The check, the amount, Sign Here, then Email and PDF; Print and Next Customer in the bottom bar.
+
+The pricing, the receipt and PDF, the ticket and signature records, Owner View, storage and the `/api` routes are unchanged. The progress bar's four stages are now Customer, Item, Percent and Pay.
