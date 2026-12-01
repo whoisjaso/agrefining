@@ -2,11 +2,14 @@
 // Locked by DESK_ACCESS_CODE so the endpoint cannot be used as an open mail relay.
 import { timingSafeEqual } from "node:crypto";
 import { escapeHtml } from "../src/review-form.mjs";
+import { verify as ownerSession, readCookie } from "./owner.js";
 
 const MAX_PDF_BYTES = 3_000_000;
 const DEFAULT_TO_EMAIL = "dennis@agrefining.com";
 const DEFAULT_FROM_EMAIL = "AG Refining <website@agrefining.com>";
 const RECEIPT_PATTERN = /^AG-\d{6}-[2-9A-HJ-NP-Z]{4}$/;
+// The owner dashboard (/owner) numbers its receipts and assay tickets AG-1001, AG-1002 and so on.
+const OWNER_RECEIPT_PATTERN = /^AG-\d{3,7}$/;
 
 function text(value, max = 200) {
   return String(value || "").trim().slice(0, max);
@@ -48,8 +51,19 @@ function readBody(req) {
   return typeof raw === "string" && raw ? JSON.parse(raw) : {};
 }
 
-export function receiptEmail({ name, receiptNo, total }) {
+export function receiptEmail({ name, receiptNo, total, ticket = false }) {
   const first = name.split(/\s+/)[0] || "there";
+  if (ticket) {
+    const plain = [`Hello ${first},`, "", `Thank you for choosing AG Refining. Your assay intake ticket ${receiptNo} is attached for your records.`, "We will call with the lab result and the payout before any payment is made.", "", "Dennis Stevens", "AG Refining · Houston, Texas", "(281) 898-2719 · dennis@agrefining.com"].join("\n");
+    const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#20354c;line-height:1.6;max-width:560px">
+  <p style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#416b94;margin:0 0 18px">AG Refining · Ticket ${escapeHtml(receiptNo)}</p>
+  <p>Hello ${escapeHtml(first)},</p>
+  <p>Thank you for choosing AG Refining. Your assay intake ticket is attached for your records.</p>
+  <p>We will call with the lab result and the payout before any payment is made.</p>
+  <p style="margin-top:28px">Dennis Stevens<br>AG Refining · Houston, Texas<br><a href="tel:+12818982719" style="color:#1d5e96">(281) 898-2719</a> · <a href="mailto:dennis@agrefining.com" style="color:#1d5e96">dennis@agrefining.com</a></p>
+</div>`;
+    return { text: plain, html };
+  }
   const plain = [
     `Hello ${first},`,
     "",
@@ -76,7 +90,9 @@ export function receiptEmail({ name, receiptNo, total }) {
 export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Robots-Tag", "noindex");
-  const configured = Boolean(process.env.RESEND_API_KEY && process.env.DESK_ACCESS_CODE);
+  // Signed in on the owner dashboard (its HttpOnly cookie) counts the same as the Buy Desk code.
+  const owner = Boolean(ownerSession(readCookie(req.headers?.cookie), process.env));
+  const configured = Boolean(process.env.RESEND_API_KEY && (process.env.DESK_ACCESS_CODE || owner));
 
   if (req.method === "GET") return res.status(200).json({ email: configured });
   if (req.method !== "POST") {
@@ -94,7 +110,7 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
 
   const key = clientKey(req);
   if (throttled(key)) return res.status(429).json({ message: "Too many attempts. Try again in 15 minutes." });
-  if (!codeMatches(body.code, process.env.DESK_ACCESS_CODE)) {
+  if (!owner && !codeMatches(body.code, process.env.DESK_ACCESS_CODE)) {
     recordFailure(key);
     return res.status(401).json({ message: "Desk access code is not recognized." });
   }
@@ -106,7 +122,7 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
   const pdf = String(body.pdfBase64 || "").replace(/^data:application\/pdf;base64,/, "");
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return res.status(422).json({ message: "Enter a valid email address." });
-  if (!RECEIPT_PATTERN.test(receiptNo)) return res.status(422).json({ message: "Receipt number is not valid." });
+  if (!RECEIPT_PATTERN.test(receiptNo) && !(owner && OWNER_RECEIPT_PATTERN.test(receiptNo))) return res.status(422).json({ message: "Receipt number is not valid." });
   if (!pdf || !/^[A-Za-z0-9+/=]+$/.test(pdf) || pdf.length * 0.75 > MAX_PDF_BYTES) {
     return res.status(422).json({ message: "The receipt file is missing or too large." });
   }
@@ -114,8 +130,9 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
     return res.status(422).json({ message: "The receipt file is not a PDF." });
   }
 
-  const owner = process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL;
-  const content = receiptEmail({ name, receiptNo, total });
+  const shop = process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL;
+  const ticket = owner && body.kind === "ticket";
+  const content = receiptEmail({ name, receiptNo, total, ticket });
   try {
     const response = await fetchImpl("https://api.resend.com/emails", {
       method: "POST",
@@ -127,12 +144,12 @@ export default async function handler(req, res, { fetchImpl = fetch } = {}) {
       body: JSON.stringify({
         from: process.env.AG_LEAD_FROM_EMAIL || DEFAULT_FROM_EMAIL,
         to: [to],
-        bcc: to === owner ? undefined : [owner],
-        reply_to: owner,
-        subject: `Your AG Refining receipt ${receiptNo}`,
+        bcc: to === shop ? undefined : [shop],
+        reply_to: shop,
+        subject: ticket ? `Your AG Refining assay ticket ${receiptNo}` : `Your AG Refining receipt ${receiptNo}`,
         text: content.text,
         html: content.html,
-        attachments: [{ filename: `AG-Refining-Receipt-${receiptNo}.pdf`, content: pdf }]
+        attachments: [{ filename: `AG-Refining-${ticket ? "Ticket" : "Receipt"}-${receiptNo}.pdf`, content: pdf }]
       })
     });
     if (!response.ok) throw new Error("Resend rejected the receipt");

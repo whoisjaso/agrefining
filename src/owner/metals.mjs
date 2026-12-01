@@ -1,0 +1,110 @@
+// AG Refining owner dashboard: what Dennis buys and how a payout is worked out.
+// Everything is bought by weight. Market value = troy ounces of pure metal x the spot price per troy ounce.
+// The payout is that market value times the percentage Dennis sets on the last screen before paying.
+// Pure functions only, so Node tests can check the math.
+
+export const GRAMS_PER_OZT = 31.1034768;
+export const UNITS = [
+  { id: "g", label: "Grams", short: "g", grams: 1 },
+  { id: "dwt", label: "Pennyweight", short: "dwt", grams: 1.55517384 },
+  { id: "ozt", label: "Troy Ounces", short: "ozt", grams: GRAMS_PER_OZT },
+  { id: "lb", label: "Pounds", short: "lb", grams: 453.59237 }
+];
+export const unitById = (id) => UNITS.find((u) => u.id === id) || UNITS[0];
+
+export const METALS = [
+  { id: "gold", label: "Gold", symbol: "XAU" },
+  { id: "silver", label: "Silver", symbol: "XAG" },
+  { id: "platinum", label: "Platinum", symbol: "XPT" },
+  { id: "palladium", label: "Palladium", symbol: "XPD" }
+];
+export const metalById = (id) => METALS.find((m) => m.id === id) || null;
+
+// Purity types, in the order Dennis sees them. The fraction is the share of pure metal.
+export const PURITIES = [
+  { id: "au24", metal: "gold", label: "24K Gold", fine: 0.999 },
+  { id: "au22", metal: "gold", label: "22K Gold", fine: 0.9167 },
+  { id: "au18", metal: "gold", label: "18K Gold", fine: 0.750 },
+  { id: "au14", metal: "gold", label: "14K Gold", fine: 0.585 },
+  { id: "au10", metal: "gold", label: "10K Gold", fine: 0.417 },
+  { id: "ag999", metal: "silver", label: "Fine Silver .999", fine: 0.999 },
+  { id: "ag925", metal: "silver", label: "Sterling .925", fine: 0.925 },
+  { id: "ag900", metal: "silver", label: "Coin Silver .900", fine: 0.900 },
+  { id: "ag800", metal: "silver", label: "Silver .800", fine: 0.800 },
+  { id: "pt950", metal: "platinum", label: "Platinum .950", fine: 0.950 },
+  { id: "pt999", metal: "platinum", label: "Platinum .999", fine: 0.999 },
+  { id: "pd950", metal: "palladium", label: "Palladium .950", fine: 0.950 },
+  { id: "pd999", metal: "palladium", label: "Palladium .999", fine: 0.999 }
+];
+export const purityById = (id) => PURITIES.find((p) => p.id === id) || null;
+
+// Coin presets: a count of coins fills in the weight (standard gross weights) and the purity. Both stay editable.
+export const COINS = [
+  { id: "dime90", label: "Dime, 90%", metal: "silver", fine: 0.900, grams: 2.50, purityLabel: "Coin Silver .900" },
+  { id: "quarter90", label: "Quarter, 90%", metal: "silver", fine: 0.900, grams: 6.25, purityLabel: "Coin Silver .900" },
+  { id: "half90", label: "Half Dollar, 90%", metal: "silver", fine: 0.900, grams: 12.50, purityLabel: "Coin Silver .900" },
+  { id: "dollar90", label: "Silver Dollar, 90%", metal: "silver", fine: 0.900, grams: 26.73, purityLabel: "Coin Silver .900" },
+  { id: "half40", label: "Kennedy Half, 40%", metal: "silver", fine: 0.400, grams: 11.50, purityLabel: "Silver .400" },
+  { id: "warnickel", label: "War Nickel, 35%", metal: "silver", fine: 0.350, grams: 5.00, purityLabel: "Silver .350" },
+  { id: "silvereagle", label: "Silver Eagle, 1 oz", metal: "silver", fine: 0.999, grams: 31.103, purityLabel: "Fine Silver .999" },
+  { id: "goldeagle1", label: "Gold Eagle, 1 oz", metal: "gold", fine: 0.9167, grams: 33.931, purityLabel: "22K Gold" },
+  { id: "goldmaple1", label: "Gold Maple Leaf, 1 oz", metal: "gold", fine: 0.9999, grams: 31.103, purityLabel: "24K Gold .9999" },
+  { id: "pteagle1", label: "Platinum Eagle, 1 oz", metal: "platinum", fine: 0.9995, grams: 31.120, purityLabel: "Platinum .9995" }
+];
+export const coinById = (id) => COINS.find((c) => c.id === id) || null;
+
+export const toGrams = (amount, unit) => (Number(amount) || 0) * unitById(unit).grams;
+export const roundCents = (v) => Math.round((Number(v) || 0) * 100) / 100;
+
+// What one item is made of, wherever its purity came from: a purity type, a coin preset, or nothing yet (To Be Determined).
+export function fineOf(item) {
+  if (item.tbd) return null;
+  if (item.coin) { const c = coinById(item.coin); return c ? { metal: c.metal, fine: c.fine, label: c.purityLabel } : null; }
+  const p = purityById(item.purity);
+  return p ? { metal: p.metal, fine: p.fine, label: p.label } : null;
+}
+
+// Troy ounces of pure metal in one item.
+export function fineOunces(item) {
+  const f = fineOf(item); if (!f) return 0;
+  return toGrams(item.amount, item.unit) / GRAMS_PER_OZT * f.fine;
+}
+
+// Market value of one item at the given spot prices ($ per troy ounce, keyed by metal id).
+export function marketValue(item, spot) {
+  const f = fineOf(item); if (!f) return 0;
+  const price = Number(spot?.[f.metal]) || 0;
+  return roundCents(fineOunces(item) * price);
+}
+
+export const clampPct = (p) => Math.min(100, Math.max(1, Math.round((Number(p) || 0) * 10) / 10));
+
+// The whole ticket. Each line pays its market value times its percentage (one percentage for the ticket unless a line has its own).
+export function priceTicket(items, spot, pct) {
+  const lines = items.map((item) => {
+    const linePct = clampPct(item.pct ?? pct);
+    const value = marketValue(item, spot);
+    return { item, value, pct: linePct, pay: roundCents(value * linePct / 100) };
+  });
+  const value = roundCents(lines.reduce((a, l) => a + l.value, 0));
+  const pay = roundCents(lines.reduce((a, l) => a + l.pay, 0));
+  return { lines, value, pay, margin: roundCents(value - pay), ready: items.length > 0 && items.every((i) => !i.tbd && fineOf(i) && toGrams(i.amount, i.unit) > 0) };
+}
+
+export const money = (v) => (Number(v) || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
+export const perOz = (v) => `${money(v)}/oz`;
+export const formatWeight = (amount, unit) => {
+  const u = unitById(unit), n = Number(amount) || 0;
+  return `${n.toLocaleString("en-US", { maximumFractionDigits: u.id === "g" ? 2 : 3 })} ${u.label}`;
+};
+
+// How an item reads on the screen and the receipt: what it is, how pure, how heavy.
+export function describeItem(item) {
+  const f = fineOf(item), coin = item.coin ? coinById(item.coin) : null;
+  const what = (item.description || "").trim() || coin?.label || (f ? f.label : "Item");
+  return {
+    title: what,
+    purity: item.tbd ? `${metalById(item.metal)?.label || "Metal"}, To Be Determined` : f ? f.label : "",
+    weight: formatWeight(item.amount, item.unit) + (coin && item.count ? ` (${item.count} ${item.count === 1 ? "Coin" : "Coins"})` : "")
+  };
+}

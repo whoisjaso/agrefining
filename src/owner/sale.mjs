@@ -1,487 +1,365 @@
-/* AG Refining owner dashboard: the one-screen sale. Prices with the Buy Desk engine, imported unchanged.
-   Three numbered steps on one screen: what they are selling, how much it weighs, pay them.
-   Sterling silver in grams is the default, so the usual sale is: type the weight, tap Pay Them, tap Print Receipt. */
-import { MATERIALS, COINS, UNIT_LABELS, materialById, coinById, roundCents, priceItem, formatMoney, formatNumber } from "../desk/pricing.mjs";
-import { buildReceiptPdf } from "./pdf.mjs";
-import { BIZ } from "./biz.mjs";
-import { icon } from "./icons.mjs";
-import { art } from "./art.mjs";
-import { cleanMargins, priceWith, belowFloor, madeTotals } from "./margins.mjs";
-import { createSetup } from "./setup.mjs";
-import { guideInit, guideUpdate, guideSaleDone, guideReplay, guideOn, guideDebug } from "./guide.mjs";
+/* AG Refining owner dashboard: the sale. Three steps, one clear button on each.
+   1. Customer: pick someone from the book or add a new one (Name, Business Name, Phone, Email).
+   2. Items: for each item, Purity Type, Description, To Be Determined, Weight. Everything is bought by weight.
+   3. Pay: the payout is market value (live $/oz x weight x purity) times the percentage Dennis sets, then Pay Now.
+   Items marked To Be Determined make an assay ticket instead: saved without paying, reopened when the lab result is in. */
+import { METALS, PURITIES, COINS, UNITS, metalById, purityById, coinById, priceTicket, describeItem, money, perOz, clampPct, fineOf, toGrams } from "./metals.mjs";
+import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
+import { typePhone, normalizePhone, formatPhone, fullName, splitName, orderFromReceipt } from "./book.mjs";
+import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
+import { printRecord, savePdf, emailRecord, toast, openSheet, closeSheets, canOfferThanks, openThanks } from "./actions.mjs";
 
-/* ===================== CONFIG ===================== */
-const CONFIG = {
-  REFRESH_MS: 10 * 60 * 1000,              // refresh the silver price every 10 minutes
-  RECEIPT_START: 1001,                      // first receipt number on a new device; changeable under More > Receipts
-  RECEIPT_PREFIX: "AG-",                    // used in file names ("AG-1042"); receipts show "No. 1042"
-  EXCLUDE_MATERIALS: ["plated"],            // Dennis does not buy silver-plated items
-  DEFAULT_MATERIAL: "sterling",             // the usual sale: sterling silver, in grams
-  HISTORY_MAX: 200,
-  TZ: "America/Chicago"
-};
-// Price sources, in order: the site's own /api/spot (server failover), then gold-api.com straight from the browser.
-const SILVER_SOURCES = [
-  { name: "AG Refining Feed", url: "/api/spot", parse: d => d && d.price > 0 ? { price: +d.price, at: d.updatedAt || d.fetchedAt, via: d.source } : null },
-  { name: "gold-api.com", url: "https://api.gold-api.com/price/XAG", parse: d => d && d.price > 0 ? { price: +d.price, at: d.updatedAt, via: "gold-api" } : null }
-];
+const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const host = () => $("#saleHost");
+const PCT_CHIPS = [25, 40, 50, 60, 65, 70, 75, 80, 85, 90];
+const blankForm = () => ({ name: "", business: "", phone: "", email: "" });
+const blankDraft = (tab = "silver") => ({ tab, metal: tab === "coins" ? "silver" : tab, purity: tab === "silver" ? "ag925" : null, coin: null, count: "", description: "", tbd: false, amount: "", unit: "g" });
 
-/* ===================== helpers ===================== */
-const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
-const store = { get(k, d) { try { const v = localStorage.getItem("agcalc:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-                set(k, v) { try { localStorage.setItem("agcalc:" + k, JSON.stringify(v)); } catch {} } };
-const money = v => formatMoney(v);
-const money0 = v => formatMoney(v, { cents: false });
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const tTime = d => new Date(d).toLocaleTimeString("en-US", { timeZone: CONFIG.TZ, hour: "numeric", minute: "2-digit" });
-const tTimeZ = d => new Date(d).toLocaleTimeString("en-US", { timeZone: CONFIG.TZ, hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-const tDate = d => new Date(d).toLocaleDateString("en-US", { timeZone: CONFIG.TZ, month: "long", day: "numeric", year: "numeric" });
-const tShort = d => new Date(d).toLocaleDateString("en-US", { timeZone: CONFIG.TZ, month: "short", day: "numeric" });
-const title = s => String(s).replace(/\b([a-z])/g, (m, c) => c.toUpperCase());
+const fresh = () => ({ step: "customer", customerId: null, adding: false, form: blankForm(), query: "", items: [], editing: null, draft: blankDraft(),
+  pct: opts().pct, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
+export const S = fresh();
 
-/* ===================== materials (from the Buy Desk engine) ===================== */
-const MATS = MATERIALS.filter(m => !CONFIG.EXCLUDE_MATERIALS.includes(m.id));
-const UNITS = [["g", "Grams"], ["dwt", "Pennyweight"], ["ozt", "Troy Ounces"], ["lb", "Pounds"]];
-const purityText = (m, p) => (m.purities?.find(([v]) => v === p)?.[1] || "").replace(/\s*\(est\.\)/, "");
+export const inProgress = () => !!S.customerId && !S.paid && !S.saved;
+export const finished = () => !!(S.paid || S.saved);
 
-/* ===================== state ===================== */
-const draftFor = id => {
-  const m = materialById(id);
-  return { material: id, unit: m.unit || "g", purity: m.purity, coin: m.mode === "coins" ? "quarter90" : null, byFace: false, amount: "", override: "" };
-};
-const freshState = () => ({ items: [], lock: null, draft: draftFor(CONFIG.DEFAULT_MATERIAL), name: "", paidBy: "Cash", paid: null, step: "pick" });
-const S = {
-  view: store.get("view", "owner"), ...freshState(),
-  opts: { spot: true, sig: true, ...store.get("opts", {}) }          // the receipt shows the silver price and a signature line, as before
-};
-let MG = cleanMargins(store.get("margins", null), MATS);            // My Margins: his own Pay Them / I Get Back numbers
-let market = { silver: store.get("silver", null), status: "loading", manual: null, checkedAt: null };
-
-/* ===================== pricing ===================== */
-const spotNow = () => market.manual?.price || market.silver?.price || 0;
-const spotUsed = () => S.lock?.price || spotNow();
-function priceDraft(d, spot) {
-  const m = materialById(d.material); if (!m) return null;
-  const item = { material: m.id, mode: m.mode, unit: d.unit, purity: d.purity, coin: d.coin, byFace: d.byFace, amount: parseFloat(d.amount) || 0 };
-  const base = priceWith(m, item, spot, MG);                // the Buy Desk engine, with his My Margins numbers
-  const custom = parseFloat(d.override) > 0;
-  const offer = custom ? roundCents(parseFloat(d.override)) : base.offer;
-  const spread = roundCents(base.expectedReturn - offer);
-  return { item, m, melt: base.marketValue, ret: base.expectedReturn, offer, spread, defSpread: base.spread, custom };
-}
-// Green at or above the Buy Desk's own margin for that material, amber below it but positive, red at zero or a loss.
-const tone = (spread, defSpread, has) => !has ? "none" : spread <= 0 ? "loss" : spread + 0.005 < defSpread ? "thin" : "good";
-function describe(line) {
-  const it = line.item, m = materialById(it.material);
-  if (it.mode === "coins") { const c = coinById(it.coin); const n = it.amount;
-    return { title: title(c?.label || "Silver Coins"), purity: c?.id === "eagle" ? "Fine .999" : /\d+$/.test(c?.id || "") ? c.id.match(/\d+$/)[0] + "% Silver" : "Silver",
-             weight: it.byFace ? `${money(n)} Face` : `${formatNumber(n, 0)} ${n === 1 ? "Coin" : "Coins"}` }; }
-  return { title: title(m.name), purity: purityText(m, it.purity), weight: `${formatNumber(it.amount, it.unit === "lb" || it.unit === "ozt" ? 2 : 1)} ${title(UNIT_LABELS[it.unit])}` };
-}
-const draftHas = () => (parseFloat(S.draft.amount) || 0) > 0;
-const draftLine = () => draftHas() ? priceDraft(S.draft, spotUsed()) : null;
-function allLines() { const d = draftLine(); return d && d.offer > 0 ? [...S.items, { ...d, draft: { ...S.draft } }] : S.items; }
-function totals(lines = allLines()) {
-  const t = lines.reduce((a, l) => ({ pay: a.pay + l.offer, melt: a.melt + l.melt, ret: a.ret + l.ret, def: a.def + l.defSpread }), { pay: 0, melt: 0, ret: 0, def: 0 });
-  t.pay = roundCents(t.pay); t.spread = roundCents(t.ret - t.pay); t.pctv = t.ret > 0 ? t.spread / t.ret : 0; return t;
-}
-function repriceAll(spot) {      // used when Dennis taps "Use New Price"
-  S.items = S.items.map(l => { const p = priceDraft(l.draft, spot); return { ...l, ...p, item: p.item }; });
-}
-function lockIfNeeded() {
-  const sp = spotNow();
-  if (!S.lock && sp) S.lock = { price: sp, at: market.manual?.at || market.silver?.fetchedAt || new Date().toISOString() };
-}
-
-/* ===================== market ===================== */
-async function getJSON(url) { const c = new AbortController(); const t = setTimeout(() => c.abort(), 6000);
-  try { const r = await fetch(url, { cache: "no-store", signal: c.signal, headers: { Accept: "application/json" } }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } }
-async function fromSources(list) { for (const s of list) { try { const p = s.parse(await getJSON(s.url)); if (p) return { ...p, source: s.name, fetchedAt: new Date().toISOString() }; } catch {} } return null; }
-function marketClosed(d = new Date()) {   // COMEX/OTC silver: closed Fri 4 PM to Sun 5 PM Central (holidays not handled)
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: CONFIG.TZ, weekday: "short", hour: "numeric", hour12: false }).formatToParts(d).map(x => [x.type, x.value]));
-  const h = +p.hour % 24; return p.weekday === "Sat" || (p.weekday === "Sun" && h < 17) || (p.weekday === "Fri" && h >= 16);
-}
-async function loadMarket() {
-  market.status = market.silver ? market.status : "loading"; paintMarket();
-  const s = await fromSources(SILVER_SOURCES);
-  market.checkedAt = new Date().toISOString();
-  if (s) { market.silver = s; store.set("silver", s); market.status = marketClosed() ? "closed" : "live"; }
-  else market.status = market.silver ? "stale" : "off";
-  if (market.manual) market.status = "manual";
-  paintMarket(); render();
-}
-// The market block on the Pick screen: one picture, one or two words, and the price. Closed is a gold block with a moon
-// that he cannot miss; open is a calm green mark. The longer explanation lives in the Silver Price sheet.
-const MARKET_WORD = { live: "Market Open", closed: "Market Closed", stale: "Last Price", manual: "Your Price", off: "Set Price", loading: "Checking" };
-const MARKET_IC = {
-  live: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#256a43"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  closed: '<svg viewBox="0 0 48 48"><path d="M33 5a20 20 0 1 0 10 31A17 17 0 0 1 33 5z" fill="#102a43"/><circle cx="37" cy="11" r="2.4" fill="#102a43"/><circle cx="43" cy="20" r="1.7" fill="#102a43"/></svg>',
-  other: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="#102a43" stroke-width="4"/><path d="M24 12v13l8 5" fill="none" stroke="#102a43" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-};
-function paintMarket() {
-  const sp = spotNow(), at = market.manual?.at || market.silver?.fetchedAt, st = market.status;
-  $("#marketWord").textContent = MARKET_WORD[st] || "Checking";
-  $("#silverText").textContent = sp && st !== "off" && st !== "loading" ? `${money(sp)} / oz` : "";
-  if ($("#marketIc").dataset.for !== st) { $("#marketIc").dataset.for = st; $("#marketIc").innerHTML = MARKET_IC[st] || MARKET_IC.other; }
-  $("#silverLine").dataset.state = st; $("#silverLine").title = at ? `Updated ${tTime(at)}` : "";
-  $("#payClosed").hidden = st !== "closed";
-  if (!$("#silverSheet").hidden) paintSilverSheet();
-  document.dispatchEvent(new CustomEvent("ag:market", { detail: { market, spot: spotNow() } }));
-}
-function paintSilverSheet() {
-  const s = market.silver, sp = spotNow();
-  const statusLine = { live: "Live", closed: "Market Closed", stale: "Last Known Price", off: "No Price Yet", manual: "Your Price", loading: "Checking" }[market.status];
-  $("#silverBody").innerHTML = `
-    <div class="mk-big"><b class="num">${sp ? money(sp) : "-"}</b><span>${statusLine}${s ? ` · ${tTime(s.fetchedAt)}` : ""}</span>${S.lock ? `<span>This Sale: ${money(S.lock.price)}</span>` : ""}</div>
-    <div class="actions"><button class="button button-primary big" type="button" id="mkRefresh">${icon("refresh")}Refresh</button></div>
-    <div class="settings"><label class="field" for="mkManual">Set Price</label>
-      <div class="row"><div style="flex:1"><input class="input" id="mkManual" inputmode="decimal" placeholder="${sp ? sp.toFixed(2) : "0.00"}" value="${market.manual ? market.manual.price : ""}"></div>
-      <button class="button button-secondary big" type="button" id="mkUse">Use</button>${market.manual ? `<button class="button button-secondary big" type="button" id="mkClear">Use Live</button>` : ""}</div></div>`;
-  $("#mkRefresh").onclick = () => loadMarket();
-  $("#mkUse").onclick = () => { const v = parseFloat($("#mkManual").value); if (v > 5 && v < 500) { market.manual = { price: v, at: new Date().toISOString() }; market.status = "manual"; paintMarket(); render(); toast(`Silver ${money(v)}`); } };
-  if ($("#mkClear")) $("#mkClear").onclick = () => { market.manual = null; loadMarket(); };
-}
-
-/* ===================== receipt numbers ===================== */
-const nextNo = () => store.get("next", CONFIG.RECEIPT_START);
-function takeNo() { const n = nextNo(); store.set("next", n + 1); return n; }
-
-/* ===================== record (customer-facing data only) ===================== */
-function buildRecord(no, at, lines = allLines()) {
-  const t = totals(lines);
-  return {
-    no, at: at || new Date().toISOString(), customer: S.name.trim() || "Walk-In Customer", paidBy: S.paidBy || "",
-    lines: lines.map(l => ({ ...describe(l), amount: l.offer })), total: t.pay,
-    spot: S.opts.spot && spotUsed() ? { price: spotUsed(), at: S.lock?.at || market.silver?.fetchedAt || new Date().toISOString() } : null,
-    sig: S.opts.sig, paid: !!S.paid,
-    private: { melt: t.melt, ret: t.ret, spread: t.spread, pct: t.pctv }   // Owner View only, never printed
-  };
-}
-
-/* ===================== receipt HTML (same layout the PDF draws) ===================== */
-function receiptHTML(r, kind = "letter") {
-  const rows = r.lines.length ? r.lines.map((l, i) => `<tr data-i="${i}"><td>${esc(l.title)}</td><td class="sm">${esc(l.purity)}</td><td class="sm">${esc(l.weight)}</td><td class="num">${money(l.amount)}</td></tr>`).join("")
-    : `<tr class="placeholder"><td colspan="4">No items.</td></tr>`;
-  return `<article class="rc ${kind === "thermal" ? "thermal" : ""}">
-    <div class="rc-top">
-      <div><div class="rc-brand"><img src="/assets/ag-mark-path.svg" alt=""><b>AG Refining</b></div>
-        <div class="rc-addr">${BIZ.street}<br>${BIZ.city}<br>${BIZ.phone} · ${BIZ.site}</div></div>
-      <div class="rc-no"><span class="lbl">Receipt No.</span><strong class="num">${r.no}</strong></div>
-    </div>
-    <hr class="rule">
-    <h3 class="rc-title">Purchase Receipt</h3>
-    <div class="meta">
-      <div><span class="lbl">Seller</span><span>${esc(r.customer)}</span></div>
-      <div><span class="lbl">Date</span><span>${tDate(r.at)}</span></div>
-      <div><span class="lbl">Time</span><span>${tTimeZ(r.at)}</span></div>
-      <div><span class="lbl">Paid By</span><span>${esc(r.paidBy) || "Not Noted"}</span></div>
-    </div>
-    <table><thead><tr><th>Item</th><th>Purity</th><th>Weight</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="total"><span class="lbl">Total Paid</span><strong class="num" data-total>${money(r.total)}</strong></div>
-    <div class="paidline ${r.paid ? "on" : ""}"><i>✓</i>Paid In Full</div>
-    ${r.spot ? `<p class="spot">Silver market price at time of purchase: ${money(r.spot.price)} per troy ounce, ${tTimeZ(r.spot.at)}.</p>` : ""}
-    ${r.sig ? `<div class="sig"><div>Seller Signature</div><div>For AG Refining</div></div>` : ""}
-    <p class="thanks">Thank You For Selling With Us.</p>
-    <div class="foot"><span>AG Refining · Houston, Texas</span><span>${BIZ.site} · ${BIZ.phone}</span></div>
-  </article>`;
-}
-
-/* ===================== rendering ===================== */
-// One or two words under each picture. Display only: the pricing engine and the receipt wording are untouched.
-const TILE_LABEL = { sterling: "Sterling", coins: "Coins", bullion: "Bars", scrap: "Scrap", industrial: "Industrial", solder: "Solder", lab: "Lab", dental: "Dental", batteries: "Batteries", xray: "X-Ray Film" };
-const QUICK = ["sterling", "coins", "bullion", "scrap"];                 // the four on the sale screen; the rest sit behind More
-const COIN_TILE = { dime90: ["Dime", "To 1964"], quarter90: ["Quarter", "To 1964"], half90: ["Half Dollar", "To 1964"], half40: ["Half Dollar", "1965 To 1970"],
-  dollar90: ["Silver Dollar", "Morgan, Peace"], nickel35: ["War Nickel", "1942 To 1945"], eagle: ["1 Oz Round", "Silver Eagle"] };
-const tile = (id, attrs, pressed, label, note = "") => `<button class="v-tile" type="button" ${attrs} aria-pressed="${pressed}">${art(id)}<span>${esc(label)}</span>${note ? `<small>${esc(note)}</small>` : ""}</button>`;
-function whatText() {
-  const d = S.draft, m = materialById(d.material);
-  if (m.mode === "coins") return { name: "Silver Coins" };
-  return { name: title(m.name) };
-}
-function amountText() {
-  const d = S.draft, m = materialById(d.material), a = d.amount || "0";
-  if (m.mode === "coins") return d.byFace ? { q: "Face Value", val: "$" + a, unit: "Face Value" } : { q: "Coins", val: a, unit: title(coinById(d.coin)?.short?.replace(/^90% /, "") || "coins") };
-  return { q: "Weight", val: a, unit: title(UNIT_LABELS[d.unit]) };
-}
-function paintQuick() {
-  const id = draftHas() ? S.draft.material : "", other = !!id && !QUICK.includes(id);   // nothing is marked until something is weighed
-  $("#quick").innerHTML = QUICK.map(q => tile(q, `data-mat="${q}"`, q === id, TILE_LABEL[q])).join("")
-    + tile(other ? id : "more", `id="changeWhat"`, other, other ? TILE_LABEL[id] || "More" : "More");
-}
-// One job per screen: pick, weigh, pay. The paid screen comes after.
-function setStep(step) {
-  if (S.paid) return;
-  if (step === "pay" && !(totals().pay > 0)) step = draftHas() ? "pay" : "weigh";
-  const changed = S.step !== step; S.step = step; closeSheets(); render();
-  if (changed) window.scrollTo(0, 0);
-}
-function goBack() {
-  if (S.step === "pay") return setStep(draftHas() ? "weigh" : "pick");
-  if (S.step === "weigh") return setStep("pick");
-  if (S.items.length) setStep("pay");                       // adding one more item: Back returns to the amount
-}
-function render() { renderNow(); guideUpdate(); }
-function renderNow() {
-  document.body.dataset.view = S.view;
-  const owner = S.view === "owner", paid = !!S.paid;
-  document.body.dataset.phase = paid ? "paid" : "entry";
-  document.body.dataset.step = paid ? "paid" : S.step;
-  $("#entry").hidden = paid; $("#paid").hidden = !paid;
-  $("#viewBtn").setAttribute("aria-checked", owner ? "true" : "false");
-  $("#backBtn").hidden = paid || (S.step === "pick" && !S.items.length);
-  if (paid) return renderPaid();
-  $$("[data-step-panel]").forEach(el => { el.hidden = el.dataset.stepPanel !== S.step; });
-
-  const w = whatText(), a = amountText(), d = S.draft;
-  $("#whatName").textContent = w.name; paintQuick();
-  // the picked item, as a picture with its name, above the number he is typing
-  const coinsNow = materialById(d.material).mode === "coins";
-  const heroId = coinsNow ? d.coin : d.material;
-  if ($("#heroArt").dataset.id !== heroId) { $("#heroArt").dataset.id = heroId; $("#heroArt").innerHTML = art(heroId); $("#amtArt").innerHTML = art(heroId); }
-  $("#heroName").textContent = coinsNow ? (COIN_TILE[d.coin] || [w.name])[0] : w.name;
-  $("#howQ").textContent = a.q; $("#amtVal").textContent = a.val; $("#amtVal").dataset.long = String(a.val.length >= 5); $("#amtVal").style.setProperty("--n", String(Math.max(1, a.val.length))); $("#amtUnit").textContent = a.unit;
-  // the unit is the button: tap "Grams" to change it. A coin with no face value has nothing to change.
-  $("#changeHow").disabled = coinsNow && !coinById(d.coin)?.face;
-  $("#toPay").disabled = !draftHas();
-
-  // the pay screen
-  const lines = allLines(), t = totals(lines), has = lines.length > 0 && t.pay > 0, many = lines.length > 1;
-  $("#items").dataset.many = String(many);
-  $("#items").innerHTML = lines.map((l, i) => { const x = describe(l), id = l.item.mode === "coins" ? l.item.coin : l.item.material;
-    return `<li>${art(id)}<div><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></div>${many ? `<span class="a num">${money(l.offer)}</span><button class="o-link" type="button" data-rm="${i}">Remove</button>` : ""}</li>`; }).join("");
-  paintDots(paid);
-  $("#payBig").textContent = money(t.pay); $("#payBig").style.setProperty("--n", String(money(t.pay).length));
-  $("#payBtn").disabled = !has;
-  $("#otherAmount").hidden = !draftHas();
-  const ml = $("#marginLine");
-  ml.hidden = !has; ml.dataset.tone = tone(t.spread, t.def, has);
-  // the dollars, and the share of the silver's value he keeps: the share is what tells a big lot from a small one
-  ml.innerHTML = !has ? "" : t.spread <= 0 ? `<span>You Lose</span> <b class="num">${money0(Math.abs(t.spread))}</b>`
-    : `<span>You Make</span> <b class="num">${money0(t.spread)}</b><span class="dot"> · </span><small class="num">${t.melt > 0 ? Math.round((t.spread / t.melt) * 100) : 0}%</small>`;
-  $("#floorLine").hidden = !belowFloor(MG, t.spread, has);   // a warning only: what he pays never changes by itself
-  document.body.dataset.floor = $("#floorLine").hidden ? "no" : "yes";
-  // Wide screens: the sale so far sits beside the step he is on, and follows every key he types.
-  const makeHTML = ml.innerHTML;
-  $("#deskSum").innerHTML = `<h2>This Sale</h2>${has
-    ? `<ul class="d-items">${lines.map(l => { const x = describe(l); return `<li><b>${esc(x.title)}</b><span>${esc(x.weight)}</span></li>`; }).join("")}</ul>
-       <div class="d-pay"><span>Pay</span><b class="num">${money(t.pay)}</b></div>
-       <p class="d-make owner-only" data-tone="${ml.dataset.tone}">${makeHTML}</p>`
-    : `<p class="d-empty">${S.step === "weigh" ? `${esc(w.name)}` : "Nothing Yet"}</p>`}
-    ${spotUsed() ? `<p class="d-spot">Silver <b class="num">${money(spotUsed())}</b> / oz</p>` : ""}`;
-  const live = spotNow(), moved = S.lock && live && Math.abs(live - S.lock.price) >= 0.005 && !S.paid && owner;
-  $("#movedLine").hidden = !moved;
-  if (moved) $("#movedText").textContent = `Silver Now ${money(live)}`;
-}
-// Three quiet dots say where he is. A dot turns gold once its step is behind him; the one he is on has a navy ring. No words.
-function paintDots(paid) {
-  const at = paid ? 3 : { pick: 0, weigh: 1, pay: 2 }[S.step];
-  $$("#dots li").forEach((li, i) => { li.dataset.done = String(i < at); li.dataset.now = String(i === at); });
-}
-function renderPaid() {
-  const r = S.paid.record; paintDots(true);
-  $("#doneAmt").textContent = money(S.paid.total);
-  $("#doneSub").textContent = `Receipt ${S.paid.no}`;
-  $("#receiptHost").innerHTML = receiptHTML(r, S.opts.paper);
-  // one filled button at a time: first Print Receipt, then Next Customer
-  const printed = !!S.paid.printed;
-  $("#paid").dataset.printed = printed ? "yes" : "no";
-  $("#printBtn").classList.toggle("button-primary", !printed); $("#printBtn").classList.toggle("button-secondary", printed);
-  $("#nextCustomer").classList.toggle("button-pay", printed); $("#nextCustomer").classList.toggle("button-secondary", !printed);
-  // owner.mjs paints the thank-you step between the two, and takes the fill from Next Customer while it is waiting
-  document.dispatchEvent(new CustomEvent("ag:paid-render"));
-}
-const paintPaper = () => { $("#paperText").textContent = S.opts.paper === "thermal" ? "Paper: Receipt Roll" : "Paper: Regular"; };
-
-/* ===================== number pad ===================== */
-function key(k) {
-  if (S.paid || S.step !== "weigh") return;
-  const d = S.draft; let v = d.amount;
-  const intOnly = materialById(d.material).mode === "coins" && !d.byFace;
-  if (k === "back") v = v.slice(0, -1);
-  else if (k === ".") { if (!intOnly && !v.includes(".")) v = (v || "0") + "."; }
-  else if (/\d/.test(k)) { if (v === "0") v = ""; const dec = v.split(".")[1]; if (!(dec && dec.length >= 3) && v.replace(".", "").length < 8) v += k; }
-  if (v !== d.amount) d.override = "";                      // a new weight means a new price
-  d.amount = v;
-  if (v && !S.lock) lockIfNeeded();                         // the price is locked from the first number typed
-  if (!v && !S.items.length) S.lock = null;
+/* ---------------- starting points ---------------- */
+export function start({ customerId = null, ticketId = null } = {}) {
+  Object.assign(S, fresh());
+  if (ticketId) {
+    const t = tickets.get(ticketId);
+    if (t) Object.assign(S, { customerId: t.customerId, items: t.items.map((i) => ({ ...i })), ticketId: t.id, no: t.no, step: "items" });
+  } else if (customerId && book.get(customerId)) Object.assign(S, { customerId, step: "items" });
   render();
 }
 
-/* ===================== sheets ===================== */
-function openSheet(id) { $$(".sheet").forEach(s => { if (s.id !== id) s.hidden = true; }); $("#" + id).hidden = false; if (id === "silverSheet") paintSilverSheet(); if (id === "whatSheet") paintWhatSheet(); if (id === "howSheet") paintHowSheet(); }
-function closeSheets() { $$(".sheet").forEach(s => { s.hidden = true; }); guideUpdate(); }
-const sheetOpen = () => $$(".sheet").some(s => !s.hidden);
+const customer = () => (S.customerId ? book.get(S.customerId) : null);
+const anyTbd = () => S.items.some((i) => i.tbd);
+const priced = () => priceTicket(S.items, S.lock?.prices || spotAll(), S.pct);
+const metalsUsed = () => [...new Set(S.items.map((i) => fineOf(i)?.metal).filter(Boolean))];
 
-// The item sheet has three faces: every item (More), the coin picker (after tapping Coins), or purity (tapping a picked item again).
-let whatMode = "all";
-function openWhat(mode) { whatMode = mode; openSheet("whatSheet"); }
-function paintWhatSheet() {
-  const d = S.draft, m = materialById(d.material), coins = m.mode === "coins";
-  const showP = !coins && m.purities?.length > 1;
-  const mode = whatMode === "coin" && !coins ? "all" : whatMode === "purity" && !showP ? "all" : whatMode;
-  $("#whatTitle").textContent = mode === "coin" ? "Coin" : mode === "purity" ? "Purity" : "Item";
-  $("#whatTiles").hidden = mode !== "all";
-  $("#whatTiles").innerHTML = MATS.map(x => tile(x.id, `data-mat="${x.id}"`, x.id === d.material, TILE_LABEL[x.id] || title(x.name))).join("");
-  $("#purityBox").hidden = !showP || mode === "coin";
-  $("#purities").innerHTML = showP ? m.purities.map(([v, l]) => `<button type="button" data-pur="${v}" aria-pressed="${v === d.purity}">${esc(l.replace(/\s*\(est\.\)/, ""))}</button>`).join("") : "";
-  $("#coinBox").hidden = !coins;
-  $("#coins").innerHTML = coins ? COINS.map(c => tile(c.id, `data-coin="${c.id}"`, c.id === d.coin, ...(COIN_TILE[c.id] || [title(c.label)]))).join("") : "";
+/* ---------------- paint ---------------- */
+export function render() {
+  const h = host(); if (!h) return;
+  document.body.dataset.step = S.step;
+  $$("#steps li").forEach((li) => {
+    const order = ["customer", "items", "pay"], at = { customer: 0, items: 1, item: 1, pay: 2, paid: 3, saved: 3 }[S.step];
+    const i = order.indexOf(li.dataset.step); li.dataset.done = String(i < at); li.dataset.now = String(i === at);
+  });
+  h.innerHTML = { customer: customerStep, items: itemsStep, item: itemStep, pay: payStep, paid: paidStep, saved: savedStep }[S.step]();
+  if (S.step === "item") paintItemForm();
+  if (S.step === "pay") paintPay();
+  if (S.step === "paid" || S.step === "saved") initPad();
+  if (S.step === "customer") paintCustomerList();
 }
-function paintHowSheet() {
-  const d = S.draft, m = materialById(d.material), coins = m.mode === "coins";
-  $("#unitBox").hidden = coins; $("#coinMode").hidden = !coins || !coinById(d.coin)?.face;
-  $("#howTitle").textContent = coins ? "Count Or Value" : "Unit";
-  $("#units").innerHTML = UNITS.map(([u, l]) => `<button type="button" data-unit="${u}" aria-pressed="${u === d.unit}">${l}</button>`).join("");
-  $$("#coinMode button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.cm === "face") === d.byFace)));
-}
-function setMaterial(id) {
-  if (id === S.draft.material) return;
-  S.draft = draftFor(id);                                   // a new kind of item starts with a clean weight, so grams never turn into ounces
-  if (!S.items.length) S.lock = null;
-  paintWhatSheet(); render();
-}
-$("#whatSheet").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return; const d = S.draft;
-  if (b.dataset.mat) {                                      // from More: a picked item moves straight on, coins ask which coin first
-    setMaterial(b.dataset.mat);
-    if (materialById(b.dataset.mat).mode === "coins") { whatMode = "coin"; return paintWhatSheet(); }
-    return setStep("weigh");
-  }
-  if (b.dataset.coin) { if (b.dataset.coin !== d.coin) { d.coin = b.dataset.coin; d.amount = ""; d.override = ""; if (!coinById(d.coin)?.face) d.byFace = false; } return setStep("weigh"); }
-  if (b.dataset.pur) { d.purity = +b.dataset.pur; d.override = ""; paintWhatSheet(); render(); }
-});
-$("#howSheet").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return; const d = S.draft;
-  if (b.dataset.unit) d.unit = b.dataset.unit;
-  else if (b.dataset.cm) { d.byFace = b.dataset.cm === "face"; d.amount = ""; }
-  else return;
-  d.override = ""; paintHowSheet(); render();
-});
+const go = (step) => { S.step = step; render(); window.scrollTo(0, 0); const h1 = host().querySelector("h1"); if (h1 && !matchMedia("(pointer: coarse)").matches) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } };
 
-/* ===================== actions ===================== */
-let toastTimer;
-function toast(text) { $("#toastText").textContent = text; $("#toast").hidden = false;
-  $("#toast").style.animation = "none"; void $("#toast").offsetWidth; $("#toast").style.animation = ""; clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 3500); }
-function hideToast() { $("#toast").hidden = true; }
-function addItem() {                                        // keep what is weighed so far and go pick the next thing
-  if (draftHas()) { const p = priceDraft(S.draft, spotUsed()); if (p && p.offer > 0) { lockIfNeeded(); S.items.push({ ...p, draft: { ...S.draft } }); S.draft = draftFor(S.draft.material); } }
-  setStep("pick");
+const who = () => { const c = customer(); if (!c) return "";
+  return `<div class="s-who"><div><span>Selling</span><b>${esc(fullName(c))}</b>${c.business ? `<em>${esc(c.business)}</em>` : ""}</div>
+    ${S.ticketId || S.step === "pay" ? "" : `<button class="o-link owner-only" type="button" data-act="change-customer">Change</button>`}</div>`; };
+
+/* ---------------- 1. Customer ---------------- */
+function customerStep() {
+  const waiting = tickets.all();
+  const f = S.form, match = !S.customerId && normalizePhone(f.phone) ? book.byPhone(f.phone) : null;
+  return `<section class="s-step">
+    <h1>Who Is Selling?</h1>
+    ${S.adding ? `<form class="s-card" id="custForm" autocomplete="off" novalidate>
+      <h2>New Customer</h2>
+      <label class="o-label" for="cName">Name</label><input class="o-input" id="cName" data-f="name" value="${esc(f.name)}" autocapitalize="words" autocomplete="off">
+      <label class="o-label" for="cBiz">Business Name <em>(If Any)</em></label><input class="o-input" id="cBiz" data-f="business" value="${esc(f.business)}" autocapitalize="words" autocomplete="off">
+      <label class="o-label" for="cPhone">Phone</label><input class="o-input" id="cPhone" data-f="phone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="(713) 555-0100" autocomplete="off">
+      <div id="cMatch">${match ? matchNote(match) : ""}</div>
+      <label class="o-label" for="cEmail">Email</label><input class="o-input" id="cEmail" data-f="email" type="email" inputmode="email" value="${esc(f.email)}" autocapitalize="off" autocomplete="off">
+      <div class="o-actions"><button class="o-btn o-btn-secondary" type="button" data-act="cancel-new">Cancel</button>
+        <button class="o-btn o-btn-primary" type="submit" id="custNext" ${f.name.trim() ? "" : "disabled"}>Next</button></div>
+    </form>` : `<button class="o-btn o-btn-primary o-wide o-btn-big" type="button" id="newCustomer" data-act="new-customer">New Customer</button>`}
+    ${waiting.length && !S.adding ? `<h2 class="s-sub">Waiting On Assay</h2><ul class="o-list">${waiting.map(ticketRow).join("")}</ul>` : ""}
+    ${S.adding ? "" : `<h2 class="s-sub">Or Pick A Customer</h2>
+    <input class="o-input" id="custSearch" type="search" placeholder="Search Name, Business Or Phone" value="${esc(S.query)}" aria-label="Search Customers" autocomplete="off">
+    <ul class="o-list" id="custList"></ul>`}
+  </section>`;
 }
-function openConfirm() {
-  const t = totals(); if (!(t.pay > 0)) return;
-  lockIfNeeded();
-  $("#confirmTitle").textContent = `Pay ${money(t.pay)}`;
-  $("#payName").value = S.name; $("#nameBox").hidden = !S.name; $("#addName").hidden = !!S.name;
-  $$("#paidBy button").forEach(b => b.setAttribute("aria-pressed", "false"));
-  openSheet("confirmSheet");
+const matchNote = (m) => `<div class="s-match"><span>Already In Your Book: <b>${esc(fullName(m))}</b></span><button class="o-btn o-btn-secondary" type="button" data-pick="${esc(m.id)}">Use ${esc(m.first || "Them")}</button></div>`;
+export const ticketRow = (t) => { const c = book.get(t.customerId);
+  return `<li><button class="o-row" type="button" data-ticket="${esc(t.id)}"><span class="o-row-main"><b>${esc(c ? fullName(c) : t.customer || "Customer")}</b><small>Ticket ${esc(t.no)} · ${t.items.length} ${t.items.length === 1 ? "Item" : "Items"}</small></span><span class="o-row-side">Waiting</span></button></li>`; };
+function paintCustomerList() {
+  const list = $("#custList"); if (!list) return;
+  const rows = book.search(S.query).slice(0, S.query ? 30 : 8);
+  list.innerHTML = rows.length ? rows.map((c) => `<li><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span></button></li>`).join("")
+    : `<li class="o-empty">${book.all().length ? "No Match" : "No Customers Yet"}</li>`;
 }
-function pay() {
-  if (S.paid) return;
-  const lines = allLines(); if (!lines.length || !(totals(lines).pay > 0)) return;
-  lockIfNeeded();
-  S.name = $("#payName").value;
-  S.items = lines; S.draft = draftFor(CONFIG.DEFAULT_MATERIAL);
-  const no = takeNo(), r = buildRecord(no, null, lines); r.paid = true;
-  S.paid = { no, at: r.at, total: r.total, record: r };
-  const h = store.get("history", []); h.unshift(r); store.set("history", h.slice(0, CONFIG.HISTORY_MAX));
-  closeSheets(); render(); window.scrollTo(0, 0);
+function saveNewCustomer() {
+  const f = S.form, { first, last } = splitName(f.name);
+  const c = book.save({ first, last: last || "", business: f.business.trim(), phone: normalizePhone(f.phone), email: f.email.trim() });
+  S.customerId = c.id; S.adding = false; S.form = blankForm(); go("items");
+}
+
+/* ---------------- 2. Items ---------------- */
+function itemsStep() {
+  const tbd = anyTbd(), n = S.items.length;
+  const rows = S.items.map((it, i) => { const d = describeItem(it);
+    return `<li class="s-item ${it.tbd ? "is-tbd" : ""}"><div class="s-item-text"><b>${esc(d.title)}</b><span>${esc(d.purity)}</span><span>${esc(d.weight)}</span></div>
+      <div class="s-item-acts"><button class="o-btn ${it.tbd && S.ticketId ? "o-btn-primary" : "o-btn-secondary"}" type="button" data-edit="${i}">${it.tbd && S.ticketId ? "Set Purity" : "Edit"}</button><button class="o-link" type="button" data-remove="${i}">Remove</button></div></li>`; }).join("");
+  const primary = !n ? `<button class="o-btn o-btn-primary o-wide o-btn-big" type="button" id="addItem" data-act="add-item">Add An Item</button>`
+    : tbd ? `<button class="o-btn o-btn-primary o-wide o-btn-big" type="button" id="saveTicket" data-act="save-ticket">${S.ticketId ? "Save Ticket" : "Save For Lab Assay"}</button>`
+    : `<button class="o-btn o-btn-primary o-wide o-btn-big" type="button" id="toPay" data-act="to-pay">Next</button>`;
+  return `<section class="s-step">${who()}
+    <h1>${S.ticketId ? `Ticket ${esc(S.no)}` : "Items"}</h1>
+    ${n ? `<ul class="s-items">${rows}</ul>` : `<p class="o-empty">No Items Yet</p>`}
+    ${tbd ? `<p class="s-note">Items marked To Be Determined wait for the lab assay. Save the ticket now and pay when the result comes back.</p>` : ""}
+    ${primary}
+    ${n ? `<button class="o-btn o-btn-secondary o-wide" type="button" id="addAnother" data-act="add-item">Add Another Item</button>` : ""}
+    <p class="s-quiet"><button class="o-link" type="button" data-act="cancel-sale">${S.ticketId ? "Close Ticket" : "Cancel Sale"}</button></p>
+  </section>`;
+}
+
+function itemStep() {
+  const d = S.draft, editing = S.editing != null && S.editing >= 0;
+  return `<section class="s-step">${who()}
+    <h1>${editing ? "Edit Item" : "Add An Item"}</h1>
+    <form class="s-card s-itemform" id="itemForm" autocomplete="off" novalidate>
+      <fieldset><legend>Purity Type</legend>
+        <div class="s-tabs" role="group" aria-label="Metal">${[...METALS.map((m) => [m.id, m.label]), ["coins", "Coins"]].map(([id, label]) => `<button type="button" data-tab="${id}" aria-pressed="${d.tab === id}">${label}</button>`).join("")}</div>
+        <div class="o-tiles" id="purityTiles"></div>
+      </fieldset>
+      <label class="o-label" for="itemDesc">Description</label>
+      <input class="o-input" id="itemDesc" value="${esc(d.description)}" placeholder="Example: Class Ring, Broken Chains" autocapitalize="words" autocomplete="off">
+      <label class="o-check s-tbd"><input type="checkbox" id="itemTbd" ${d.tbd ? "checked" : ""}><span><b>To Be Determined</b><small>Purity waits on the lab assay</small></span></label>
+      <fieldset><legend>Weight</legend>
+        <div id="coinCountRow"></div>
+        <div class="s-weight"><input class="o-input o-input-xl" id="itemWeight" inputmode="decimal" value="${esc(d.amount)}" placeholder="0" aria-label="Weight" autocomplete="off">
+          <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}">${u.label}</button>`).join("")}</div></div>
+        <p class="s-preview owner-only" id="itemPreview"></p>
+      </fieldset>
+      <div class="o-actions"><button class="o-btn o-btn-secondary" type="button" data-act="cancel-item">Cancel</button>
+        <button class="o-btn o-btn-primary" type="submit" id="saveItem">${editing ? "Save Item" : "Add Item"}</button></div>
+    </form></section>`;
+}
+function paintItemForm() {
+  const d = S.draft, tiles = $("#purityTiles");
+  $$("[data-tab]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tab === d.tab)));
+  tiles.innerHTML = d.tab === "coins"
+    ? COINS.map((c) => `<button class="o-tile" type="button" data-coin="${c.id}" aria-pressed="${d.coin === c.id}">${esc(c.label)}</button>`).join("")
+    : PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="o-tile" type="button" data-purity="${p.id}" aria-pressed="${d.purity === p.id}">${esc(p.label)}</button>`).join("");
+  tiles.classList.toggle("is-muted", d.tbd);
+  const coin = d.coin ? coinById(d.coin) : null;
+  $("#coinCountRow").innerHTML = coin && !d.tbd ? `<label class="o-label" for="coinCount">How Many Coins <em>(Fills In The Weight)</em></label><input class="o-input" id="coinCount" inputmode="numeric" value="${esc(d.count)}" autocomplete="off">` : "";
+  $$("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === d.unit)));
+  paintItemState();
+}
+function paintItemState() {
+  const d = S.draft, item = draftItem(), ok = itemValid(item);
+  $("#saveItem").disabled = !ok;
+  const f = fineOf(item), spot = f ? spotFor(f.metal) : 0;
+  $("#itemPreview").textContent = f && toGrams(item.amount, item.unit) > 0 && spot ? `Market Value ${money(priceTicket([item], spotAll(), 100).value)} at ${perOz(spot)}` : "";
+}
+const draftItem = () => { const d = S.draft;
+  return { metal: d.tab === "coins" ? coinById(d.coin)?.metal || "silver" : d.tab, purity: d.tab === "coins" || d.tbd ? null : d.purity, coin: d.tab === "coins" && !d.tbd ? d.coin : null,
+    count: d.coin && d.count ? Number(d.count) || 0 : 0, description: d.description.trim(), tbd: d.tbd, amount: String(d.amount).trim(), unit: d.unit }; };
+const itemValid = (i) => toGrams(i.amount, i.unit) > 0 && (i.tbd || !!i.purity || !!i.coin);
+function openItem(index = -1) {
+  S.editing = index;
+  if (index >= 0) { const it = S.items[index];
+    S.draft = { tab: it.coin ? "coins" : it.metal, metal: it.metal, purity: it.purity, coin: it.coin, count: it.count ? String(it.count) : "", description: it.description || "", tbd: !!it.tbd, amount: it.amount, unit: it.unit };
+    if (S.ticketId && it.tbd) S.draft.tbd = false;           // reopened ticket: he is here to set the purity
+  } else S.draft = blankDraft(S.items.length ? S.items[S.items.length - 1].metal : "silver");
+  go("item");
+}
+function saveItem() {
+  const item = draftItem(); if (!itemValid(item)) return;
+  if (S.editing >= 0) S.items[S.editing] = item; else S.items.push(item);
+  S.editing = null; go("items");
+}
+
+/* ---------------- 3. Pay ---------------- */
+function lockPrices() { S.lock = { prices: spotAll(), at: new Date().toISOString(), manual: Object.fromEntries(METALS.map((m) => [m.id, isManual(m.id)])) }; }
+function payStep() {
+  const t = priced();
+  return `<section class="s-step s-pay">${who()}
+    <h1 class="owner-only">Set The Payout</h1><h1 class="customer-only">Your Payout</h1>
+    <table class="s-lines"><thead><tr><th>Item</th><th class="owner-only">Market Value</th><th>Pay</th></tr></thead><tbody>
+      ${t.lines.map((l) => { const d = describeItem(l.item); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.purity)} · ${esc(d.weight)}</span></td><td class="owner-only num">${money(l.value)}</td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}
+    </tbody></table>
+    <div class="s-pct owner-only">
+      <div class="s-pct-top"><span>Market Value</span><b class="num" id="mvOut">${money(t.value)}</b></div>
+      <div class="s-pct-row"><button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="-1" aria-label="One Percent Less">&minus;</button>
+        <output class="num" id="pctOut" aria-live="polite">${S.pct}%</output>
+        <button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="1" aria-label="One Percent More">+</button></div>
+      <div class="s-chips" role="group" aria-label="Percentage">${PCT_CHIPS.map((p) => `<button type="button" data-pct="${p}" aria-pressed="${S.pct === p}">${p}%</button>`).join("")}</div>
+      <label class="o-label" for="pctOther">Any Other Percentage</label>
+      <input class="o-input" id="pctOther" inputmode="decimal" placeholder="Type A Percentage" autocomplete="off">
+      <div class="s-pct-top s-margin"><span>Your Margin</span><b class="num" id="marginOut">${money(t.margin)}</b></div>
+    </div>
+    <div class="s-payout"><span>We Pay</span><b class="num" id="payOut">${money(t.pay)}</b></div>
+    <p class="s-used" id="pricesUsed"></p>
+    <p class="s-warn" id="priceWarn" hidden>No price for this metal yet. Open Menu, Set Today's Prices.</p>
+    <button class="o-btn o-btn-pay o-wide o-btn-big" type="button" id="payNow" data-act="pay-now">Pay Now</button>
+  </section>`;
+}
+function paintPay() {
+  const t = priced();
+  $("#mvOut").textContent = money(t.value); $("#marginOut").textContent = money(t.margin); $("#payOut").textContent = money(t.pay); $("#pctOut").textContent = `${S.pct}%`;
+  $$("[data-line-pay]").forEach((el, i) => { el.textContent = money(t.lines[i].pay); });
+  $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === S.pct)));
+  const missing = metalsUsed().filter((m) => !(S.lock.prices[m] > 0));
+  $("#priceWarn").hidden = !missing.length;
+  $("#payNow").disabled = !!missing.length || !(t.pay > 0);
+  $("#pricesUsed").innerHTML = metalsUsed().filter((m) => S.lock.prices[m] > 0).map((m) => `${metalById(m).label} ${perOz(S.lock.prices[m])}${S.lock.manual[m] ? " (Your Price)" : ""}`).join(" · ")
+    + ` <button class="o-link owner-only" type="button" data-act="relock">Use Latest Prices</button>`;
+}
+function setPct(p) { S.pct = clampPct(p); setOpt("pct", S.pct); paintPay(); }
+
+function pay(method) {
+  const t = priced(); if (!t.ready || !(t.pay > 0)) return;
+  const c = customer(), used = metalsUsed();
+  const r = {
+    no: S.no || takeNo(), at: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer",
+    business: c?.business || "", phone: c?.phone || "", email: c?.email || "", paidBy: method, paid: true,
+    lines: t.lines.map((l) => ({ ...describeItem(l.item), amount: l.pay })), total: t.pay,
+    prices: Object.fromEntries(used.map((m) => [m, S.lock.prices[m]])), pricesAt: S.lock.at, signature: null,
+    private: { value: t.value, margin: t.margin, pct: S.pct }          // Owner View only, never printed
+  };
+  addReceipt(r);
+  if (c) book.save({ id: c.id }, orderFromReceipt(r));
+  if (S.ticketId) tickets.remove(S.ticketId);
+  S.paid = r; closeSheets(); go("paid");
   document.dispatchEvent(new CustomEvent("ag:paid", { detail: r }));
 }
-const current = () => S.paid ? S.paid.record : buildRecord(nextNo());
-function doPrint(r, kind) {
-  $("#page-size").textContent = kind === "thermal" ? "@page{size:80mm auto;margin:0}" : "@page{size:letter;margin:0}";
-  $("#printHost").innerHTML = receiptHTML(r, kind);
-  const imgEl = $("#printHost img"); const go = () => window.print();
-  imgEl && !imgEl.complete ? imgEl.addEventListener("load", go, { once: true }) : go();
-}
-function doPdf(r, kind) {
-  const blob = buildReceiptPdf(r, kind); const url = URL.createObjectURL(blob); const a = document.createElement("a");
-  a.href = url; a.download = `Receipt-${CONFIG.RECEIPT_PREFIX}${r.no}${kind === "thermal" ? "-80mm" : ""}.pdf`; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-function newCustomer() { if (S.paid) guideSaleDone(); Object.assign(S, freshState()); hideToast(); closeSheets(); render(); window.scrollTo(0, 0); }
 
-/* ===================== receipts list ===================== */
-function openHistory() {
-  const h = store.get("history", []);
-  $("#historyBody").innerHTML = (h.length ? `<ul class="hist">${h.map((r, i) => `<li><div><div class="no">No. ${r.no}</div><div class="who">${esc(r.customer)} · ${tShort(r.at)}, ${tTime(r.at)}${S.view === "owner" && r.private ? ` · <span class="owner-only">Made ${money0(r.private.spread)}</span>` : ""}</div></div>
-      <div class="amt num">${money(r.total)}</div><div class="hist-actions"><button class="button button-secondary" type="button" data-open="${i}">${icon("print")}Print</button>${r.customerId ? `<button class="button button-secondary" type="button" data-customer="${esc(r.customerId)}">${icon("person")}Customer</button>` : `<button class="button button-secondary" type="button" data-save-receipt="${i}">${icon("person")}Save</button>`}</div></li>`).join("")}</ul>`
-    : `<p class="o-none">No Receipts Yet</p>`) +
-    `<div class="settings owner-only"><label class="field" for="startNo">Next Receipt Number</label><div class="row"><div style="flex:1"><input class="input" id="startNo" inputmode="numeric" value="${nextNo()}"></div><button class="button button-secondary big" type="button" id="saveNo">Save</button></div></div>`;
-  $$("#historyBody [data-open]").forEach(b => b.onclick = () => openReprint(h[+b.dataset.open]));
-  $("#saveNo").onclick = () => { const v = parseInt($("#startNo").value, 10); if (v > 0) { store.set("next", v); toast(`Next Is No. ${v}`); } };
+/* ---------------- after: paid, or saved for the lab ---------------- */
+const CHECK = `<svg class="s-check" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="#c4a35a" stroke-width="4"/><circle cx="60" cy="60" r="44" fill="#256a43"/><path d="M40 61l14 14 27-29" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const signPad = () => `<div class="s-sign"><div class="s-sign-head"><span>Customer Signs Here</span><button class="o-link" type="button" data-act="sig-clear">Clear</button></div><canvas id="sigPad" aria-label="Customer Signature Pad"></canvas><div class="s-sign-line"></div></div>`;
+function paidStep() {
+  const r = S.paid, firstDone = S.printed || S.emailed, thanks = canOfferThanks(r);
+  return `<section class="s-step s-done">${CHECK}
+    <h1><span>Paid</span> <b class="num" id="paidAmt">${money(r.total)}</b></h1>
+    <p class="s-done-sub">Receipt ${esc(r.no)} · ${esc(r.paidBy)}</p>
+    ${signPad()}
+    <div class="s-done-acts">
+      <button class="o-btn ${firstDone ? "o-btn-secondary" : "o-btn-primary"} o-btn-big" type="button" id="printBtn" data-act="print">Print Receipt</button>
+      <div class="s-done-row"><button class="o-btn o-btn-secondary" type="button" id="emailBtn" data-act="email">Email Receipt</button>
+        <button class="o-btn o-btn-secondary" type="button" id="pdfBtn" data-act="pdf">Save PDF</button></div>
+      ${thanks ? `<button class="o-btn o-btn-secondary" type="button" id="thankBtn" data-act="thanks">Text Thank You</button>` : ""}
+      <button class="o-btn ${firstDone ? "o-btn-pay" : "o-btn-secondary"} o-btn-big" type="button" id="nextCustomer" data-act="next-customer">Next Customer</button>
+    </div></section>`;
 }
-let reprintRec = null;
-function openReprint(r) { reprintRec = r; $("#reprintTitle").textContent = `Receipt ${r.no}`; $("#reprintHost").innerHTML = receiptHTML(r, S.opts.paper); openSheet("reprintSheet"); }
+function saveTicket() {
+  const c = customer(), no = S.no || takeNo();
+  const t = { id: S.ticketId || `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, no, at: S.ticketId ? tickets.get(S.ticketId)?.at || new Date().toISOString() : new Date().toISOString(),
+    updatedAt: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer", items: S.items.map((i) => ({ ...i })), signature: S.ticketId ? tickets.get(S.ticketId)?.signature || null : null };
+  tickets.save(t);
+  S.ticketId = t.id; S.no = no; S.saved = ticketRecord(t); go("saved");
+}
+export function ticketRecord(t) { const c = book.get(t.customerId);
+  return { ticket: true, ticketId: t.id, no: t.no, at: t.at, customerId: t.customerId, customer: c ? fullName(c) : t.customer, business: c?.business || "", phone: c?.phone || "", email: c?.email || "",
+    lines: t.items.map((i) => ({ ...describeItem(i), amount: 0 })), total: 0, signature: t.signature || null, signedAt: t.signedAt || null }; }
+function savedStep() {
+  const r = S.saved, firstDone = S.printed || S.emailed;
+  return `<section class="s-step s-done">
+    <h1>Ticket Saved</h1>
+    <p class="s-done-sub">Ticket ${esc(r.no)} · Waiting On Lab Assay</p>
+    <p class="s-note">Find it under Customers when the result comes back, then pay from there.</p>
+    ${signPad()}
+    <div class="s-done-acts">
+      <button class="o-btn ${firstDone ? "o-btn-secondary" : "o-btn-primary"} o-btn-big" type="button" id="printBtn" data-act="print">Print Ticket</button>
+      <div class="s-done-row"><button class="o-btn o-btn-secondary" type="button" id="emailBtn" data-act="email">Email Ticket</button>
+        <button class="o-btn o-btn-secondary" type="button" id="pdfBtn" data-act="pdf">Save PDF</button></div>
+      <button class="o-btn ${firstDone ? "o-btn-primary" : "o-btn-secondary"} o-btn-big" type="button" id="doneBtn" data-act="done">Done</button>
+    </div></section>`;
+}
+const record = () => S.paid || S.saved;
+function afterFirst() { S.printed = true; const keep = record()?.signature; render(); if (keep) drawSaved(); }
 
-/* ===================== wire up ===================== */
-function toggleView() { S.view = S.view === "owner" ? "customer" : "owner"; store.set("view", S.view); closeSheets(); render(); toast(S.view === "owner" ? "Owner View" : "Numbers Hidden"); }
-$("#viewBtn").onclick = toggleView;
-$("#toCustomer").onclick = toggleView;
-$("#silverLine").onclick = () => openSheet("silverSheet");
-$("#helpBtn").onclick = () => openSheet("helpSheet");
-$("#moreBtn").onclick = () => openSheet("moreSheet");
-$$(".sheet").forEach(s => s.addEventListener("click", e => { if (e.target === s || e.target.closest("[data-close]")) s.hidden = true; }));
-$("#quick").addEventListener("click", e => {
-  const b = e.target.closest("button"); if (!b) return;
-  if (b.id === "changeWhat") return openWhat("all");
-  setMaterial(b.dataset.mat);
-  if (b.dataset.mat === "coins") return openWhat("coin");            // which coin is the next thing he needs to say
-  setStep("weigh");
+/* ---------------- signature pad ---------------- */
+let pad = null;
+function initPad() {
+  const cv = $("#sigPad"); if (!cv) return;
+  const box = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(box.width * dpr); cv.height = Math.round(box.height * dpr);
+  const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#102a43";
+  pad = { cv, ctx, w: Math.round(box.width), h: Math.round(box.height), strokes: (record()?.signature?.strokes || []).map((s) => [...s]), cur: null };
+  drawSaved();
+  const pt = (e) => { const b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) * 10) / 10, Math.round((e.clientY - b.top) * 10) / 10]; };
+  cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); pad.cur = pt(e); pad.strokes.push(pad.cur); });
+  cv.addEventListener("pointermove", (e) => { if (!pad.cur) return; const [x, y] = pt(e), n = pad.cur.length; ctx.beginPath(); ctx.moveTo(pad.cur[n - 2], pad.cur[n - 1]); ctx.lineTo(x, y); ctx.stroke(); pad.cur.push(x, y); });
+  const end = () => { if (!pad.cur) return; if (pad.cur.length === 2) pad.cur.push(pad.cur[0] + 0.5, pad.cur[1] + 0.5); pad.cur = null; keepSignature(); };
+  cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end); cv.addEventListener("pointerleave", end);
+}
+function drawSaved() { if (!pad) return; const { ctx } = pad; ctx.clearRect(0, 0, pad.w, pad.h);
+  pad.strokes.forEach((s) => { ctx.beginPath(); ctx.moveTo(s[0], s[1]); for (let i = 2; i < s.length; i += 2) ctx.lineTo(s[i], s[i + 1]); ctx.stroke(); }); }
+function keepSignature() {
+  const sig = pad.strokes.length ? { w: pad.w, h: pad.h, strokes: pad.strokes.map((s) => [...s]) } : null, at = sig ? new Date().toISOString() : null;
+  if (S.paid) { S.paid.signature = sig; S.paid.signedAt = at; updateReceipt(S.paid.no, { signature: sig, signedAt: at }); }
+  if (S.saved) { S.saved.signature = sig; S.saved.signedAt = at; const t = tickets.get(S.saved.ticketId); if (t) tickets.save({ ...t, signature: sig, signedAt: at }); }
+}
+
+// Put the cursor in a field, unless he has already tapped into another one.
+const focusIfIdle = (sel) => setTimeout(() => { const a = document.activeElement; if (!a || a === document.body || !a.matches("input, textarea")) $(sel)?.focus(); }, 30);
+
+/* ---------------- taps ---------------- */
+document.addEventListener("click", (e) => {
+  const h = host(); if (!h || !h.contains(e.target)) return;
+  const t = e.target, act = t.closest("[data-act]")?.dataset.act;
+  const pick = t.closest("[data-pick]"); if (pick) { S.customerId = pick.dataset.pick; S.adding = false; S.form = blankForm(); return go("items"); }
+  const tk = t.closest("[data-ticket]"); if (tk) return start({ ticketId: tk.dataset.ticket });
+  const tab = t.closest("[data-tab]"); if (tab) { const d = S.draft; d.tab = tab.dataset.tab; d.metal = d.tab === "coins" ? "silver" : d.tab; d.purity = null; d.coin = null; return paintItemForm(); }
+  const pur = t.closest("[data-purity]"); if (pur) { S.draft.purity = pur.dataset.purity; S.draft.tbd = false; $("#itemTbd").checked = false; return paintItemForm(); }
+  const coin = t.closest("[data-coin]"); if (coin) { const d = S.draft; d.coin = coin.dataset.coin; d.tbd = false; $("#itemTbd").checked = false; d.unit = "g";
+    if (!d.description) { d.description = coinById(d.coin).label; $("#itemDesc").value = d.description; }
+    if (d.count) { d.amount = String(Math.round(Number(d.count) * coinById(d.coin).grams * 100) / 100); $("#itemWeight").value = d.amount; }
+    paintItemForm(); if (!d.count) focusIfIdle("#coinCount"); return; }
+  const unit = t.closest("[data-unit]"); if (unit) { S.draft.unit = unit.dataset.unit; return paintItemForm(); }
+  const ed = t.closest("[data-edit]"); if (ed) return openItem(+ed.dataset.edit);
+  const rm = t.closest("[data-remove]"); if (rm) { S.items.splice(+rm.dataset.remove, 1); return render(); }
+  const pc = t.closest("[data-pct]"); if (pc) { $("#pctOther").value = ""; return setPct(+pc.dataset.pct); }
+  const ps = t.closest("[data-pct-step]"); if (ps) { $("#pctOther").value = ""; return setPct(Math.round(S.pct) + +ps.dataset.pctStep); }
+  switch (act) {
+    case "new-customer": S.adding = true; render(); return focusIfIdle("#cName");
+    case "cancel-new": S.adding = false; S.form = blankForm(); return render();
+    case "change-customer": S.customerId = null; return go("customer");
+    case "add-item": return openItem(-1);
+    case "cancel-item": S.editing = null; return go("items");
+    case "to-pay": lockPrices(); return go("pay");
+    case "relock": lockPrices(); paintPay(); return toast("Latest Prices");
+    case "pay-now": return openSheet("paySheet");
+    case "save-ticket": return saveTicket();
+    case "cancel-sale": Object.assign(S, fresh()); location.hash = "#/"; return;
+    case "print": printRecord(record()); return afterFirst();
+    case "pdf": return savePdf(record());
+    case "email": return emailRecord(record(), () => { S.emailed = true; render(); });
+    case "thanks": return openThanks(S.paid, () => render());
+    case "sig-clear": if (pad) { pad.strokes = []; drawSaved(); keepSignature(); } return;
+    case "next-customer": Object.assign(S, fresh()); render(); window.scrollTo(0, 0); return;
+    case "done": Object.assign(S, fresh()); location.hash = "#/"; return;
+  }
 });
-$("#backBtn").onclick = goBack;
-$("#showGuide").onclick = () => { closeSheets(); if (S.paid) newCustomer(); else setStep("pick"); guideReplay(); location.hash = "#/"; };   // the lesson starts from Home
-$("#toPay").onclick = () => setStep("pay");
-$("#heroBtn").onclick = () => { const m = materialById(S.draft.material); if (m.mode === "coins") openWhat("coin"); else if (m.purities?.length > 1) openWhat("purity"); };
-$("#changeHow").onclick = () => openSheet("howSheet");
-$("#pad").addEventListener("click", e => { const b = e.target.closest("button"); if (b) key(b.dataset.k); });
-document.addEventListener("keydown", e => {
-  if (document.body.dataset.screen !== "sale" || S.paid || sheetOpen() || e.target.matches("input,textarea") || e.metaKey || e.ctrlKey) return;
-  if (/^[0-9.]$/.test(e.key)) key(e.key); else if (e.key === "Backspace") key("back"); else if (e.key === "Enter" && S.step === "weigh" && draftHas()) setStep("pay"); else if (e.key === "Enter" && S.step === "pay" && !$("#payBtn").disabled) openConfirm();
+document.addEventListener("submit", (e) => {
+  if (e.target.id === "custForm") { e.preventDefault(); if (S.form.name.trim()) saveNewCustomer(); }
+  if (e.target.id === "itemForm") { e.preventDefault(); saveItem(); }
 });
-$("#items").addEventListener("click", e => {
-  const b = e.target.closest("[data-rm]"); if (!b) return; const i = +b.dataset.rm;
-  if (i < S.items.length) S.items.splice(i, 1); else { S.draft.amount = ""; S.draft.override = ""; }
-  if (!S.items.length && !draftHas()) S.lock = null;
-  toast("Removed"); if (totals().pay > 0) render(); else setStep("pick");
+document.addEventListener("input", (e) => {
+  const t = e.target, h = host(); if (!h || !h.contains(t)) return;
+  if (t.dataset.f) {
+    if (t.dataset.f === "phone") t.value = typePhone(t.value);
+    S.form[t.dataset.f] = t.value;
+    $("#custNext").disabled = !S.form.name.trim();
+    if (t.dataset.f === "phone") { const m = normalizePhone(t.value) ? book.byPhone(t.value) : null; $("#cMatch").innerHTML = m ? matchNote(m) : ""; }
+    return;
+  }
+  if (t.id === "custSearch") { S.query = t.value; return paintCustomerList(); }
+  if (t.id === "itemDesc") { S.draft.description = t.value; return; }
+  if (t.id === "itemWeight") { t.value = t.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"); S.draft.amount = t.value; return paintItemState(); }
+  if (t.id === "coinCount") { t.value = t.value.replace(/\D/g, "").slice(0, 5); const d = S.draft; d.count = t.value; const c = coinById(d.coin);
+    if (c) { d.amount = d.count ? String(Math.round(Number(d.count) * c.grams * 100) / 100) : ""; d.unit = "g"; $("#itemWeight").value = d.amount; $$("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === "g"))); }
+    return paintItemState(); }
+  if (t.id === "pctOther") { const v = parseFloat(t.value); if (v > 0) setPct(v); return; }
 });
-$("#addAnother").onclick = addItem;
-$("#payBtn").onclick = openConfirm;
-// one tap says how he paid and that he paid: Paid Cash, Paid Check or Paid Other
-$("#paidBy").onclick = e => { const b = e.target.closest("button"); if (b) { S.paidBy = b.dataset.p; pay(); } };
-$("#addName").onclick = () => { $("#nameBox").hidden = false; $("#addName").hidden = true; setTimeout(() => $("#payName").focus(), 60); };
-$("#useNew").onclick = () => { const sp = spotNow(); if (!sp) return; S.lock = { price: sp, at: market.manual?.at || market.silver?.fetchedAt || new Date().toISOString() }; repriceAll(sp); render(); toast(`Silver ${money(sp)}`); };
-$("#otherAmount").onclick = () => { const l = draftLine(); $("#otherInput").value = S.draft.override || ""; $("#otherInput").placeholder = l ? l.offer.toFixed(2) : "0.00"; openSheet("amountSheet"); setTimeout(() => $("#otherInput").focus(), 60); };
-$("#useOther").onclick = () => { const v = parseFloat($("#otherInput").value); if (v > 0) { S.draft.override = String(v); closeSheets(); render(); } };
-$("#clearOther").onclick = () => { S.draft.override = ""; closeSheets(); render(); };
-$("#printBtn").onclick = () => { doPrint(current(), S.opts.paper); if (S.paid) { S.paid.printed = true; renderPaid(); guideUpdate(); } };
-$("#pdfBtn").onclick = () => doPdf(current(), S.opts.paper);
-$("#paperLink").onclick = () => { S.opts.paper = S.opts.paper === "thermal" ? "letter" : "thermal"; store.set("opts", S.opts); paintPaper(); render(); };
-$("#rpPrint").onclick = () => reprintRec && doPrint(reprintRec, S.opts.paper);
-$("#rpPdf").onclick = () => reprintRec && doPdf(reprintRec, S.opts.paper);
-$("#nextCustomer").onclick = newCustomer;
-document.addEventListener("visibilitychange", () => { if (!document.hidden && (!market.checkedAt || Date.now() - new Date(market.checkedAt) > CONFIG.REFRESH_MS)) loadMarket(); });
+document.addEventListener("change", (e) => {
+  if (e.target.id === "itemTbd") { S.draft.tbd = e.target.checked; paintItemForm(); }
+});
+// How he paid: one tap pays.
+$("#payBy").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) pay(b.dataset.p); });
+onPrices(() => { if (S.step === "item" && $("#itemPreview")) paintItemState(); });
 
-/* ===================== My Margins ===================== */
-const pctText = v => `${Math.round(v * 1000) / 10}%`;
-// Today and this week, from the saved receipts. Empty until there is a sale this week.
-function madeText() {
-  const t = madeTotals(store.get("history", []), new Date(), CONFIG.TZ);
-  return t.weekSales ? `<span>Today You Made <b class="num">${money0(t.today)}</b></span><span class="dot"> · </span><span>This Week <b class="num">${money0(t.week)}</b></span>` : "";
-}
-function saveMargins() {
-  store.set("margins", MG);
-  if (S.items.length) repriceAll(spotUsed());               // the sale in hand follows the new numbers; paid receipts keep theirs
-  render();
-}
-// My Numbers: the walkthrough he taps through, and the summary My Money shows afterwards.
-const setup = createSetup({ host: $("#setupBody"), backBtn: $("#setupBack"), mats: MATS, main: CONFIG.DEFAULT_MATERIAL, get: () => MG,
-  save: next => { MG = cleanMargins(next, MATS); saveMargins(); }, spot: spotUsed, art, icon, money, money0, title, number: formatNumber });
-
-guideInit(() => S); paintPaper(); render(); paintMarket(); loadMarket(); setInterval(loadMarket, CONFIG.REFRESH_MS);
-function linkReceipt(no, customerId) {   // remember which customer a saved receipt belongs to
-  const h = store.get("history", []); const r = h.find(x => x.no === no); if (r) { r.customerId = customerId; store.set("history", h); }
-}
-const receiptHistory = () => store.get("history", []);
-window.__ag = { margins: { get: () => MG, setup, madeText, made: () => madeTotals(store.get("history", []), new Date(), CONFIG.TZ) }, S, setStep, paintMarket, guide: { on: guideOn, update: guideUpdate, replay: guideReplay, debug: guideDebug }, market, openHistory, openReprint, openSheet, toast, history: receiptHistory, linkReceipt, newCustomer, loadMarket, spotNow, toggleView, key, addItem, pay, current, buildReceiptPdf: (r, k) => buildReceiptPdf(r, k), render, get state() { return S; } };
+window.__ag = { S, start, render, priced, lockPrices, setPct, pay, saveTicket, get state() { return S; } };

@@ -82,11 +82,64 @@ export async function fetchSpot(fetchImpl = fetch, sources = SOURCES) {
   throw failure;
 }
 
+// Gold, silver, platinum and palladium together, for the public price bar and the owner dashboard (?metals=all).
+// Spot comes from gold-api.com; the day's change comes from the COMEX front-month futures (Yahoo), so the bar can
+// show green when a metal is up and red when it is down. A metal whose change cannot be read shows no direction.
+export const METALS = [
+  { id: "gold", symbol: "XAU", future: "GC=F", min: 300, max: 20000 },
+  { id: "silver", symbol: "XAG", future: "SI=F", min: 5, max: 500 },
+  { id: "platinum", symbol: "XPT", future: "PL=F", min: 200, max: 10000 },
+  { id: "palladium", symbol: "XPD", future: "PA=F", min: 200, max: 10000 }
+];
+const within = (value, m) => { const n = Number(value); return Number.isFinite(n) && n > m.min && n < m.max ? n : null; };
+
+export async function fetchMetal(m, fetchImpl = fetch) {
+  const [spotResult, futureResult] = await Promise.allSettled([
+    getJson(`https://api.gold-api.com/price/${m.symbol}`, fetchImpl),
+    getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(m.future)}?interval=1d&range=1d`, fetchImpl)
+  ]);
+  const meta = futureResult.status === "fulfilled" ? futureResult.value?.chart?.result?.[0]?.meta : null;
+  let price = spotResult.status === "fulfilled" ? within(spotResult.value?.price, m) : null;
+  const updatedAt = spotResult.status === "fulfilled" ? spotResult.value?.updatedAt || null : null;
+  if (!price) price = within(meta?.regularMarketPrice, m);
+  if (!price) return null;
+  let changePct = meta?.regularMarketChangePercent == null ? NaN : Number(meta.regularMarketChangePercent);
+  if (!Number.isFinite(changePct)) {
+    const last = Number(meta?.regularMarketPrice), prev = Number(meta?.previousClose ?? meta?.chartPreviousClose);
+    changePct = Number.isFinite(last) && Number.isFinite(prev) && prev > 0 ? (last - prev) / prev * 100 : null;
+  }
+  const pct = changePct == null ? null : Math.round(changePct * 100) / 100;
+  return {
+    price: Math.round(price * 100) / 100,
+    changePct: pct,
+    direction: pct == null ? "flat" : pct > 0 ? "up" : pct < 0 ? "down" : "flat",
+    updatedAt
+  };
+}
+
+export async function fetchAllMetals(fetchImpl = fetch, metals = METALS) {
+  const results = await Promise.all(metals.map((m) => fetchMetal(m, fetchImpl).catch(() => null)));
+  const out = {};
+  metals.forEach((m, i) => { if (results[i]) out[m.id] = results[i]; });
+  if (!Object.keys(out).length) throw new Error("All metal price sources failed");
+  return { metals: out, unit: "USD per troy ounce", fetchedAt: new Date().toISOString() };
+}
+
 export default async function handler(req, res) {
   res.setHeader("X-Robots-Tag", "noindex");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ message: "Use GET." });
+  }
+  if (String(req.query?.metals || "") === "all") {
+    try {
+      const all = await fetchAllMetals();
+      res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
+      return res.status(200).json(all);
+    } catch {
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(502).json({ message: "Live metal prices are unavailable." });
+    }
   }
   try {
     const spot = await fetchSpot();

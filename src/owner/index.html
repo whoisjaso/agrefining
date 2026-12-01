@@ -11,322 +11,144 @@
 <meta name="apple-mobile-web-app-title" content="AG Owner">
 <link rel="icon" href="/assets/ag-mark-path.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/desk/icon-180.png">
-<link rel="stylesheet" href="/owner/base.css">
-<link rel="stylesheet" href="/owner/owner.css">
-<link rel="stylesheet" href="/owner/sale.css">
-<link rel="stylesheet" href="/owner/polish.css">
-<link rel="stylesheet" href="/owner/visual.css">
-<link rel="stylesheet" href="/owner/art.css">
-<link rel="stylesheet" href="/owner/flow.css">
-<link rel="stylesheet" href="/owner/easy.css">
-<link rel="stylesheet" href="/owner/calm.css">
-<link rel="stylesheet" href="/owner/margin.css">
-<link rel="stylesheet" href="/owner/home.css">
-<link rel="stylesheet" href="/owner/setup.css">
-<link rel="stylesheet" href="/owner/thanks.css">
-<link rel="stylesheet" href="/owner/guide.css">
+<link rel="stylesheet" href="/owner/app.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
-<body data-view="owner" data-screen="lock" data-auth="checking" data-phase="entry">
-<!-- shared shading for the illustrations (art.mjs) -->
-<svg id="artDefs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs>
-  <linearGradient id="gS" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#dde4eb"/><stop offset=".72" stop-color="#aab6c3"/><stop offset="1" stop-color="#8592a1"/></linearGradient>
-  <linearGradient id="gSd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b7c1cc"/><stop offset="1" stop-color="#727e8c"/></linearGradient>
-  <linearGradient id="gG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6e2a6"/><stop offset=".5" stop-color="#c9a85c"/><stop offset="1" stop-color="#96762f"/></linearGradient>
-  <linearGradient id="gN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a5d8e"/><stop offset="1" stop-color="#0c2238"/></linearGradient>
-  <linearGradient id="gGr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#58a878"/><stop offset="1" stop-color="#1f5d3a"/></linearGradient>
-</defs></svg>
+<body data-view="owner" data-screen="lock" data-auth="checking">
 
 <!-- Sign in. The code is checked on the server (/api/owner); nothing here works until it says yes. -->
 <section class="o-lock" id="lock" aria-labelledby="lockTitle">
-  <div class="o-lock-card">
+  <form class="o-lock-card" id="lockForm" autocomplete="off">
     <h1 id="lockTitle">Sign In</h1>
-    <form id="lockForm" autocomplete="off">
-      <label class="field" for="lockCode">Type Your Code</label>
-      <input class="input xl" id="lockCode" name="code" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
-      <p class="o-error" id="lockError" role="alert" hidden></p>
-      <button class="button button-primary big wide" type="submit" id="lockBtn">Open</button>
-    </form>
-  </div>
+    <label class="o-label" for="lockCode">Type Your Code</label>
+    <input class="o-input o-input-xl" id="lockCode" name="code" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+    <p class="o-error" id="lockError" role="alert" hidden></p>
+    <button class="o-btn o-btn-primary o-wide" type="submit" id="lockBtn">Open</button>
+  </form>
 </section>
 
-<div class="owner-band" id="ownerBand">
-  <div class="shell owner-band-inner">
-    <i data-ic="eye" data-ic-class="band-eye"></i>
-    <p><strong>Owner View</strong> <span>Only You See This</span></p>
-    <button class="button-customer" type="button" id="toCustomer">Hide Numbers</button>
-  </div>
+<!-- Live spot prices, dollars per troy ounce, on every screen -->
+<section class="o-prices" id="priceBar" aria-label="Live Spot Prices, Dollars Per Troy Ounce"></section>
+
+<!-- Owner View: the numbers only Dennis sees. Hide Numbers turns the screen into Customer View. -->
+<div class="o-band" id="ownerBand">
+  <p><strong>Owner View</strong> <span>Only You See This</span></p>
+  <button class="o-band-btn" type="button" id="toCustomer">Hide Numbers</button>
 </div>
 
-<header class="site-header o-header">
-  <div class="nav shell">
-    <a class="s-top s-home owner-only" id="homeBtn" href="#/"><i data-ic="home"></i><span>Home</span></a>
-    <button class="s-top s-back" type="button" id="backBtn" aria-label="Back" hidden><i data-ic="back"></i><span>Back</span></button>
-    <ol class="s-dots" id="dots" aria-label="Steps">
-      <li data-step="item"><i data-ic="sterling"></i><span class="visually-hidden">Item</span></li>
-      <li data-step="weight"><i data-ic="scale"></i><span class="visually-hidden">Weight</span></li>
-      <li data-step="pay"><i data-ic="dollar"></i><span class="visually-hidden">Pay</span></li>
-    </ol>
-    <div class="nav-right">
-      <button class="s-top owner-only" type="button" id="helpBtn"><i data-ic="help"></i>Help</button>
-      <button class="s-top owner-only" type="button" id="moreBtn"><i data-ic="menu"></i>Menu</button>
-      <button class="view-toggle" id="viewBtn" type="button" role="switch" aria-checked="true"><span class="vt-text">Back To Owner View</span></button>
-    </div>
-  </div>
+<header class="o-header" id="header">
+  <a class="o-top" id="homeBtn" href="#/">Home</a>
+  <ol class="o-steps" id="steps" aria-label="Sale Steps">
+    <li data-step="customer">Customer</li><li data-step="items">Items</li><li data-step="pay">Pay</li>
+  </ol>
+  <button class="o-top" type="button" id="menuBtn">Menu</button>
+  <button class="o-top o-top-owner" type="button" id="toOwner">Back To Owner View</button>
 </header>
 
-<!-- Home: a greeting and three choices -->
+<!-- Home: Start A Sale and Customers. Nothing else. -->
 <main class="o-screen" data-screen-panel="home" aria-labelledby="homeTitle">
-  <div class="h-wrap">
-    <h1 id="homeTitle">Hi Dennis</h1>
-    <p class="c-made h-made" id="homeMade" hidden></p>
-    <nav class="h-cards" aria-label="Home">
-      <a class="h-card" id="homeSale" href="#/sale"><i data-art="sterling"></i><span>Start A Sale</span></a>
-      <a class="h-card" id="homeCustomers" href="#/customers"><i data-ic="people" data-ic-class="ic h-ic"></i><span>Customers</span></a>
-      <a class="h-card" id="homeMoney" href="#/money"><i data-art="cash"></i><span>My Money</span></a>
-    </nav>
-  </div>
+  <h1 id="homeTitle">Hi Dennis</h1>
+  <nav class="o-home" aria-label="Home">
+    <a class="o-home-card o-home-sale" id="homeSale" href="#/sale"><span>Start A Sale</span></a>
+    <a class="o-home-card" id="homeCustomers" href="#/customers"><span>Customers</span></a>
+  </nav>
+  <a class="o-waiting-line" id="homeWaiting" href="#/customers" hidden></a>
 </main>
 
-<!-- The sale: one job per screen. Pick, weigh, pay, then the paid screen. -->
-<main class="o-screen" data-screen-panel="sale">
-  <div class="s-wrap">
-    <div class="s-topline">
-      <button class="s-silver" id="silverLine" type="button" data-state="loading"><span class="mk-ic" id="marketIc" aria-hidden="true"></span><span class="mk-txt"><b id="marketWord">Checking</b><span class="num" id="silverText"></span></span></button>
-    </div>
-
-    <!-- Before the customer is paid -->
-    <div id="entry">
-      <!-- 1. Pick: only the pictures -->
-      <section class="f-step" data-step-panel="pick" aria-labelledby="whatH">
-        <h2 class="f-title" id="whatH">Pick Item</h2>
-        <p class="visually-hidden">Picked: <span id="whatName">Sterling Silver</span></p>
-        <div class="v-tiles f-tiles" id="quick" role="group" aria-labelledby="whatH"></div>
-      </section>
-
-      <!-- 2. Weigh: the picked item, the number, the pad -->
-      <section class="f-step" data-step-panel="weigh" aria-labelledby="howQ" hidden>
-        <h2 class="visually-hidden" id="howQ">Weight</h2>
-        <button class="f-hero" id="heroBtn" type="button"><span class="s-hero-art" id="heroArt"></span><span class="s-hero-name" id="heroName">Sterling Silver</span></button>
-        <div class="s-amount" id="amount">
-          <span class="s-amt-art" id="amtArt" aria-hidden="true"></span>
-          <b class="num" id="amtVal">0</b>
-          <button class="s-unit-btn" type="button" id="changeHow"><span id="amtUnit">Grams</span><i data-ic="down"></i></button>
-        </div>
-          <div class="pad" id="pad" role="group" aria-label="Number pad">
-            <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
-            <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
-            <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
-            <button type="button" data-k=".">.</button><button type="button" data-k="0">0</button><button type="button" data-k="back" aria-label="Delete the last number"><svg viewBox="0 0 30 22" width="32" height="24" aria-hidden="true" focusable="false"><path d="M10 1.5h17a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H10L1.5 11z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M14.5 7.5l7 7m0-7l-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
-          </div>
-        <button class="button button-primary big f-next" type="button" id="toPay" disabled>Next<i data-ic="next"></i></button>
-      </section>
-
-      <!-- 3. Pay: the amount and one button -->
-      <section class="f-step" data-step-panel="pay" hidden>
-        <ul class="f-items" id="items" aria-label="On this sale"></ul>
-        <section class="s-pay" aria-live="polite">
-          <h2 class="s-q"><i data-art="cash" data-art-class="art s-pay-art"></i><span>Pay</span></h2>
-          <strong class="num s-pay-big" id="payBig">$0.00</strong>
-          <div class="s-owner-row owner-only">
-            <p class="s-margin" id="marginLine" data-tone="none" hidden></p>
-            <p class="s-closed" id="payClosed" hidden><i data-ic="moon"></i>Market Closed</p>
-          </div>
-          <p class="s-floor owner-only" id="floorLine" hidden>This Sale Makes Less Than Your Minimum</p>
-          <p class="s-moved owner-only" id="movedLine" hidden><span id="movedText"></span> <button class="o-link" type="button" id="useNew">Update Price</button></p>
-          <button class="button button-pay big s-pay-btn" type="button" id="payBtn" disabled>Pay Them</button>
-        </section>
-        <div class="f-more">
-          <button class="button button-secondary" type="button" id="addAnother"><i data-ic="plus"></i>Add Item</button>
-          <button class="button button-secondary owner-only" type="button" id="otherAmount">Change Price</button>
-        </div>
-      </section>
-    </div>
-
-    <!-- Wide screens only: the sale so far, beside the step he is on -->
-    <aside class="d-sum" id="deskSum" aria-label="This Sale"></aside>
-
-    <!-- After the customer is paid -->
-    <div id="paid" hidden>
-      <div class="s-paid">
-        <div class="done-mark" aria-hidden="true"><svg viewBox="0 0 120 120">
-          <g class="burst"><path d="M60 4v12M60 104v12M4 60h12M104 60h12M20.4 20.4l8.5 8.5M91.1 91.1l8.5 8.5M20.4 99.6l8.5-8.5M91.1 28.900l8.5-8.5"/><circle cx="38" cy="9" r="2.6"/><circle cx="82" cy="9" r="2.6"/><circle cx="111" cy="38" r="2.6"/><circle cx="111" cy="82" r="2.6"/><circle cx="82" cy="111" r="2.6"/><circle cx="38" cy="111" r="2.6"/><circle cx="9" cy="82" r="2.6"/><circle cx="9" cy="38" r="2.6"/></g>
-          <circle class="ring" cx="60" cy="60" r="39"/><circle class="disc" cx="60" cy="60" r="34"/><path class="tick" d="M44 61.5l11 11 22-24"/></svg></div>
-        <h1 class="s-paid-title"><span class="s-paid-word">Paid</span> <span class="num" id="doneAmt"></span></h1>
-        <p class="s-paid-sub" id="doneSub"></p>
-        <button class="p-tile p-print button-primary" type="button" id="printBtn"><i data-art="print"></i><span>Print</span></button>
-        <!-- The thank-you text: painted by owner.mjs. Never shown in Customer View, never for someone who opted out. -->
-        <div class="t-slot owner-only" id="thankSlot" hidden></div>
-        <button class="p-tile p-next s-next" type="button" id="nextCustomer"><span>Next Customer</span><i data-ic="next"></i></button>
-        <div class="s-paid-row">
-          <div class="o-save owner-only" id="saveBox">
-            <button class="p-tile" type="button" id="saveCustomer"><i data-ic="person"></i><span>Save Customer</span></button>
-            <p class="o-saved" id="savedLine" hidden></p>
-          </div>
-          <button class="p-tile s-pdf" type="button" id="pdfBtn" aria-label="Save PDF"><i data-ic="pdf"></i><span>PDF</span></button>
-        </div>
-      </div>
-      <div class="s-receipt"><div id="receiptHost"></div></div>
-    </div>
-  </div>
-</main>
-
-<!-- Receipts -->
-<main class="o-screen" data-screen-panel="receipts" aria-labelledby="receiptsTitle">
-  <div class="o-wrap">
-    <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
-    <h1 id="receiptsTitle"><i data-ic="receipt"></i>Receipts</h1>
-    <div id="historyBody"></div>
-  </div>
-</main>
-
-<!-- My Numbers: a short walkthrough, one question to a page -->
-<main class="o-screen" data-screen-panel="setup" aria-label="My Numbers">
-  <div class="w-wrap">
-    <div class="w-bar"><button class="s-top" type="button" id="setupBack" hidden><i data-ic="back"></i><span>Back</span></button><a class="s-top w-close" href="#/money" id="setupClose">Close</a></div>
-    <div id="setupBody"></div>
-  </div>
-</main>
-
-<!-- My Money: what he made, and the numbers behind it -->
-<main class="o-screen" data-screen-panel="money" aria-labelledby="moneyTitle">
-  <div class="o-wrap">
-    <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
-    <h1 id="moneyTitle"><i data-ic="dollar"></i>My Money</h1>
-    <div class="y-two" id="moneyBody"></div>
-    <section class="n-sum" id="moneySummary" aria-label="My Numbers"></section>
-    <nav class="s-menu y-links" aria-label="My Money">
-      <a href="#/receipts" id="moneyReceipts"><i data-ic="receipt"></i><span>Receipts</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
-    </nav>
-  </div>
+<!-- The sale: Customer, Items, Pay. Painted by sale.mjs. -->
+<main class="o-screen" data-screen-panel="sale" aria-live="polite">
+  <div id="saleHost"></div>
 </main>
 
 <!-- Customers -->
 <main class="o-screen" data-screen-panel="customers" aria-labelledby="customersTitle">
-  <div class="o-wrap c-book"><div class="c-list-col">
-    <a class="o-back" href="#/"><i data-ic="back"></i> Home</a>
-    <h1 id="customersTitle"><i data-ic="people"></i>Customers</h1>
-    <div class="c-sum" id="bookSum" aria-label="Summary"></div>
-    <div class="o-search" id="searchWrap">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <label class="visually-hidden" for="search">Find A Customer</label>
-      <input id="search" type="search" placeholder="Name Or Phone" autocomplete="off">
-    </div>
-    <ul class="o-list" id="customerList"></ul>
-    <div class="o-list-foot" id="listFoot">
-      <button class="o-link" type="button" id="addCustomer"><i data-ic="plus"></i>Add</button>
-      <button class="o-link" type="button" id="exportCsv"><i data-ic="pdf"></i>Download</button>
-    </div>
-  </div>
-  <!-- Wide screens only: the customer he tapped, beside the list -->
-  <aside class="c-pane" id="customerPane" aria-label="Customer"></aside>
+  <div class="o-row-head"><h1 id="customersTitle">Customers</h1><button class="o-btn o-btn-secondary" type="button" id="addCustomer">New Customer</button></div>
+  <section id="waitingList" aria-label="Waiting On Assay"></section>
+  <label class="o-label" for="search">Search</label>
+  <input class="o-input" id="search" type="search" placeholder="Name, Business Or Phone" autocomplete="off">
+  <ul class="o-list" id="customerList"></ul>
+  <p class="o-foot-links"><button class="o-link" type="button" id="exportCsv">Download Customer List</button></p>
+</main>
+
+<main class="o-screen" data-screen-panel="customer"><div id="customerDetail"></div></main>
+
+<!-- Receipts (from Menu) -->
+<main class="o-screen" data-screen-panel="receipts" aria-labelledby="receiptsTitle">
+  <h1 id="receiptsTitle">Receipts</h1>
+  <ul class="o-list" id="receiptList"></ul>
+  <div class="o-settings">
+    <label class="o-label" for="startNo">Next Receipt Number</label>
+    <div class="o-inline"><input class="o-input" id="startNo" inputmode="numeric"><button class="o-btn o-btn-secondary" type="button" id="saveNo">Save</button></div>
   </div>
 </main>
 
-<!-- One customer -->
-<main class="o-screen" data-screen-panel="customer" aria-label="Customer">
-  <div class="o-wrap">
-    <a class="o-back" href="#/customers"><i data-ic="back"></i> Customers</a>
-    <div id="customerDetail"></div>
+<!-- Menu -->
+<div class="o-sheet" id="menuSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+  <div class="o-sheet-head"><h2 id="menuTitle">Menu</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <nav class="o-menu">
+    <a href="#/receipts">Receipts</a>
+    <button type="button" id="menuPrices">Set Today's Prices</button>
+    <button type="button" id="paperBtn"><span id="paperText">Paper: Regular</span></button>
+    <button type="button" id="soundLink" aria-pressed="true"><span id="soundText">Sound: On</span></button>
+    <button type="button" id="thanksBtn" aria-pressed="false"><span id="thanksText">Thank-You Texts: Off</span></button>
+    <button type="button" id="signOut">Sign Out</button>
+  </nav>
+  <p class="o-fine" id="thanksFine">When Thank-You Texts are on, a customer who says yes gets: One thank-you text with a review link. Reply STOP to opt out. Msg &amp; data rates may apply.</p>
+</div></div>
+
+<!-- Set today's prices: live by default, or his own price per metal -->
+<div class="o-sheet" id="priceSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="priceTitle">
+  <div class="o-sheet-head"><h2 id="priceTitle">Today's Prices</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <p class="o-fine">Live prices are used unless you type your own. Dollars per troy ounce.</p>
+  <div id="priceFields"></div>
+  <div class="o-actions"><button class="o-btn o-btn-secondary" type="button" id="useLive">Use Live Prices</button><button class="o-btn o-btn-primary" type="button" id="savePrices">Save</button></div>
+</div></div>
+
+<!-- How he paid: one tap pays -->
+<div class="o-sheet" id="paySheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="payTitle">
+  <div class="o-sheet-head"><h2 id="payTitle">How Are You Paying?</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <div class="o-tiles o-tiles-4" id="payBy">
+    <button class="o-tile" type="button" data-p="Cash">Cash</button>
+    <button class="o-tile" type="button" data-p="Check">Check</button>
+    <button class="o-tile" type="button" data-p="Wire">Wire</button>
+    <button class="o-tile" type="button" data-p="Other">Other</button>
   </div>
-</main>
-
-<!-- Save customer and thank-you flow -->
-<div class="o-modal" id="flow" hidden>
-  <div class="o-scrim" data-close-flow></div>
-  <div class="o-sheet" role="dialog" aria-modal="true" aria-labelledby="flowTitle" id="flowSheet"></div>
-</div>
-
-<!-- Sheets -->
-<div class="sheet" id="whatSheet" hidden><div class="sheet-card wide-card">
-  <div class="sheet-head"><h2 id="whatTitle">Item</h2><button class="x" type="button" data-close>Close</button></div>
-  <div class="v-tiles v-grid" id="whatTiles"></div>
-  <div class="s-opt" id="purityBox"><span class="field-label">Purity</span><div class="chips" id="purities"></div></div>
-  <div class="s-opt" id="coinBox"><div class="v-tiles v-grid" id="coins"></div></div>
-  <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
 </div></div>
 
-<div class="sheet" id="howSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2 id="howTitle">Unit</h2><button class="x" type="button" data-close>Close</button></div>
-  <div class="s-opt" id="unitBox"><div class="chips s-wide" id="units"></div></div>
-  <div class="s-opt" id="coinMode" hidden><div class="chips s-wide"><button type="button" data-cm="count">Count</button><button type="button" data-cm="face">Face Value</button></div></div>
-  <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
+<!-- A customer: new or edit -->
+<div class="o-sheet" id="editSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="o-sheet-head"><h2 id="editTitle">Edit Customer</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <form id="editForm" autocomplete="off"></form>
 </div></div>
 
-<div class="sheet" id="thankSheet" hidden><div class="sheet-card t-card">
-  <div class="sheet-head"><h2>Text Them A Thank You</h2><button class="x" type="button" data-close>Close</button></div>
-  <label class="o-field" for="thankPhone"><span>Their Phone</span>
-    <input id="thankPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="(713) 555-0100"></label>
+<!-- A receipt or ticket, to look at, print, save or email again -->
+<div class="o-sheet" id="receiptSheet" hidden><div class="o-sheet-card o-sheet-wide" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
+  <div class="o-sheet-head"><h2 id="receiptTitle">Receipt</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <div class="o-actions" id="receiptActions"></div>
+  <div class="o-receipt-view" id="receiptView"></div>
+</div></div>
+
+<!-- Email a receipt -->
+<div class="o-sheet" id="emailSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="emailTitle">
+  <div class="o-sheet-head"><h2 id="emailTitle">Email Receipt</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <form id="emailForm">
+    <label class="o-label" for="emailTo">Their Email</label>
+    <input class="o-input" id="emailTo" type="email" inputmode="email" autocomplete="off" autocapitalize="off" required>
+    <p class="o-error" id="emailError" role="alert" hidden></p>
+    <button class="o-btn o-btn-primary o-wide" type="submit" id="emailSend">Send Email</button>
+  </form>
+</div></div>
+
+<!-- Thank-you text (only when turned on in Menu) -->
+<div class="o-sheet" id="thankSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="thankTitle">
+  <div class="o-sheet-head"><h2 id="thankTitle">Text Them A Thank You</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <label class="o-label" for="thankPhone">Their Phone</label>
+  <input class="o-input" id="thankPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="(713) 555-0100">
   <div id="thankBody"></div>
 </div></div>
 
-<div class="sheet" id="confirmSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2 id="confirmTitle">Pay</h2><button class="x" type="button" data-close>Close</button></div>
-  <div class="v-tiles v-three" id="paidBy" role="group" aria-label="Paid by">
-    <button class="v-tile" type="button" data-p="Cash"><i data-art="cash"></i><span>Paid Cash</span></button>
-    <button class="v-tile" type="button" data-p="Check"><i data-art="check"></i><span>Paid Check</span></button>
-    <button class="v-tile" type="button" data-p="Other"><i data-art="other"></i><span>Paid Other</span></button>
-  </div>
-  <button class="button button-secondary big wide" type="button" id="addName"><i data-ic="person"></i>Add Name</button>
-  <div id="nameBox" hidden>
-    <label class="field" for="payName">Customer Name</label>
-    <input class="input" id="payName" type="text" autocomplete="off" autocapitalize="words">
-  </div>
-</div></div>
-
-<div class="sheet" id="amountSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Change Price</h2><button class="x" type="button" data-close>Close</button></div>
-  <label class="field" for="otherInput">Dollars</label>
-  <input class="input xl" id="otherInput" inputmode="decimal" placeholder="0.00" autocomplete="off">
-  <div class="actions"><button class="button button-primary big" type="button" id="useOther">Use</button><button class="button button-secondary big" type="button" id="clearOther">Reset</button></div>
-</div></div>
-
-<div class="sheet" id="helpSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Help</h2><button class="x" type="button" data-close>Close</button></div>
-  <ol class="s-help">
-    <li><i data-art="sterling"></i><b>1</b><span>Pick</span></li>
-    <li><i data-art="pad"></i><b>2</b><span>Weigh</span></li>
-    <li><i data-art="cash"></i><b>3</b><span>Pay</span></li>
-    <li><i data-art="print"></i><b>4</b><span>Print</span></li>
-  </ol>
-  <ul class="s-help-more">
-    <li><i data-art="hide"></i><span>Hide Numbers First</span></li>
-    <li><i data-art="lock"></i><span>Price Locks At Start</span></li>
-    <li><i data-art="scale"></i><span>Tap Grams To Change</span></li>
-    <li><i data-art="bullion"></i><span>Tap Picture For Purity</span></li>
-    <li><i data-art="device"></i><span>Saved On This Device</span></li>
-    <li><i data-art="ask"></i><span>Ask Before Texting</span></li>
-  </ul>
-  <div class="actions"><button class="button button-primary big" type="button" data-close>Done</button></div>
-</div></div>
-
-<div class="sheet" id="moreSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Menu</h2><button class="x" type="button" data-close>Close</button></div>
-  <nav class="s-menu" aria-label="Menu">
-    <a href="#/" id="menuHome"><i data-ic="home"></i><span>Home</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
-    <a href="#/receipts"><i data-ic="receipt"></i><span>Receipts</span><i data-ic="go" data-ic-class="ic s-go"></i></a>
-    <button type="button" id="menuSilver"><i data-ic="bullion"></i><span>Silver Price</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
-    <button type="button" id="paperLink"><i data-ic="paper"></i><span id="paperText">Paper: Regular</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
-    <button type="button" id="soundLink" aria-pressed="true"><i data-ic="sound"></i><span id="soundText">Sound: On</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
-    <button type="button" id="showGuide"><i data-ic="help"></i><span>Show Me How</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
-    <button type="button" id="signOut"><i data-ic="out"></i><span>Sign Out</span><i data-ic="go" data-ic-class="ic s-go"></i></button>
-  </nav>
-</div></div>
-
-<div class="sheet" id="silverSheet" hidden><div class="sheet-card">
-  <div class="sheet-head"><h2>Silver Price</h2><button class="x" type="button" data-close>Close</button></div>
-  <div id="silverBody"></div>
-</div></div>
-
-<div class="sheet" id="reprintSheet" hidden><div class="sheet-card wide-card">
-  <div class="sheet-head"><h2 id="reprintTitle">Receipt</h2><button class="x" type="button" data-close>Close</button></div>
-  <div class="actions"><button class="button button-primary big" type="button" id="rpPrint"><i data-ic="print"></i>Print</button><button class="button button-secondary big" type="button" id="rpPdf"><i data-ic="pdf"></i>PDF</button></div>
-  <div id="reprintHost"></div>
-</div></div>
-
-<div class="toast" id="toast" hidden role="status"><span id="toastText"></span></div>
+<div class="o-toast" id="toast" role="status" hidden></div>
 <div id="printHost" aria-hidden="true"></div>
-
 <script type="module" src="/owner/owner.js"></script>
 </body>
 </html>

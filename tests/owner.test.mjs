@@ -82,7 +82,7 @@ test("book: saves by phone, one order per receipt, never the private margin", ()
   book.stop(a.id);
   assert.equal(canThank(book.get(a.id)), false);
   assert.equal(book.markThanked(a.id, "1001", "sms-own-phone"), null);
-  assert.match(book.exportCsv(), /"Sample Customer 1","\(713\) 555-0101"/);
+  assert.match(book.exportCsv(), /"Sample Customer 1","","\(713\) 555-0101"/);
 });
 
 test("thank-you on the Paid screen: asked once, one tap when the yes is on file, never after STOP", () => {
@@ -120,25 +120,73 @@ test("phone field: sets itself as he types", () => {
   assert.equal(normalizePhone(typePhone("7135550144")), "7135550144");
 });
 
-test("owner guide: the thank-you hint follows the same retire rule", () => {
-  const guide = readFileSync(new URL("../src/owner/guide.mjs", import.meta.url), "utf8");
-  assert.match(guide, /"print", "thank", "nextCustomer"\]/, "the hint sits between Print and Next Customer");
-  assert.match(guide, /"Tap Text Thank You", "thank"/);
-  const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), owner = readFileSync(new URL("../src/owner/owner.mjs", import.meta.url), "utf8");
-  assert.ok(html.indexOf('id="printBtn"') < html.indexOf('id="thankSlot"') && html.indexOf('id="thankSlot"') < html.indexOf('id="nextCustomer"'), "Print, then the thank-you, then Next Customer");
-  assert.match(html, /Text Them A Thank You/);
-  assert.match(owner, /One thank-you text with a review link\. Reply STOP to opt out\. Msg &amp; data rates may apply\./);
-  assert.equal(/fetch\([^)]*(sms|twilio|message)/i.test(owner), false, "no server text: only the sms: link from his own phone");
+test("metals: market value is $/oz x troy ounces of pure metal, payout is that times the percentage", async () => {
+  const { marketValue, priceTicket, toGrams, fineOf, describeItem, clampPct, GRAMS_PER_OZT, COINS, PURITIES } = await import("../src/owner/metals.mjs");
+  const spot = { gold: 3600, silver: 40, platinum: 1200, palladium: 900 };
+  assert.equal(marketValue({ metal: "gold", purity: "au14", amount: "10", unit: "g" }, spot), Math.round(10 / GRAMS_PER_OZT * 0.585 * 3600 * 100) / 100);
+  assert.equal(marketValue({ metal: "silver", purity: "ag999", amount: "1", unit: "ozt" }, spot), 39.96);
+  assert.equal(toGrams(1, "dwt"), 1.55517384); assert.equal(toGrams(1, "lb"), 453.59237);
+  // a coin preset carries its own purity; the weight is what is paid on
+  assert.deepEqual(fineOf({ coin: "quarter90", amount: "25", unit: "g" }), { metal: "silver", fine: 0.9, label: "Coin Silver .900" });
+  assert.equal(COINS.find((c) => c.id === "dime90").grams, 2.5);
+  // To Be Determined has no value until the lab says
+  assert.equal(marketValue({ metal: "gold", tbd: true, amount: "50", unit: "g" }, spot), 0);
+  assert.equal(describeItem({ metal: "gold", tbd: true, amount: "42.5", unit: "g", description: "Dental Scrap" }).purity, "Gold, To Be Determined");
+  const t = priceTicket([{ metal: "gold", purity: "au18", amount: "20", unit: "g" }, { metal: "silver", purity: "ag925", amount: "100", unit: "g" }], spot, 75);
+  assert.equal(t.pay, Math.round(t.lines.reduce((a, l) => a + Math.round(l.value * 75) / 100, 0) * 100) / 100);
+  assert.equal(t.margin, Math.round((t.value - t.pay) * 100) / 100); assert.equal(t.ready, true);
+  assert.equal(priceTicket([{ metal: "gold", tbd: true, amount: "5", unit: "g" }], spot, 70).ready, false, "a ticket with a To Be Determined item cannot be paid");
+  assert.equal(clampPct(0), 1); assert.equal(clampPct(150), 100); assert.equal(clampPct(82.55), 82.6);
+  assert.deepEqual([...new Set(PURITIES.map((p) => p.metal))], ["gold", "silver", "platinum", "palladium"]);
+});
+
+test("spot API: ?metals=all gives gold, silver, platinum and palladium with the day's direction; the plain call is unchanged", async () => {
+  const { fetchAllMetals } = await import("../api/spot.js");
+  const fake = async (url) => ({ ok: true, json: async () => url.includes("gold-api")
+    ? { price: { XAU: 3600, XAG: 40, XPT: 1200, XPD: 900 }[url.split("/").pop()], updatedAt: "2026-11-30T20:00:00Z" }
+    : { chart: { result: [{ meta: { regularMarketChangePercent: { "GC%3DF": 0.84, "SI%3DF": -0.5, "PL%3DF": 0, "PA%3DF": null }[url.match(/chart\/([^?]+)/)[1]], regularMarketPrice: 901, previousClose: 890 } }] } } });
+  const all = await fetchAllMetals(fake);
+  assert.deepEqual(Object.keys(all.metals), ["gold", "silver", "platinum", "palladium"]);
+  assert.equal(all.metals.gold.price, 3600); assert.equal(all.metals.gold.direction, "up");
+  assert.equal(all.metals.silver.direction, "down"); assert.equal(all.metals.platinum.direction, "flat");
+  assert.equal(all.metals.palladium.changePct, 1.24, "falls back to the previous close when the percent is missing");
+  assert.equal(all.unit, "USD per troy ounce");
+});
+
+test("receipt email: the signed-in owner can send /owner receipts and tickets; the desk still needs its code", async () => {
+  const receiptHandler = (await import("../api/receipt.js")).default;
+  const saved = { ...process.env };
+  Object.assign(process.env, { RESEND_API_KEY: "test", OWNER_ACCESS_CODE: CODE, OWNER_COOKIE_SECRET: env.OWNER_COOKIE_SECRET }); delete process.env.DESK_ACCESS_CODE;
+  try {
+    const pdf = Buffer.from("%PDF-1.4 test").toString("base64"), sent = [];
+    const send = (headers, body) => { const out = { status: 200, body: null }; const res = { setHeader() { return res; }, status(c) { out.status = c; return res; }, json(b) { out.body = b; return res; } };
+      return receiptHandler({ method: "POST", headers, socket: {}, body }, res, { fetchImpl: async (u, o) => { sent.push(JSON.parse(o.body)); return { ok: true }; } }).then(() => out); };
+    const cookie = `${COOKIE}=${sign(Date.now() + 60000, env)}`;
+    const ok = await send({ cookie }, { to: "seller@example.com", name: "Sample Seller", receiptNo: "AG-1001", total: "$629.51", pdfBase64: pdf });
+    assert.equal(ok.status, 200); assert.match(sent[0].subject, /receipt AG-1001/); assert.equal(sent[0].attachments[0].filename, "AG-Refining-Receipt-AG-1001.pdf");
+    const tk = await send({ cookie }, { to: "seller@example.com", name: "Sample Seller", receiptNo: "AG-1002", kind: "ticket", pdfBase64: pdf });
+    assert.equal(tk.status, 200); assert.match(sent[1].subject, /assay ticket AG-1002/);
+    const anon = await send({}, { to: "seller@example.com", receiptNo: "AG-1001", pdfBase64: pdf });
+    assert.equal(anon.status, 503, "without the owner cookie or the desk code, nothing is sent");
+  } finally { for (const k of ["RESEND_API_KEY", "OWNER_ACCESS_CODE", "OWNER_COOKIE_SECRET"]) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
+});
+
+test("owner: Home is Start A Sale and Customers, thank-you texts are off until turned on, and the consent line is kept", () => {
+  const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), data = readFileSync(new URL("../src/owner/data.mjs", import.meta.url), "utf8");
+  const home = html.slice(html.indexOf('data-screen-panel="home"'), html.indexOf("</main>", html.indexOf('data-screen-panel="home"')));
+  assert.deepEqual([...home.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]), ["Start A Sale", "Customers"]);
+  assert.equal(/My Money|Espa/.test(html), false, "no money tab, no language toggle");
+  assert.match(data, /thanks: false/);
+  assert.match(html, /One thank-you text with a review link\. Reply STOP to opt out\. Msg &amp; data rates may apply\./);
+  for (const f of ["owner.mjs", "sale.mjs", "actions.mjs"]) assert.equal(/fetch\([^)]*(sms|twilio)/i.test(readFileSync(new URL(`../src/owner/${f}`, import.meta.url), "utf8")), false, "texts only from his own phone");
 });
 
 test("owner files: no em dashes, no pills, no Stage, noindex", () => {
-  for (const f of ["index.html", "owner.mjs", "owner.css", "sale.mjs", "sale.css", "base.css", "polish.css", "visual.css", "art.css", "flow.css", "easy.css", "calm.css", "margin.css", "home.css", "setup.css", "thanks.css", "setup.mjs", "margins.mjs", "sound.mjs", "guide.css", "guide.mjs", "icons.mjs", "art.mjs", "book.mjs", "pdf.mjs"]) {
+  for (const f of ["index.html", "app.css", "owner.mjs", "sale.mjs", "actions.mjs", "data.mjs", "metals.mjs", "prices.mjs", "receipt.mjs", "pdf.mjs", "book.mjs", "sound.mjs"]) {
     const s = readFileSync(new URL(`../src/owner/${f}`, import.meta.url), "utf8");
-    assert.equal(/\u2014/.test(s), false, f);
+    assert.equal(s.includes(String.fromCharCode(0x2014)), false, f);
     assert.equal(/class="[^"]*\b(pill|badge)\b/.test(s), false, f);
+    assert.equal(/stage mode/i.test(s), false, f);
   }
-  const sale = readFileSync(new URL("../src/owner/sale.mjs", import.meta.url), "utf8");
-  assert.equal(/stage/i.test(sale), false, "Stage mode is gone");
-  assert.match(sale, /DEFAULT_MATERIAL: "sterling"/);
   assert.match(readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), /<meta name="robots" content="noindex, nofollow">/);
 });
