@@ -40,7 +40,22 @@ body:not([data-auth="ok"]) .o-header{display:none}
 .o-lock{display:none;min-height:100dvh;place-items:center;padding:var(--gut)}
 body[data-auth="locked"] .o-lock,body[data-auth="checking"] .o-lock{display:grid}
 body[data-auth="checking"] .o-lock-card{visibility:hidden}
-.o-lock-card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--lift);padding:2.5rem;width:min(30rem,100%)}
+.o-lock-card{text-align:center;width:min(22rem,100%)}
+.o-lock-mark{color:var(--gold-deep);font-family:var(--serif);font-size:1.3rem;letter-spacing:.06em;margin:0 0 .5rem}
+.o-lock-card h1{font-size:clamp(2.2rem,8vw,2.8rem);margin:0 0 1.75rem}
+.o-sr{clip:rect(0 0 0 0);height:1px;margin:-1px;overflow:hidden;position:absolute;width:1px}
+.o-dots{display:flex;gap:1rem;justify-content:center;margin:0 0 1rem;min-height:1.1rem}
+.o-dots i{border:1.5px solid var(--navy);border-radius:50%;height:1.05rem;transition:background .15s,transform .15s;width:1.05rem}
+.o-dots i.is-on{background:var(--navy);transform:scale(1.08)}
+.o-dots.is-wrong{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.o-lock-card .o-error{min-height:1.5rem;margin:0 0 1rem}
+.o-lock-pad{display:grid;gap:.75rem;grid-template-columns:repeat(3,1fr);margin-top:.5rem}
+.o-lock-pad button{align-items:center;aspect-ratio:1.35;background:var(--card);border:0;border-radius:18px;box-shadow:0 1px 0 rgba(16,42,67,.06),0 3px 0 rgba(16,42,67,.05);color:var(--navy);display:flex;font-family:var(--serif);font-size:2.2rem;justify-content:center;min-height:4.5rem;transition:transform .1s,background .15s}
+.o-lock-pad button:active{background:var(--paper);transform:translateY(2px)}
+.o-lock-pad svg{height:2rem;width:2rem}
+.o-lock-pad .o-lock-go{background:var(--navy);color:#fff}
+.o-lock-pad .o-lock-go:disabled{opacity:.35}
 
 /* ---------- header: one quiet line. Home, a wordmark, Menu; on the sale, Home and Hide Numbers ---------- */
 .o-header{align-items:center;background:rgba(244,241,234,.94);backdrop-filter:saturate(1.2) blur(10px);display:flex;gap:1rem;justify-content:space-between;padding:.35rem calc(var(--gut) - .9rem);position:sticky;top:0;z-index:40}

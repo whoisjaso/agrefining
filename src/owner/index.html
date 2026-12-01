@@ -16,14 +16,24 @@
 </head>
 <body data-view="owner" data-screen="lock" data-auth="checking">
 
-<!-- Sign in. The code is checked on the server (/api/owner); nothing here works until it says yes. -->
+<!-- Sign in. The code is checked on the server (/api/owner); nothing here works until it says yes.
+     Six dots and a number pad; the sixth digit opens it. A keyboard works too. -->
 <section class="o-lock" id="lock" aria-labelledby="lockTitle">
   <form class="o-lock-card" id="lockForm" autocomplete="off">
-    <h1 id="lockTitle">Sign In</h1>
-    <label class="o-label" for="lockCode">Type Your Code</label>
-    <input class="o-input o-input-xl" id="lockCode" name="code" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+    <p class="o-lock-mark" aria-hidden="true">AG Refining</p>
+    <h1 id="lockTitle">Enter Your Code</h1>
+    <label class="o-sr" for="lockCode">Your Code</label>
+    <input class="o-sr" id="lockCode" name="code" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="12" required>
+    <div class="o-dots" id="lockDots" aria-hidden="true"></div>
     <p class="o-error" id="lockError" role="alert" hidden></p>
-    <button class="o-btn o-btn-primary o-wide" type="submit" id="lockBtn">Open</button>
+    <div class="o-lock-pad" id="lockPad">
+      <button type="button" data-lk="1">1</button><button type="button" data-lk="2">2</button><button type="button" data-lk="3">3</button>
+      <button type="button" data-lk="4">4</button><button type="button" data-lk="5">5</button><button type="button" data-lk="6">6</button>
+      <button type="button" data-lk="7">7</button><button type="button" data-lk="8">8</button><button type="button" data-lk="9">9</button>
+      <button type="button" data-lk="back" aria-label="Delete"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+      <button type="button" data-lk="0">0</button>
+      <button class="o-lock-go" type="submit" id="lockBtn" aria-label="Open"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 24h22M26 15l9 9-9 9" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
   </form>
 </section>
 

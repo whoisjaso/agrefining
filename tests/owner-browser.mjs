@@ -21,7 +21,7 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.a
 const shots = arg("--shots") ? resolve(arg("--shots")) : null;
 if (shots) mkdirSync(shots, { recursive: true });
 const only = arg("--only");
-const CODE = randomBytes(9).toString("base64url");
+const CODE = String(100000 + (randomBytes(4).readUInt32BE(0) % 900000));          // six digits, made up for this run
 const env = { OWNER_ACCESS_CODE: CODE, OWNER_COOKIE_SECRET: randomBytes(24).toString("hex") };
 
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".wav": "audio/wav" };
@@ -71,14 +71,20 @@ const settle = (page, ms = 450) => page.waitForTimeout(ms);
 async function shot(page, name) { if (!shots) return; await page.evaluate(() => { document.querySelector("#toast").hidden = true; }); await settle(page, 500); await page.screenshot({ path: join(shots, `${name}.png`) }); }
 async function signIn(page) {
   await page.goto(`${base}/owner`);
-  await page.fill("#lockCode", CODE); await page.click("#lockBtn");
+  // Six dots and a number pad: a wrong code shakes and clears, the sixth right digit opens it.
+  await page.waitForSelector("#lockPad [data-lk]");
+  const wrong = CODE === "111111" ? "222222" : "111111";
+  for (const d of wrong) await page.click(`#lockPad [data-lk="${d}"]`);
+  await page.waitForSelector("#lockError:not([hidden])");
+  await easy(page, "sign in", "#lock"); await shot(page, `sign-in-${page.viewportSize().width}`);
+  for (const d of CODE) await page.click(`#lockPad [data-lk="${d}"]`);
   await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
 }
 // Dennis's floor: every control 64px or taller, every word 18px or larger (the receipt itself aside).
 async function easy(page, what, scope = "body") {
   const bad = await page.evaluate((sel) => {
     const out = [], root = document.querySelector(sel);
-    const shown = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return r.width && r.height && cs.visibility !== "hidden" && !el.closest("[hidden], .rc, #printHost"); };
+    const shown = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return r.width && r.height && cs.visibility !== "hidden" && !el.closest("[hidden], .rc, #printHost, .o-sr"); };
     for (const el of root.querySelectorAll("button, a, input:not([type=checkbox]), textarea")) { if (!shown(el) || el.disabled) continue; const h = el.getBoundingClientRect().height; if (h < 63.5) out.push(`tap ${el.id || el.textContent.trim().slice(0, 20)} ${Math.round(h)}px`); }
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement, t = n.textContent.trim(); if (!t || !shown(el)) continue; const px = parseFloat(getComputedStyle(el).fontSize); if (px < 17.9) out.push(`text "${t.slice(0, 20)}" ${px}px`); }

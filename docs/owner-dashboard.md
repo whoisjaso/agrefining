@@ -608,3 +608,9 @@ Jason said the screens looked busy, then asked for two polish tweaks.
 - **Weight readout.** There is real space between the Weight label and the number. The unit is larger and sits on the right edge, level with the number.
 - **Natural Title Case.** Of, a, an, the, for, and, to and in stay lowercase unless they open or close the line, or follow "?", "!" or ":". This covers the build's normalizer (English pages only; Spanish is unchanged) and the hand-written `/owner` strings, for example "Step 2 of 4", "Start a Sale", "Saved for Lab", "Get Paid for Gold and Silver", "Houston Gold and Silver Buyer". Abbreviations like "U.S." keep their capitals (this also fixes "U.s." on the coins guide).
 - **Not changed:** the lead email templates (`api/leads.js`) keep their every-word Title Case labels.
+
+## Sign-In: Six Dots And A Number Pad
+
+The sign-in screen is now "Enter Your Code", six dots and a big number pad, like a phone's lock screen. The sixth digit tries the code by itself; the arrow key does the same for a code of another length, and a keyboard works on a computer. A wrong code shakes the dots, buzzes where the device can, clears, and says "Wrong Code. Try Again." The code is still checked only on the server (`/api/owner`), and the code itself lives only in the `OWNER_ACCESS_CODE` environment variable, never in the repo.
+
+For the `nov30-review` preview, `OWNER_ACCESS_CODE` and `OWNER_COOKIE_SECRET` are set in Vercel for Preview on that branch only. Production has no owner code set. Before `/owner` goes live, set a real code there (and on the Cloudflare Worker): a six-digit code fits the pad best.

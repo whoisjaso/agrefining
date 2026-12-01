@@ -26,18 +26,36 @@ function showLock(state) {
   const err = $("#lockError"); err.hidden = true;
   if (state === "unconfigured") { err.textContent = "Code Not Set Up Yet"; err.hidden = false; }
   if (state === "offline") { err.textContent = "No Connection. Try Again."; err.hidden = false; }
-  setTimeout(() => $("#lockCode").focus(), 50);
+  paintDots();
+  if (!matchMedia("(pointer: coarse)").matches) setTimeout(() => $("#lockCode").focus(), 50);
 }
+// Six dots fill as he types; the sixth digit tries the code.
+function paintDots() {
+  const n = $("#lockCode").value.length, dots = $("#lockDots");
+  dots.innerHTML = Array.from({ length: Math.max(6, n) }, (_, i) => `<i class="${i < n ? "is-on" : ""}"></i>`).join("");
+  $("#lockBtn").disabled = !n;
+}
+function lockKey(k) {
+  const input = $("#lockCode");
+  if (k === "back") input.value = input.value.slice(0, -1);
+  else if (input.value.length < 12) input.value += k;
+  $("#lockError").hidden = true; paintDots();
+  if (k !== "back" && input.value.length === 6) $("#lockForm").requestSubmit();
+}
+$("#lockPad").addEventListener("click", (e) => { const b = e.target.closest("[data-lk]"); if (b) lockKey(b.dataset.lk); });
+$("#lockCode").addEventListener("input", () => { $("#lockCode").value = $("#lockCode").value.replace(/\D/g, ""); paintDots(); });
 $("#lockForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const code = $("#lockCode").value.trim(), err = $("#lockError"), btn = $("#lockBtn"); if (!code) return;
-  btn.disabled = true; btn.textContent = "Checking"; err.hidden = true;
+  btn.disabled = true; err.hidden = true;
   let r = null;
   try { r = await fetch("/api/owner", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", code }) }); } catch {}
-  btn.disabled = false; btn.textContent = "Open";
-  if (r && r.ok) { $("#lockCode").value = ""; return start(); }
+  btn.disabled = false;
+  if (r && r.ok) { $("#lockCode").value = ""; paintDots(); return start(); }
   err.textContent = !r ? "No Connection. Try Again." : r.status === 429 ? "Too Many Tries. Wait 15 Minutes." : r.status === 503 ? "Code Not Set Up Yet" : "Wrong Code. Try Again.";
-  err.hidden = false; $("#lockCode").select();
+  err.hidden = false; $("#lockCode").value = ""; paintDots();
+  const dots = $("#lockDots"); dots.classList.remove("is-wrong"); void dots.offsetWidth; dots.classList.add("is-wrong");
+  try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch {}
 });
 $("#signOut").addEventListener("click", async () => {
   try { await fetch("/api/owner", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "logout" }) }); } catch {}
