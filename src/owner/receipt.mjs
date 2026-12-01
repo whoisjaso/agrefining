@@ -50,13 +50,13 @@ export function receiptHTML(r, kind = "letter") {
     <table><thead><tr><th>Item</th><th>Purity</th><th>Weight</th>${ticket ? "" : "<th>Amount</th>"}</tr></thead><tbody>${rows}</tbody></table>
     ${ticket ? `<p class="rc-note">Not paid yet. AG Refining will call with the assay result and the payout before any payment is made.</p>`
       : `<div class="rc-total"><span class="lbl">Total Paid</span><strong class="num">${money(r.total)}</strong></div>
-    <p class="rc-paid">Paid In Full</p>`}
+    <p class="rc-paid">Paid in Full</p>`}
     ${prices ? `<p class="rc-spot">${esc(prices)}</p>` : ""}
     <div class="rc-sign">
       <div class="rc-sigline">${signatureSVG(r.signature)}<span>Customer Signature</span></div>
       <div class="rc-dateline"><b>${esc(fShortDate(r.signedAt || r.at))}</b><span>Date</span></div>
     </div>
-    <p class="rc-thanks">Thank You For Choosing AG Refining.</p>
+    <p class="rc-thanks">Thank You for Choosing AG Refining.</p>
     <div class="rc-foot"><span>AG Refining · Houston, Texas</span><span>${BIZ.site} · ${BIZ.phone}</span></div>
   </article>`;
 }

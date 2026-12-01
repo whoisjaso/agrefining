@@ -142,10 +142,10 @@ export const guides = [
   {
     path: "guides/id-to-sell-silver-texas",
     published: "2026-11-23",
-    title: "What ID Do You Need To Sell Silver in Texas? | AG Refining",
+    title: "What ID Do You Need to Sell Silver in Texas? | AG Refining",
     description: "What Texas law asks of silver buyers and sellers: the ID record, the seller list, the 10-day hold, and why coins and bars are treated differently.",
     eyebrow: "Guide for sellers",
-    heading: "What ID Do You Need To Sell Silver in Texas?",
+    heading: "What ID Do You Need to Sell Silver in Texas?",
     answer: "Bring a government-issued photo ID. When a Texas dealer buys crafted precious metal, such as sterling flatware or jewelry, state law requires the dealer to record the seller’s driver’s license or Texas ID number, name, address, and a description of the items, and to report the purchase to local police. Sellers under 18 need written consent from a parent or guardian.",
     sections: [
       ["What the Law Covers", "<p>Texas Occupations Code Chapter 1956 regulates dealers that buy crafted precious metal. That means jewelry, silverware, art objects, and similar household items made wholly or partly of precious metal. The law specifically leaves out coins, bars, commemorative medallions, dental and medical items, and metal recovered from industrial waste. Those items fall outside this chapter’s reporting rules.</p>"],

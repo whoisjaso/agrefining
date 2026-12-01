@@ -57,7 +57,7 @@ function paintPrices() {
   $("#spotGold").textContent = gold ? perOz(gold) : "Not Set";
   const info = liveInfo("silver"), st = mine ? "manual" : marketClosed() ? "closed" : priceStatus();
   $("#homeSpot").dataset.state = st;
-  $("#spotTime").textContent = mine ? "Your Price, Set In Menu" : st === "closed" ? "Market Closed, Last Price" : st === "off" ? "No Live Price, Tap To Set" : st === "stale" ? "Last Price" : info?.at ? `Live, ${new Date(info.at).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })}` : "Checking the market";
+  $("#spotTime").textContent = mine ? "Your Price, Set in Menu" : st === "closed" ? "Market Closed, Last Price" : st === "off" ? "No Live Price, Tap to Set" : st === "stale" ? "Last Price" : info?.at ? `Live, ${new Date(info.at).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })}` : "Checking the market";
 }
 $("#homeSpot").addEventListener("click", () => $("#menuPrices").click());
 onPrices(paintPrices);
@@ -91,7 +91,7 @@ function paintHome() {
   $("#homeDate").textContent = new Date().toLocaleDateString("en-US", { timeZone: TZ, weekday: "long", month: "long", day: "numeric" });
   const n = tickets.all().length, line = $("#homeWaiting");
   line.hidden = !n; line.textContent = n ? `${n} ${n === 1 ? "Ticket" : "Tickets"} Waiting On Assay` : "";
-  $("#homeSaleTitle").textContent = sale.inProgress() ? "Continue Sale" : "Start A Sale";
+  $("#homeSaleTitle").textContent = sale.inProgress() ? "Continue Sale" : "Start a Sale";
   const c = book.all().length; $("#homeCustomersSub").textContent = c ? `${c} ${c === 1 ? "Customer" : "Customers"} In Your Book` : "Everyone you have bought from";
   paintPrices();
 }
@@ -124,7 +124,7 @@ $("#exportCsv").addEventListener("click", () => {
 
 function paintCustomer(id) {
   const c = book.get(id), host = $("#customerDetail");
-  if (!c) { host.innerHTML = `<p class="o-empty">Not Found</p><p><a class="o-link" href="#/customers">Back To Customers</a></p>`; return; }
+  if (!c) { host.innerHTML = `<p class="o-empty">Not Found</p><p><a class="o-link" href="#/customers">Back to Customers</a></p>`; return; }
   const orders = [...c.orders].sort((a, b) => new Date(b.sold_at) - new Date(a.sold_at)), waiting = tickets.forCustomer(c.id);
   host.innerHTML = `<p class="o-back"><a class="o-link" href="#/customers">Customers</a></p>
     <h1>${esc(fullName(c))}</h1>
@@ -134,7 +134,7 @@ function paintCustomer(id) {
       <div><dt>Email</dt><dd>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : "None"}</dd></div>
     </dl>
     <div class="o-sum"><div><b class="num">${orders.length}</b><span>${orders.length === 1 ? "Visit" : "Visits"}</span></div><div><b class="num">${cents(totalCents(c))}</b><span>Paid Out</span></div><div><b class="num">${orders.length ? esc(shortDay(orders[0].sold_at)) : "None"}</b><span>Last Visit</span></div></div>
-    <button class="o-btn o-btn-primary o-wide o-btn-big" type="button" data-start-sale>Start A Sale For ${esc(c.first || "Them")}</button>
+    <button class="o-btn o-btn-primary o-wide o-btn-big" type="button" data-start-sale>Start a Sale For ${esc(c.first || "Them")}</button>
     ${waiting.length ? `<h2 class="s-sub">Waiting On Assay</h2><ul class="o-list">${waiting.map(sale.ticketRow).join("")}</ul>` : ""}
     <h2 class="s-sub">Every Sale</h2>
     ${orders.length ? orders.map((o) => `<article class="o-sale-card"><header><b>${esc(fDate(o.sold_at))}</b><span class="num">${cents(o.total_cents)}</span></header>
@@ -174,7 +174,7 @@ $("#editForm").addEventListener("input", (e) => { if (e.target.id === "ePhone") 
 $("#editForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const first = $("#eFirst").value.trim(), last = $("#eLast").value.trim(), phone = $("#ePhone").value, err = $("#editError");
-  if (!first) { err.textContent = "Type A First Name"; err.hidden = false; return; }
+  if (!first) { err.textContent = "Type a First Name"; err.hidden = false; return; }
   if (phone && !normalizePhone(phone)) { err.textContent = "Phone Needs 10 Digits"; err.hidden = false; return; }
   const c = book.save({ id: editing || undefined, first, last, business: $("#eBiz").value.trim(), phone: normalizePhone(phone), email: $("#eEmail").value.trim() });
   closeSheets(); sale.done("Customer Saved", [10, 40, 10]);

@@ -167,7 +167,7 @@ class FakeRoot extends EventTarget {
     this.videos = [new FakeVideo(0), new FakeVideo(1)];
     this.poster = new FakePoster();
     this.heroContent = {
-      heading: "Houston Gold And Silver Buyer, Valued Precisely.",
+      heading: "Houston Gold and Silver Buyer, Valued Precisely.",
       actions: ["Schedule a free pickup"]
     };
   }

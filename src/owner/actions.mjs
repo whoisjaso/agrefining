@@ -78,7 +78,7 @@ export function openThanks(r, onSent) {
 function paintThanks() {
   const t = thanking, c = t.r.customerId ? book.get(t.r.customerId) : null, digits = normalizePhone(t.phone);
   const href = digits && t.ok ? smsHref({ first: c?.first || "", phone: digits, lang: c?.lang || "en" }) : "";
-  $("#thankBody").innerHTML = c?.opted_out_at ? `<p class="o-fine">They Asked For No Texts</p>` : `
+  $("#thankBody").innerHTML = c?.opted_out_at ? `<p class="o-fine">They Asked for No Texts</p>` : `
     <label class="o-check"><input type="checkbox" id="thankOk" ${t.ok ? "checked" : ""}><span><b>Yes, Text</b><small>One thank-you text with a review link. Reply STOP to opt out. Msg &amp; data rates may apply.</small></span></label>
     ${href ? `<a class="o-btn o-btn-primary o-wide" id="thankSend" href="${href.replace(/"/g, "&quot;")}">Send Text</a>` : `<button class="o-btn o-btn-primary o-wide" type="button" id="thankSend" disabled>Send Text</button>`}`;
 }

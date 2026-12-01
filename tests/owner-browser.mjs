@@ -124,7 +124,7 @@ async function run(label, viewport, isMobile) {
 
   // 1. Home: a time-of-day greeting, one quiet price card in $/oz, and two large cards. No price ticker anywhere.
   assert.match(await text(page, "#homeTitle"), /^Good (Morning|Afternoon|Evening), Dennis$/);
-  assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start A Sale", "Customers"], "Home has only Start A Sale and Customers");
+  assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers"], "Home has only Start a Sale and Customers");
   assert.equal(await page.locator(".o-home-cards svg").count(), 2, "each card has its own icon");
   assert.equal(await page.locator("text=My Money").count(), 0, "no money tab");
   await page.waitForFunction(() => /\$40\.00\/oz/.test(document.querySelector("#spotSilver").textContent));
@@ -234,9 +234,11 @@ async function run(label, viewport, isMobile) {
   assert.equal(await text(page, "#payOut"), pays(82.5));
   assert.equal(await text(page, ".s-price-items summary"), "3 Items");
   assert.equal(await page.isVisible(".s-lines"), false, "the item lines stay folded");
-  assert.match(await text(page, "#pricesUsed"), /Gold \$3,600\.00\/oz · Silver \$40\.00\/oz · Platinum \$1,200\.00\/oz/);
   const words = await page.evaluate(() => document.querySelector(".s-price").innerText.split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).length);
-  assert.ok(words <= 16, `the price page is a few words (${words})`);
+  assert.ok(words <= 8, `the price page is a few words (${words})`);
+  await page.click(".s-price-items summary");
+  assert.match(await text(page, "#pricesUsed"), /Gold \$3,600\.00\/oz · Silver \$40\.00\/oz · Platinum \$1,200\.00\/oz/);
+  await page.click(".s-price-items summary");
   await barInView(page, `${label} pay`); await easy(page, `${label} pay`, "[data-screen-panel=sale]");
   await shot(page, tag("10-pay"));
   await page.click("#toCustomer");
@@ -261,7 +263,7 @@ async function run(label, viewport, isMobile) {
   await shot(page, tag("12-paid"));
   await page.click("#printBtn"); await page.waitForFunction(() => window.__printed === 1);
   const printed = await text(page, "#printHost");
-  for (const s of ["Purchase Receipt", "Sample Seller", "Sample Dental Lab", "(713) 555-0144", "seller@example.com", "Wire", "Customer Signature", "Date", "Gold $3,600.00/oz", "Paid In Full"]) assert.ok(printed.includes(s), `printed receipt has "${s}"`);
+  for (const s of ["Purchase Receipt", "Sample Seller", "Sample Dental Lab", "(713) 555-0144", "seller@example.com", "Wire", "Customer Signature", "Date", "Gold $3,600.00/oz", "Paid in Full"]) assert.ok(printed.includes(s), `printed receipt has "${s}"`);
   assert.equal(/market value|margin|82\.5%/i.test(printed), false, "nothing private on the receipt");
   assert.ok(await page.evaluate(() => document.querySelector("#nextCustomer").classList.contains("o-btn-pay")), "after printing, Next Customer is the main button");
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#pdfBtn")]);
@@ -283,7 +285,7 @@ async function run(label, viewport, isMobile) {
   await page.uncheck("#itemTbd"); assert.equal(await page.isDisabled("#detailsNext"), true, "no purity and no To Be Determined: it waits");
   await page.check("#itemTbd"); await page.fill("#itemDesc", "Dental Scrap"); await page.click("#detailsNext");
   await page.click("#itemWeight"); await keys(page, "42.5"); await page.click("#saveItem"); await page.waitForSelector("#moreNo");
-  await page.click("#moreNo"); await page.waitForSelector("text=Saved For Lab");
+  await page.click("#moreNo"); await page.waitForSelector("text=Saved for Lab");
   assert.equal(await page.locator("#pctOut").count(), 0, "nothing to price yet");
   assert.match(await text(page, ".s-done-sub"), /Ticket 1002/);
   await page.click("#printBtn"); await page.waitForFunction(() => window.__printed === 2);

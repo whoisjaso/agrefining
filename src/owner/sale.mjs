@@ -15,6 +15,7 @@ const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelect
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const host = () => $("#saleHost");
 const PCT_CHIPS = [60, 65, 70, 75, 80, 85];
+const UNIT_SHORT = { g: "Grams", dwt: "Dwt", ozt: "Troy Oz", lb: "Pounds" };
 const blankForm = () => ({ first: "", last: "", business: "", phone: "", email: "" });
 const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: "", description: "", tbd: false, amount: "", unit: "g", pad: "amount" });
 
@@ -82,7 +83,7 @@ function paintProgress() {
   bar.setAttribute("aria-valuenow", String(Math.round(fill)));
   const stage = STAGES.findIndex(([, p]) => p.includes(S.step));
   $$("#progress li").forEach((li, i) => { li.dataset.now = String(i === stage); li.dataset.done = String(i < stage); });
-  $("#progressText").textContent = S.step === "paid" ? "Paid" : S.step === "saved" ? "Saved For Lab" : `Step ${stage + 1} Of 4`;
+  $("#progressText").textContent = S.step === "paid" ? "Paid" : S.step === "saved" ? "Saved for Lab" : `Step ${stage + 1} of 4`;
 }
 const go = (step) => { S.step = step; render(); window.scrollTo(0, 0); const h1 = host().querySelector("h1"); if (h1 && !matchMedia("(pointer: coarse)").matches) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } };
 const back = (to) => `<button class="o-btn o-btn-quiet s-back" type="button" data-go="${to}">Back</button>`;
@@ -177,7 +178,7 @@ function detailsPage() {
       <label class="o-label" for="itemDesc">Description</label>
       <input class="o-input o-input-lg" id="itemDesc" value="${esc(d.description)}" placeholder="Rings, Chains" autocapitalize="words" autocomplete="off" enterkeyhint="next">
       <label class="o-check s-tbd"><input type="checkbox" id="itemTbd" ${d.tbd ? "checked" : ""}><span><b>To Be Determined</b></span></label>
-      <p class="s-note" id="needPurity" ${detailsOk() ? "hidden" : ""}>Pick A Purity First</p>
+      <p class="s-note" id="needPurity" ${detailsOk() ? "hidden" : ""}>Pick a Purity First</p>
     </div>`, bar: `${back("purity")}<button class="o-btn o-btn-primary" type="button" id="detailsNext" data-act="details-next" ${detailsOk() ? "" : "disabled"}>Next</button>` };
 }
 const detailsOk = () => { const d = S.draft; return d.tbd || (d.tab === "coins" ? !!d.coin : !!d.purity); };
@@ -189,7 +190,7 @@ function weightPage() {
         ${coin ? `<button class="s-display" type="button" data-pad="count" id="coinCount"><span>Coins</span><b class="num" data-val></b><em>${esc(coin.label)}</em></button>` : ""}
         <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>Weight</span><b class="num" data-val></b><em id="weightUnit"></em></button>
       </div>
-      <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}">${u.label}</button>`).join("")}</div>
+      <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
     </div>`, bar: `${back(coin ? "coin" : "details")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
@@ -266,8 +267,8 @@ function itemsPage() {
   const rows = S.items.map((it, i) => { const d = describeItem(it);
     return `<li class="s-item ${it.tbd ? "is-tbd" : ""}"><div class="s-item-text"><b>${esc(d.title)}</b><span>${esc(d.purity)}</span><span>${esc(d.weight)}</span></div>
       <div class="s-item-acts"><button class="o-btn ${it.tbd && S.ticketId ? "o-btn-primary" : "o-btn-secondary"}" type="button" data-edit="${i}">${it.tbd && S.ticketId ? "Set Purity" : "Edit"}</button><button class="o-link" type="button" data-remove="${i}">Remove</button></div></li>`; }).join("");
-  const primary = !n ? `<button class="o-btn o-btn-primary" type="button" id="addItem" data-act="add-item">Add An Item</button>`
-    : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save For Lab</button>`
+  const primary = !n ? `<button class="o-btn o-btn-primary" type="button" id="addItem" data-act="add-item">Add an Item</button>`
+    : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save for Lab</button>`
     : `<button class="o-btn o-btn-primary" type="button" id="toPay" data-act="to-pay">Next</button>`;
   return { body: `${who()}<h1>${S.ticketId ? `Ticket ${esc(S.no)}` : plural(n, "Item")}</h1>
     ${n ? `<ul class="s-items">${rows}</ul>` : `<p class="o-empty">No Items Yet</p>`}
@@ -309,9 +310,9 @@ function payPage() {
       <p class="s-price-label">We Pay</p>
       <b class="num s-price-big" id="payOut">${money(t.pay)}</b>
       <details class="s-price-items"><summary>${plural(S.items.length, "Item")}</summary>
-        <table class="s-lines"><tbody>${t.lines.map((l) => { const d = describeItem(l.item); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.weight)}</span></td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}</tbody></table></details>
-      <p class="s-used owner-only" id="pricesUsed"></p>
-      <p class="s-warn" id="priceWarn" hidden>No Price For This Metal. Menu, Set Today's Prices.</p>
+        <table class="s-lines"><tbody>${t.lines.map((l) => { const d = describeItem(l.item); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.weight)}</span></td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}</tbody></table>
+        <p class="s-used owner-only" id="pricesUsed"></p></details>
+      <p class="s-warn" id="priceWarn" hidden>No Price for This Metal. Menu, Set Today's Prices.</p>
     </div>`,
     bar: `<button class="o-btn o-btn-quiet s-back owner-only" type="button" data-go="pct">Back</button><button class="o-btn o-btn-pay" type="button" id="payNow" data-act="pay-now">Pay Now</button>` };
 }
@@ -365,14 +366,14 @@ function saveTicket() {
     updatedAt: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer", items: S.items.map((i) => ({ ...i })), signature: old?.signature || null, signedAt: old?.signedAt || null };
   tickets.save(t);
   S.ticketId = t.id; S.no = no; S.saved = ticketRecord(t); go("saved");
-  done("Saved For Lab", [10, 40, 10]);
+  done("Saved for Lab", [10, 40, 10]);
 }
 export function ticketRecord(t) { const c = book.get(t.customerId);
   return { ticket: true, ticketId: t.id, no: t.no, at: t.at, customerId: t.customerId, customer: c ? fullName(c) : t.customer, business: c?.business || "", phone: c?.phone || "", email: c?.email || "",
     lines: t.items.map((i) => ({ ...describeItem(i), amount: 0 })), total: 0, signature: t.signature || null, signedAt: t.signedAt || null }; }
 function savedPage() {
   const r = S.saved, firstDone = S.printed || S.emailed;
-  return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved For Lab</h1>
+  return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved for Lab</h1>
     <p class="s-done-sub">Ticket ${esc(r.no)}</p></div>
     ${signPad()}
     <div class="s-done-row"><button class="o-btn o-btn-secondary" type="button" id="emailBtn" data-act="email">Email</button>

@@ -49,7 +49,7 @@ const email = "dennis@agrefining.com";
 const street = "9125 Airport Blvd., Suite B-1";
 const cityLine = "Houston, TX 77061";
 // One call to action site-wide: direct, and it says what the visitor gets.
-const primaryCta = "Get Paid For Gold And Silver";
+const primaryCta = "Get Paid for Gold and Silver";
 // Hours match the verified Google Business Profile (set Nov 2026).
 const openingHours = [
   { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], label: "Monday to Friday", opens: "09:00", closes: "17:00", display: "9:00 AM to 5:00 PM" },
@@ -72,7 +72,8 @@ const includePending = process.env.AG_INCLUDE_PENDING === "1";
 const spanishPrimaryCta = "Reciba Pago Por Su Oro Y Plata";
 const arrow = '<span class="icon-arrow" aria-hidden="true"></span>';
 // Owner rule: Title Case means every word starts with a capital, small words included.
-const titleCaseMinorWords = { en: new Set(), es: new Set() };
+// Natural Title Case: short connecting words stay lowercase unless they open or close the line.
+const titleCaseMinorWords = { en: new Set(["of", "a", "an", "the", "for", "and", "to", "in"]), es: new Set() };
 
 function capitalizeTitleToken(token, locale) {
   const lower = token.toLocaleLowerCase(locale);
@@ -85,21 +86,21 @@ function titleCaseHeading(text, locale = "en") {
   const minorWords = titleCaseMinorWords[locale] || titleCaseMinorWords.en;
   const words = text.split(/\s+/).filter(Boolean);
 
-  return words.map((word, wordIndex) => titleCaseWord(word, wordIndex, words.length, minorWords, locale)).join(" ");
+  return words.map((word, wordIndex) => titleCaseWord(word, wordIndex, words.length, minorWords, locale, /[?!:]$/.test(words[wordIndex - 1] || ""))).join(" ");
 }
 
-function titleCaseWord(word, wordIndex, wordCount, minorWords, locale) {
+function titleCaseWord(word, wordIndex, wordCount, minorWords, locale, afterBreak = false) {
     const parts = word.split("-");
     return parts.map((part, partIndex) => {
       if (!part) return part;
-      if (/^[A-Z0-9]{2,}$/u.test(part)) return part;
+      if (/^[A-Z0-9]{2,}$/u.test(part) || /^(?:[A-Z]\.){2,}$/u.test(part)) return part;
 
       const stripped = part.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.?!]+$/gu, "");
       const lowered = stripped.toLocaleLowerCase(locale);
       const firstPart = wordIndex === 0 && partIndex === 0;
       const lastPart = wordIndex === wordCount - 1 && partIndex === parts.length - 1;
 
-      if (parts.length === 1 && !firstPart && !lastPart && minorWords.has(lowered)) {
+      if (parts.length === 1 && !firstPart && !lastPart && !afterBreak && minorWords.has(lowered)) {
         return part.toLocaleLowerCase(locale);
       }
 
@@ -116,12 +117,14 @@ function titleCaseMarkupContent(content, locale) {
     .filter((word) => /[\p{L}\p{N}]/u.test(word))
     .length;
   let wordIndex = 0;
+  let previous = "";
 
   return parts.map((part) => {
-    if (part.startsWith("<")) return part;
+    if (part.startsWith("<")) { if (/^<(?:small|br)\b/i.test(part)) previous = ":"; return part; }
     return part.replace(/\S+/g, (word) => {
-      if (!/[\p{L}\p{N}]/u.test(word)) return word;
-      const normalized = titleCaseWord(word, wordIndex, wordCount, minorWords, locale);
+      if (!/[\p{L}\p{N}]/u.test(word)) { previous = word; return word; }
+      const normalized = titleCaseWord(word, wordIndex, wordCount, minorWords, locale, /[?!:]$/.test(previous));
+      previous = word;
       wordIndex += 1;
       return normalized;
     });
@@ -954,7 +957,7 @@ for (const [path, local] of Object.entries(localServiceAreas)) Object.assign(loc
 
 Object.assign(locationPages.find((page) => page.path === "houston-silver-buyer"), {
   layout: "houston-hub",
-  title: "Houston Gold And Silver Buyer | Sell Gold And Silver In Houston | AG Refining",
+  title: "Houston Gold and Silver Buyer | Sell Gold and Silver in Houston | AG Refining",
   description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, gold coins, scrap silver, sterling, silver coins, and platinum with on-site weighing and free pickup for accounts.",
   eyebrow: "Houston gold and silver buyer",
   heading: "Sell your gold and silver with confidence.",
@@ -1314,7 +1317,7 @@ const organizationSchema = {
   alternateName: ["Ag Refining", "AG Refining Houston"],
   legalName: "AG Refining",
   description: businessDescription,
-  slogan: "Houston Gold And Silver Buyer, Valued Precisely.",
+  slogan: "Houston Gold and Silver Buyer, Valued Precisely.",
   url: `${siteUrl}/`,
   logo: { "@type": "ImageObject", url: `${siteUrl}/assets/ag-mark-path.svg` },
   image: [`${siteUrl}/assets/v2/og-default-1200x630.jpg`, `${siteUrl}/assets/v2/hero-home-1600.webp`],
@@ -1672,7 +1675,7 @@ const fourSteps = [
   ["Contact Us", "Call or send the short form. Tell us what you have: gold, silver, platinum, coins, or business material."],
   ["Schedule", "Pick a time to bring it to the shop, or a pickup time for a larger lot."],
   ["Weigh & Pay", `We weigh it in front of you and price it at the live market. ${payLine}`],
-  ["We Come To You", "For larger lots and business accounts, we pick up at your home, office, or facility in the Houston Metro Area."]
+  ["We Come to You", "For larger lots and business accounts, we pick up at your home, office, or facility in the Houston Metro Area."]
 ];
 // The accepted metals matrix: a plain yes or no, right on the page.
 const acceptedMatrix = [
@@ -1737,8 +1740,8 @@ const home = `
     <div class="cinematic-hero-overlay" aria-hidden="true"></div>
     <div class="shell hero-commercial-grid">
       <div class="hero-copy">
-        <h1>Houston Gold And Silver Buyer, Valued Precisely.</h1>
-        <p class="hero-lede">See The Weight. You Decide.</p>
+        <h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>
+        <p class="hero-lede">See the Weight. You Decide.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/contact?intent=pickup">${primaryCta}</a>
         </div>
@@ -1785,7 +1788,7 @@ const home = `
 
   <section class="section answer-home">
     <div class="shell answer-home-grid">
-      <div><p class="eyebrow">Houston's Trusted Gold And Silver Buyer</p><h2>Sell Gold, Silver And Platinum With Confidence.</h2></div>
+      <div><p class="eyebrow">Houston's Trusted Gold and Silver Buyer</p><h2>Sell Gold, Silver And Platinum With Confidence.</h2></div>
       <div>
         <p class="answer-lede">Experience, honesty, and service matter when you sell precious metal.</p>
         <p>AG Refining is a family-owned gold and silver buyer based at ${street}, ${cityLine}. We buy gold jewelry, gold coins, platinum, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from commercial, industrial, medical, and educational accounts across the Houston Metro Area.</p>
@@ -1801,7 +1804,7 @@ const home = `
   <section class="section metals-featured" aria-labelledby="metals-title">
     <div class="shell">
       <div class="section-title-row">
-        <div><p class="eyebrow">What We Buy</p><h2 id="metals-title">Gold, Silver And Platinum.</h2></div>
+        <div><p class="eyebrow">What We Buy</p><h2 id="metals-title">Gold, Silver and Platinum.</h2></div>
         <p class="section-intro-small">Every metal is weighed in front of you and priced at the live market price per troy ounce.</p>
       </div>
       <div class="metal-cards">
@@ -1972,7 +1975,7 @@ const home = `
   </section>`;
 
 writeFileSync(join(out, "index.html"), document({
-  title: "AG Refining | Houston Gold And Silver Buyer Near Hobby Airport",
+  title: "AG Refining | Houston Gold and Silver Buyer Near Hobby Airport",
   description: "Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.",
   content: home,
   moduleScripts: ["/cinematic-hero-video.js"],
@@ -2027,7 +2030,7 @@ function servicePage(page) {
       </div>
     </section>` : ""}
     ${page.city ? `<section class="section metals-local" aria-labelledby="metals-local-title">
-      <div class="shell"><div class="section-title-row"><div><p class="eyebrow">${page.city}</p><h2 id="metals-local-title">Gold, Silver And Platinum.</h2></div><p class="section-intro-small">${payLine}</p></div>
+      <div class="shell"><div class="section-title-row"><div><p class="eyebrow">${page.city}</p><h2 id="metals-local-title">Gold, Silver and Platinum.</h2></div><p class="section-intro-small">${payLine}</p></div>
         <div class="metal-cards metal-cards-compact">
           <a class="metal-card metal-gold" href="/gold-buyer-houston"><p class="metal-symbol" aria-hidden="true">Au</p><h3>Sell Gold</h3><p>Jewelry, coins, charms, and scrap gold.</p></a>
           <a class="metal-card metal-silver" href="/accepted-materials"><p class="metal-symbol" aria-hidden="true">Ag</p><h3>Sell Silver</h3><p>Sterling, coins, bars, and scrap silver.</p></a>
@@ -2715,7 +2718,7 @@ const howItWorks = `
   <section class="section process-page"><div class="shell"><ol class="assay-process process-rail">
     ${fourSteps.map(([h, p], i) => `<li><span>0${i + 1}</span><div><h2>${h}</h2><p>${p}</p></div></li>`).join("\n    ")}
   </ol>
-  <div class="process-notes"><h2>Good To Know</h2><ul class="plain-checks"><li>Gold, silver, and platinum are priced at the live market price per troy ounce.</li><li>You see the weight before any payment.</li><li>Items that need a lab assay are written on an intake ticket and paid when the result is back.</li><li>Bring a government-issued photo ID.</li></ul></div>
+  <div class="process-notes"><h2>Good to Know</h2><ul class="plain-checks"><li>Gold, silver, and platinum are priced at the live market price per troy ounce.</li><li>You see the weight before any payment.</li><li>Items that need a lab assay are written on an intake ticket and paid when the result is back.</li><li>Bring a government-issued photo ID.</li></ul></div>
   ${renderStill("process-pay", "A sealed cream envelope on a dark blue surface", "process-still")}</div></section>
   <section class="conversion-band"><div class="shell"><p class="eyebrow">Start now</p><h2>Get paid for what you have.</h2><p>Tell us what you have and where it is.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
 mkdirSync(join(out, "how-it-works"), { recursive: true });
@@ -2810,7 +2813,7 @@ function renderReviews(locale = "en") {
     <div class="thanks-body">
       <img class="thanks-mark" src="/assets/ag-mark-path.svg" alt="" width="56" height="56">
       <p class="thanks-name">AG Refining</p>
-      <h1>${es ? "Gracias Por Vender Con Nosotros." : "Thank You For Selling With Us."}</h1>
+      <h1>${es ? "Gracias Por Vender Con Nosotros." : "Thank You for Selling With Us."}</h1>
       <p class="thanks-lede">${es ? "Si tiene un minuto, una reseña honesta en Google ayuda a otras familias de Houston a encontrarnos." : "If you have a minute, an honest Google review helps other Houston families find us."}</p>
       <fieldset class="thanks-stars" data-review-stars hidden>
         <legend class="visually-hidden">${es ? "¿Cuántas Estrellas?" : "How Many Stars?"}</legend>
@@ -2818,14 +2821,14 @@ function renderReviews(locale = "en") {
         ${stars}
       </fieldset>
       <p class="thanks-bubble" data-review-bubble role="status" aria-live="polite"></p>
-      <a class="button thanks-button" href="${xmlEscape(reviewDestination)}" rel="noopener" data-review-link>${es ? "Deje Una Reseña En Google" : "Leave A Google Review"} ${arrow}</a>
+      <a class="button thanks-button" href="${xmlEscape(reviewDestination)}" rel="noopener" data-review-link>${es ? "Deje Una Reseña En Google" : "Leave a Google Review"} ${arrow}</a>
       <p class="thanks-contact">${es ? "¿Preguntas?" : "Questions?"} <a href="tel:${phoneHref}">${es ? `Llame al ${phoneDisplay}` : `Call ${phoneDisplay}`}</a> <a href="sms:${phoneHref}">${es ? "Envíe Un Mensaje" : "Text Us"}</a></p>
       <a class="thanks-language" href="${es ? "/reviews" : "/resenas"}" hreflang="${es ? "en" : "es"}" lang="${es ? "en" : "es"}">${es ? "English" : "Español"}</a>
     </div>
   </section>`;
 }
 for (const [slug, lang, title, description] of [
-  ["reviews", "en", "Leave A Google Review | AG Refining", "Sold silver to AG Refining in Houston? Thank you. Leave an honest Google review in one tap."],
+  ["reviews", "en", "Leave a Google Review | AG Refining", "Sold silver to AG Refining in Houston? Thank you. Leave an honest Google review in one tap."],
   ["resenas", "es", "Deje Una Reseña En Google | AG Refining", "¿Vendió plata a AG Refining en Houston? Gracias. Deje una reseña honesta en Google con un toque."]
 ]) {
   mkdirSync(join(out, slug), { recursive: true });
@@ -3210,7 +3213,7 @@ writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><
   const direct = /^https:\/\//.test(googleReviewUrl);
   const target = direct ? googleReviewUrl : "/reviews";
   const safeTarget = xmlEscape(target);
-  writeFileSync(join(out, "review.html"), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Review AG Refining on Google</title><meta http-equiv="refresh" content="0;url=${safeTarget}"><link rel="canonical" href="${siteUrl}/reviews"></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1>Thank You For Selling With Us</h1><p>If you have a minute, an honest review on Google helps other Houston families find us.</p><p><a href="${safeTarget}">Leave A Google Review</a></p><p><a href="/reviews">More ways to reach us</a></p><script>location.replace(${JSON.stringify(target)});</script></body></html>`);
+  writeFileSync(join(out, "review.html"), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Review AG Refining on Google</title><meta http-equiv="refresh" content="0;url=${safeTarget}"><link rel="canonical" href="${siteUrl}/reviews"></head><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><h1>Thank You for Selling With Us</h1><p>If you have a minute, an honest review on Google helps other Houston families find us.</p><p><a href="${safeTarget}">Leave a Google Review</a></p><p><a href="/reviews">More ways to reach us</a></p><script>location.replace(${JSON.stringify(target)});</script></body></html>`);
 }
 
 writeFileSync(join(out, "404.html"), document({

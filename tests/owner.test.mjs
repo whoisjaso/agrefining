@@ -171,10 +171,10 @@ test("receipt email: the signed-in owner can send /owner receipts and tickets; t
   } finally { for (const k of ["RESEND_API_KEY", "OWNER_ACCESS_CODE", "OWNER_COOKIE_SECRET"]) if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; }
 });
 
-test("owner: Home is Start A Sale and Customers, thank-you texts are off until turned on, and the consent line is kept", () => {
+test("owner: Home is Start a Sale and Customers, thank-you texts are off until turned on, and the consent line is kept", () => {
   const html = readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), data = readFileSync(new URL("../src/owner/data.mjs", import.meta.url), "utf8");
   const home = html.slice(html.indexOf('data-screen-panel="home"'), html.indexOf("</main>", html.indexOf('data-screen-panel="home"')));
-  assert.deepEqual([...home.matchAll(/<span class="o-home-title"[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]), ["Start A Sale", "Customers"]);
+  assert.deepEqual([...home.matchAll(/<span class="o-home-title"[^>]*>([^<]+)<\/span>/g)].map((m) => m[1]), ["Start a Sale", "Customers"]);
   assert.equal(/id="priceBar"|class="o-prices"/.test(html), false, "no four-metal price bar on /owner");
   assert.match(html, /id="progress" role="progressbar"/, "the sale has a progress bar");
   const sale = readFileSync(new URL("../src/owner/sale.mjs", import.meta.url), "utf8");

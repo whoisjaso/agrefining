@@ -69,7 +69,7 @@ export function buildReceiptPdf(r, kind = "letter") {
       }
       if (prices) { wrapPdf(prices, "SN", 6.5, CW).forEach(l => { T(l, W / 2, y, "SN", 6.5, MUTED, "c"); y += 8.5; }); y += 2; }
       y += 44; signBlock(M, R, y, true); y += 12;
-      y += 18; T("Thank You For Choosing AG Refining.", W / 2, y, "SR", 10, NAVY, "c"); y += 14;
+      y += 18; T("Thank You for Choosing AG Refining.", W / 2, y, "SR", 10, NAVY, "c"); y += 14;
       T(`${BIZ.site} · ${BIZ.phone}`, W / 2, y, "SN", 6.5, MUTED, "c"); y += 14;
       return { pages, end: y };
     }
@@ -106,7 +106,7 @@ export function buildReceiptPdf(r, kind = "letter") {
     }
     if (prices) { wrapPdf(prices, "SN", 8, CW).forEach(l => { T(l, M, y, "SN", 8, MUTED); y += 11; }); }
     y += 62; signBlock(M, R, y, false);
-    y += 50; T("Thank You For Choosing AG Refining.", M, y, "SR", 20, NAVY);
+    y += 50; T("Thank You for Choosing AG Refining.", M, y, "SR", 20, NAVY);
     const fy = Math.max(y + 46, 744); L(M, fy - 13, R, .5, HAIR); T("AG Refining · Houston, Texas", M, fy, "SN", 7.5, MUTED); T(`${BIZ.site} · ${BIZ.phone}`, R, fy, "SN", 7.5, MUTED, "r");
     return { pages, end: fy + 40 };
   }

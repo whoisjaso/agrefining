@@ -178,7 +178,7 @@ test("the sitemap contains every public route once", () => {
 });
 
 test("homepage material labels use the approved purchase taxonomy", () => {
-  assert.match(home, />Sterling And Flatware<\/h3>/);
+  assert.match(home, />Sterling and Flatware<\/h3>/);
   assert.match(home, />Industrial NDT Film<\/h3>/);
   assert.doesNotMatch(home, />Sterling and hollowware<\/h3>/);
 });
@@ -210,12 +210,12 @@ test("medical and general X-ray terminology remains accurate", () => {
   assert.match(medical, /<p class="eyebrow">Medical X-Ray Film<\/p>/);
   assert.match(customerFacingText(medical), /silver-bearing X-ray film/);
   assert.match(xrayHub, /<title>X-Ray Recycling Services Houston \| X-Ray Film Recycling \| AG Refining<\/title>/);
-  assert.match(xrayHub, /<h1>Secure X-Ray Film Recycling In Houston\.<\/h1>/);
+  assert.match(xrayHub, /<h1>Secure X-Ray Film Recycling in Houston\.<\/h1>/);
 });
 
 test("How It Works opens with the four simple steps from the Nov 30, 2026 review", () => {
   assert.match(howItWorks, /<h1>Four Simple Steps\.<\/h1>/);
   const steps = [...howItWorks.matchAll(/<li><span>0\d<\/span><div><h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ["Contact Us", "Schedule", "Weigh & Pay", "We Come To You"]);
+  assert.deepEqual(steps, ["Contact Us", "Schedule", "Weigh & Pay", "We Come to You"]);
   assert.match(howItWorks, /In most transactions, we can weigh and pay in one simple transaction\./);
 });

@@ -30,7 +30,7 @@ const read = (page) => page.evaluate(() => { const box = document.querySelector(
     nums: [...box.querySelectorAll("article > span")].map((s) => s.textContent), titles: [...box.querySelectorAll("article h3")].map((h) => h.textContent.trim()),
     boxes: [...box.querySelectorAll("article")].map((a) => [a.offsetLeft, a.offsetTop, a.offsetWidth, a.offsetHeight].join(",")).join(" ") + " @" + Math.round(box.getBoundingClientRect().top + y), height: document.documentElement.scrollHeight }; });
 const NUMS = ["01", "02", "03", "04"];
-const TITLES = ["Contact Us", "Schedule", "Weigh & Pay", "We Come To You"];
+const TITLES = ["Contact Us", "Schedule", "Weigh & Pay", "We Come to You"];
 const toSteps = (page) => page.evaluate(() => { const r = document.querySelector(".process-steps").getBoundingClientRect(); window.scrollTo(0, scrollY + r.top - innerHeight * 0.3); });
 
 for (const [label, width, height, isMobile] of [["390x844", 390, 844, true], ["820x1180", 820, 1180, false], ["1440x900", 1440, 900, false]]) {

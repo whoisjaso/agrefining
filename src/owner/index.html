@@ -27,17 +27,13 @@
   </form>
 </section>
 
-<!-- Owner View: the numbers only Dennis sees. Hide Numbers turns the screen into Customer View. -->
-<div class="o-band" id="ownerBand">
-  <p><strong>Owner View</strong> <span>Only You See This</span></p>
-  <button class="o-band-btn" type="button" id="toCustomer">Hide Numbers</button>
-</div>
-
 <header class="o-header" id="header">
-  <a class="o-top" id="homeBtn" href="#/">Home</a>
+  <a class="o-top" id="homeBtn" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</a>
   <p class="o-wordmark" aria-hidden="true">AG Refining</p>
   <button class="o-top" type="button" id="menuBtn">Menu</button>
-  <button class="o-top o-top-owner" type="button" id="toOwner">Back To Owner View</button>
+  <!-- Owner View: the numbers only Dennis sees. Hide Numbers turns the screen into Customer View. -->
+  <div class="o-band" id="ownerBand"><button class="o-top o-band-btn" type="button" id="toCustomer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 20L20 4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>Hide Numbers</button></div>
+  <button class="o-top o-top-owner" type="button" id="toOwner">Back to Owner View</button>
 </header>
 
 <!-- Home: a greeting, one quiet price card, and two large choices. Nothing else. -->
@@ -59,7 +55,7 @@
         <path d="M8 54a10 6 0 0 0 20 0M68 54a10 6 0 0 0 20 0" fill="none" stroke="#c9a85c" stroke-width="2.4"/>
         <path d="M58 64h22l4 8H54z" fill="#c9a85c" opacity=".9"/>
       </svg>
-      <span class="o-home-title" id="homeSaleTitle">Start A Sale</span>
+      <span class="o-home-title" id="homeSaleTitle">Start a Sale</span>
       <span class="o-home-sub">Weigh it, price it, pay and print</span>
     </a>
     <a class="o-home-card" id="homeCustomers" href="#/customers">
@@ -82,7 +78,7 @@
   <div class="s-progress" id="progress" role="progressbar" aria-label="Sale Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="s-progress-track"><span class="s-progress-fill"></span></div>
     <ol><li>Customer</li><li>Item</li><li>Percent</li><li>Pay</li></ol>
-    <p id="progressText">Step 1 Of 4</p>
+    <p id="progressText">Step 1 of 4</p>
   </div>
   <div id="saleHost"></div>
 </main>
@@ -170,7 +166,7 @@
 
 <!-- Thank-you text (only when turned on in Menu) -->
 <div class="o-sheet" id="thankSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="thankTitle">
-  <div class="o-sheet-head"><h2 id="thankTitle">Text Them A Thank You</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
+  <div class="o-sheet-head"><h2 id="thankTitle">Text Them a Thank You</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
   <label class="o-label" for="thankPhone">Their Phone</label>
   <input class="o-input" id="thankPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="(713) 555-0100">
   <div id="thankBody"></div>

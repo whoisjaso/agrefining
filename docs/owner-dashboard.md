@@ -594,3 +594,17 @@ Jason asked for the sale to feel like a tutorial Dennis never notices: one quest
 - **Paid.** The check, the amount, Sign Here, then Email and PDF; Print and Next Customer in the bottom bar.
 
 The pricing, the receipt and PDF, the ticket and signature records, Owner View, storage and the `/api` routes are unchanged. The progress bar's four stages are now Customer, Item, Percent and Pay.
+
+## Calmer Frame And Natural Title Case
+
+Jason said the screens looked busy, then asked for two polish tweaks.
+
+- **One quiet header on the sale.** The navy Owner View band, the boxed Home and Menu buttons and the wordmark are gone from sale pages. The header is Home on the left and Hide Numbers (with an eye icon) on the right. A thin gold rule along the top marks Owner View.
+- **Progress is a hairline** under the header across the full width. The stage names and "Step 2 of 4" are kept for screen readers only.
+- **The check mark** shows in the empty middle of the header, so it never covers content. On phones it is the check alone.
+- **Centered pages.** On the iPad and wider, each page sits in the middle of the screen, and the tiles grow.
+- **Units** are one segmented control: Grams, Dwt, Troy Oz, Pounds.
+- **Price page.** The $/oz line moved inside the folded "3 Items". Email and PDF on the Paid page sit side by side as quiet buttons.
+- **Weight readout.** There is real space between the Weight label and the number. The unit is larger and sits on the right edge, level with the number.
+- **Natural Title Case.** Of, a, an, the, for, and, to and in stay lowercase unless they open or close the line, or follow "?", "!" or ":". This covers the build's normalizer (English pages only; Spanish is unchanged) and the hand-written `/owner` strings, for example "Step 2 of 4", "Start a Sale", "Saved for Lab", "Get Paid for Gold and Silver", "Houston Gold and Silver Buyer". Abbreviations like "U.S." keep their capitals (this also fixes "U.s." on the coins guide).
+- **Not changed:** the lead email templates (`api/leads.js`) keep their every-word Title Case labels.

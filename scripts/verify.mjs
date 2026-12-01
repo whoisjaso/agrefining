@@ -103,12 +103,12 @@ for (const path of htmlFiles) {
 
 const home = readFileSync(join(out, "index.html"), "utf8");
 const exactHomeChecks = [
-  "<title>AG Refining | Houston Gold And Silver Buyer Near Hobby Airport</title>",
+  "<title>AG Refining | Houston Gold and Silver Buyer Near Hobby Airport</title>",
   '<meta name="description" content="Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.">',
   '<section class="spot-bar" data-spot-bar',
   'id="refining"',
   '<table class="accepted-matrix">',
-  "<h1>Houston Gold And Silver Buyer, Valued Precisely.</h1>"
+  "<h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>"
 ];
 for (const expected of exactHomeChecks) {
   if (!home.includes(expected)) failures.push(`Homepage is missing: ${expected}`);
@@ -159,10 +159,10 @@ else {
     if (!primaryAction.classes.includes("button") || !primaryAction.classes.includes("button-primary")) {
       failures.push("Homepage hero pickup anchor must use button button-primary classes");
     }
-    if (primaryAction.text !== "Get Paid For Gold And Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
+    if (primaryAction.text !== "Get Paid for Gold and Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
   }
   if (heroAnchors.length !== 1) failures.push("Homepage hero must carry exactly one action");
-  const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh And Pay In One Visit"];
+  const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh and Pay in One Visit"];
   const trustLedger = home.match(/<div class="trust-ledger">[\s\S]*?<\/div>\s*<\/div>/)?.[0] || "";
   for (const proof of requiredProof) {
     if (!trustLedger.includes(proof)) failures.push(`Homepage trust band below the hero is missing ${proof}`);
@@ -223,25 +223,25 @@ const seoPages = [
     path: "sell-silver-coins-houston",
     title: "Sell Silver Coins in Houston | Clear Evaluations | AG Refining",
     description: "Sell silver coins in Houston with clear evaluations based on coin type, silver content, weight, condition, and current market values.",
-    h1: "Sell Your Silver Coins In Houston."
+    h1: "Sell Your Silver Coins in Houston."
   },
   {
     path: "silver-flake-buyer-houston",
     title: "Silver Flake Buyer in Houston, TX | AG Refining",
     description: "Sell silver flake in Houston with an evaluation based on confirmed silver content, purity, weight, condition, and current market values.",
-    h1: "Sell Silver Flake In Houston."
+    h1: "Sell Silver Flake in Houston."
   },
   {
     path: "laboratory-silver-buyer-houston",
     title: "Laboratory Silver Buyer in Houston, TX | AG Refining",
     description: "Sell laboratory silver in Houston with evaluations based on confirmed recoverable silver, material condition, and current market values.",
-    h1: "Sell Laboratory Silver In Houston."
+    h1: "Sell Laboratory Silver in Houston."
   },
   {
     path: "silver-solder-buyer-houston",
     title: "Silver Solder Buyer in Houston, TX | AG Refining",
     description: "Sell silver solder in Houston with evaluations based on alloy, silver content, weight, condition, and current market values.",
-    h1: "Sell Silver Solder In Houston."
+    h1: "Sell Silver Solder in Houston."
   },
   {
     path: "dental-scrap-buyer-houston",
@@ -253,19 +253,19 @@ const seoPages = [
     path: "silver-oxide-watch-battery-recycling-houston",
     title: "Silver Oxide Watch Battery Recycling Houston | AG Refining",
     description: "Recycle silver oxide watch batteries in Houston with material review, pickup, and recovery based on confirmed content and condition.",
-    h1: "Recycle Silver Oxide Watch Batteries In Houston."
+    h1: "Recycle Silver Oxide Watch Batteries in Houston."
   },
   {
     path: "houston-silver-buyer",
-    title: "Houston Gold And Silver Buyer | Sell Gold And Silver In Houston | AG Refining",
+    title: "Houston Gold and Silver Buyer | Sell Gold and Silver in Houston | AG Refining",
     description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, gold coins, scrap silver, sterling, silver coins, and platinum with on-site weighing and free pickup for accounts.",
-    h1: "Sell Your Gold And Silver With Confidence."
+    h1: "Sell Your Gold and Silver With Confidence."
   },
   {
     path: "x-ray-recycling-services-houston",
     title: "X-Ray Recycling Services Houston | X-Ray Film Recycling | AG Refining",
     description: "Houston X-ray recycling services for medical and industrial film, with handling planning, silver recovery review, and professional service.",
-    h1: "Secure X-Ray Film Recycling In Houston."
+    h1: "Secure X-Ray Film Recycling in Houston."
   },
   {
     path: "scrap-silver-buyer-houston",
