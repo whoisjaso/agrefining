@@ -92,6 +92,12 @@ function createStaticServer() {
     const receivedAt = performance.now();
     const filePath = resolveRequestPath(request.url ?? "/");
     requestLog.push({ method: request.method, path: new URL(request.url ?? "/", "http://127.0.0.1").pathname, receivedAt });
+    // The live price bar under the header asks /api/spot; a static server has no API, so answer like the real one.
+    if (new URL(request.url ?? "/", "http://127.0.0.1").pathname === "/api/spot") {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(JSON.stringify({ metals: { gold: { price: 3600, changePct: 0.5, direction: "up" }, silver: { price: 40, changePct: -0.4, direction: "down" }, platinum: { price: 1200, changePct: 0, direction: "flat" }, palladium: { price: 900, changePct: 0.2, direction: "up" } } }));
+      return;
+    }
     if (!filePath) {
       response.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
       response.end("Not found");

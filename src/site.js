@@ -193,12 +193,13 @@ function initializeReviewStars() {
 }
 initializeReviewStars();
 initializeProcessSteps();
+initializeSpotBar();
 
-// "Six Steps From Silver To Cash": the steps come in one after another, each number ticking up from the one before,
+// The process steps ("Four Simple Steps"): the steps come in one after another, each number ticking up from the one before,
 // only while the section is on screen. When it leaves the screen it resets, so it plays again next time.
 // Only opacity and transform move, so nothing shifts. Reduced motion, or no script, shows all six as they are.
 function initializeProcessSteps() {
-  const box = document.querySelector(".process-six");
+  const box = document.querySelector(".process-steps, .process-six");
   if (!box || !("IntersectionObserver" in window)) return;
   const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
   const steps = Array.from(box.querySelectorAll("article"));
@@ -233,6 +234,53 @@ function initializeProcessSteps() {
     }
   }, { threshold: [0, 0.25] }).observe(box);
 }
+
+// Live spot prices under the header: gold, silver, platinum and palladium in dollars per troy ounce.
+// Green when a metal is up on the day, red when it is down. The site's own /api/spot?metals=all comes first;
+// if that is not answering (or an older server gives silver only), gold-api.com is asked straight from the browser.
+function initializeSpotBar() {
+  const bar = document.querySelector("[data-spot-bar]");
+  if (!bar) return;
+  const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
+  const usd = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const getJson = async (url) => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 6000);
+    try {
+      const response = await fetch(url, { cache: "no-store", signal: controller.signal, headers: { Accept: "application/json" } });
+      if (!response.ok) throw new Error(String(response.status));
+      return await response.json();
+    } finally { window.clearTimeout(timer); }
+  };
+  const paint = (metals) => {
+    bar.querySelectorAll("[data-metal]").forEach((cell) => {
+      const info = metals[cell.dataset.metal];
+      if (!info || !(info.price > 0)) return;
+      const pct = Number.isFinite(info.changePct) ? info.changePct : null;
+      cell.dataset.dir = pct == null || pct === 0 ? "flat" : pct > 0 ? "up" : "down";
+      cell.querySelector("[data-price]").textContent = usd(info.price) + "/oz";
+      cell.querySelector("[data-change]").textContent = pct == null ? "" : (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+    });
+    bar.dataset.state = "live";
+  };
+  const load = async () => {
+    try {
+      const data = await getJson("/api/spot?metals=all");
+      if (data && data.metals && Object.keys(data.metals).length) return paint(data.metals);
+    } catch { /* fall through to the public feed */ }
+    const pairs = await Promise.all(Object.entries(symbols).map(async ([metal, symbol]) => {
+      try { const d = await getJson("https://api.gold-api.com/price/" + symbol); return d && d.price > 0 ? [metal, { price: d.price, changePct: null }] : null; } catch { return null; }
+    }));
+    const found = Object.fromEntries(pairs.filter(Boolean));
+    if (Object.keys(found).length) paint(found);
+    else bar.dataset.state = "off";
+  };
+  load();
+  window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
+}
+
+// Every phone field on the site formats itself as (XXX) XXX-XXXX while typing.
+document.querySelectorAll('input[type="tel"]').forEach((input) => bindPhoneInput(input));
 
 const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
@@ -371,7 +419,9 @@ const formUi = {
     affirmFirst: (name) => (name ? `Nice to meet you, ${name}.` : ""),
     affirm: {
       phone: "Got it. Dennis can reach you now.",
+      gold: "Good. We buy gold jewelry, scrap and coins.",
       silver: "Nice. Silver is our specialty.",
+      platinum: "Good. We buy platinum and palladium.",
       coins: "Good. We buy coins and bullion.",
       dental: "Good. We handle dental and X-ray material.",
       industrial: "Good. We work with shops and plants.",
@@ -409,7 +459,9 @@ const formUi = {
     affirmFirst: (name) => (name ? `Mucho gusto, ${name}.` : ""),
     affirm: {
       phone: "Listo. Dennis ya puede llamarle.",
+      gold: "Bien. Compramos joyas, chatarra y monedas de oro.",
       silver: "Muy bien. La plata es nuestra especialidad.",
+      platinum: "Bien. Compramos platino y paladio.",
       coins: "Bien. Compramos monedas y lingotes.",
       dental: "Bien. Manejamos material dental y de rayos X.",
       industrial: "Bien. Trabajamos con talleres y plantas.",
@@ -431,7 +483,9 @@ const formUi = {
 }[formLocale];
 
 const MATERIAL_GROUPS = [
+  ["gold", ["gold"]],
   ["silver", ["scrap_silver", "silver_flatware", "jewelry_scrap"]],
+  ["platinum", ["platinum"]],
   ["coins", ["silver_coins", "silver_bars"]],
   ["dental", ["dental_material", "xray_film"]],
   ["industrial", ["industrial_silver", "silver_flake", "laboratory_silver", "silver_solder", "silver_oxide_batteries"]],
@@ -660,7 +714,8 @@ function validPhone(value) {
 }
 
 function bindPhoneInput(input) {
-  if (!input) return;
+  if (!input || input.dataset.phoneBound) return;
+  input.dataset.phoneBound = "1";
   let deleting = false;
   const apply = () => {
     const before = input.value;

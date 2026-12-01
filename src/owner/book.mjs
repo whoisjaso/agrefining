@@ -20,6 +20,18 @@ export function formatPhone(phone) {
   return d ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : String(phone || "");
 }
 
+// The phone as he types it: digits only, a leading 1 dropped, ten at most, shown as (713) 555-0144.
+// The closing bracket and the dash only appear once a digit follows them, so Backspace always removes a digit.
+export function typePhone(value) {
+  let d = String(value || "").replace(/\D/g, "");
+  if (d.length > 10 && d.startsWith("1")) d = d.slice(1);
+  d = d.slice(0, 10);
+  if (!d) return "";
+  if (d.length <= 3) return `(${d}`;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
 export function splitName(name) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length || /^walk-in customer$/i.test(parts.join(" "))) return { first: "", last: "" };
@@ -62,7 +74,7 @@ export const canThank = (c) => !c.opted_out_at && ((c.ok_text && normalizePhone(
 
 export function blankCustomer(now = new Date().toISOString()) {
   return {
-    id: "", first: "", last: "", phone: "", email: "", lang: "en",
+    id: "", first: "", last: "", business: "", phone: "", email: "", lang: "en",
     ok_text: false, ok_email: false, consent_at: null, consent_version: null, opted_out_at: null,
     // Reserved for member sign-ups later. Not shown anywhere yet.
     photo_url: null, account_status: "guest", member_id: null,
@@ -97,7 +109,7 @@ export function createBook(storage = globalThis.localStorage, { now = () => new 
     byReceipt(no) { return read().find((c) => c.orders.some((o) => o.receipt_no === String(no))) || null; },
     search(q) {
       const t = String(q || "").trim().toLowerCase(), d = t.replace(/\D/g, "");
-      return api.all().filter((c) => !t || fullName(c).toLowerCase().includes(t) || (d.length >= 3 && c.phone.includes(d)));
+      return api.all().filter((c) => !t || fullName(c).toLowerCase().includes(t) || String(c.business || "").toLowerCase().includes(t) || (d.length >= 3 && c.phone.includes(d)));
     },
     // Upsert by phone (or id), then attach the order once per receipt number.
     save(details, order = null) {
@@ -105,7 +117,7 @@ export function createBook(storage = globalThis.localStorage, { now = () => new 
       const phone = normalizePhone(details.phone);
       let c = (details.id && list.find((x) => x.id === details.id)) || (phone && list.find((x) => x.phone === phone)) || null;
       if (!c) { c = { ...blankCustomer(at), id: id() }; list.push(c); }
-      for (const k of ["first", "last", "email", "lang"]) if (details[k] !== undefined) c[k] = String(details[k] || "").trim() || (k === "lang" ? "en" : "");
+      for (const k of ["first", "last", "business", "email", "lang"]) if (details[k] !== undefined) c[k] = String(details[k] || "").trim() || (k === "lang" ? "en" : "");
       if (phone) c.phone = phone;
       for (const k of ["ok_text", "ok_email"]) if (details[k] !== undefined) {
         if (details[k] && !c[k]) { c.consent_at = at; c.consent_version = CONSENT_VERSION; }
@@ -121,6 +133,12 @@ export function createBook(storage = globalThis.localStorage, { now = () => new 
       if (!c.thanks.some((t) => t.receipt_no === key && t.channel === channel)) c.thanks.push({ receipt_no: key, channel, at: now() });
       c.updated_at = now(); write(list); return c;
     },
+    // Take a customer out of the book. Their receipts stay in Receipts, since those are the sale records.
+    remove(customerId) {
+      const list = read(), next = list.filter((c) => c.id !== customerId);
+      if (next.length === list.length) return false;
+      write(next); return true;
+    },
     setNote(customerId, text) {
       const list = read(), c = list.find((x) => x.id === customerId); if (!c) return null;
       c.note = String(text || "").slice(0, 2000); c.updated_at = now(); write(list); return c;
@@ -130,9 +148,9 @@ export function createBook(storage = globalThis.localStorage, { now = () => new 
       c.opted_out_at = now(); c.ok_text = false; c.ok_email = false; c.updated_at = now(); write(list); return c;
     },
     exportCsv() {
-      const rows = [["Customer", "Phone", "Email", "Language", "OK Text", "OK Email", "Receipt", "Date", "Paid By", "Items", "Total", "Weights", "Notes"]];
+      const rows = [["Customer", "Business", "Phone", "Email", "Language", "OK Text", "OK Email", "Receipt", "Date", "Paid By", "Items", "Total", "Weights", "Notes"]];
       for (const c of api.all()) for (const o of c.orders.length ? c.orders : [null]) rows.push([
-        fullName(c), formatPhone(c.phone), c.email, c.lang, c.ok_text ? "yes" : "no", c.ok_email ? "yes" : "no",
+        fullName(c), c.business || "", formatPhone(c.phone), c.email, c.lang, c.ok_text ? "yes" : "no", c.ok_email ? "yes" : "no",
         o?.receipt_no || "", o?.sold_at || "", o?.payment || "", o ? o.items.map((i) => i.label).join("; ") : "", o ? (o.total_cents / 100).toFixed(2) : "",
         o ? o.items.map((i) => i.weight).filter(Boolean).join("; ") : "", c.note || ""
       ]);

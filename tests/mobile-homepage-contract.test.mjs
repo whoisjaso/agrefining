@@ -170,10 +170,10 @@ test("on phones the cream header steps aside when the dark footer comes into vie
 
 test("the homepage hero is the film, the headline, one short line and one button", () => {
   const hero = home.match(/<section class="atelier-hero">[\s\S]*?<\/section>/)?.[0] || "";
-  assert.match(hero, /<h1>Houston Silver Buyer, Valued Precisely\.<\/h1>/);
-  assert.match(hero, /<p class="hero-lede">See The Weight\. You Decide\.<\/p>/);
+  assert.match(hero, /<h1>Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
+  assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
   assert.equal((hero.match(/<a\b/g) || []).length, 1);
-  assert.match(hero, />Get Paid For Your Silver<\/a>/);
+  assert.match(hero, />Get Paid for Gold and Silver<\/a>/);
 });
 
 test("every closing band carries exactly one white button and no second action", () => {

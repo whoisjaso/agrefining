@@ -135,7 +135,7 @@ test("the marked coverage ledger contains the exact 23-city service list and qua
   assert.equal(new Set(values.map(({ text }) => text)).size, 23, "coverage ledger must expose 23 distinct city anchors");
 
   const copy = textContent(section);
-  assert.match(copy, /qualifying (?:commercial )?accounts/i);
+  assert.match(copy, /\b(?:commercial )?accounts\b/i);
   assert.match(copy, /confirm(?:ed|ing)?[^.]{0,80}schedul/i, "coverage copy must say scheduling is confirmed first");
   assert.doesNotMatch(copy, /(?:office|location) in (?:each|every) city/i);
 });

@@ -43,9 +43,9 @@ function titleCaseLocale(html) {
   return /<html lang="es">/.test(html) ? "es" : "en";
 }
 
-// Owner rule: every word starts with a capital, small words included.
-function titleCaseWords() {
-  return new Set();
+// Natural Title Case: of, a, an, the, for, and, to and in stay lowercase in English unless they open or close the line.
+function titleCaseWords(locale) {
+  return locale === "es" ? new Set() : new Set(["of", "a", "an", "the", "for", "and", "to", "in"]);
 }
 
 function capitalizeToken(token, locale) {
@@ -63,7 +63,7 @@ function titleCaseText(value, locale) {
     const parts = word.split("-");
     const casedParts = parts.map((part, partIndex) => {
       if (!part) return part;
-      if (/^[A-Z0-9]{2,}$/u.test(part)) return part;
+      if (/^[A-Z0-9]{2,}$/u.test(part) || /^(?:[A-Z]\.){2,}$/u.test(part)) return part;
 
       const stripped = part.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.?!]+$/gu, "");
       const lower = stripped.toLocaleLowerCase(locale);
@@ -72,7 +72,8 @@ function titleCaseText(value, locale) {
         : index === words.length - 1 && partIndex === parts.length - 1
           ? words.length - 1
           : index;
-      const shouldLower = parts.length === 1 && globalIndex !== 0 && globalIndex !== words.length - 1 && minorWords.has(lower);
+      const afterBreak = index > 0 && /[?!:]$/.test(words[index - 1]);
+      const shouldLower = parts.length === 1 && globalIndex !== 0 && globalIndex !== words.length - 1 && !afterBreak && minorWords.has(lower);
       const cased = shouldLower ? part.toLocaleLowerCase(locale) : capitalizeToken(part, locale);
       return cased;
     });
@@ -252,7 +253,7 @@ function generatedDisplayAtWidth(selector, width, inputProfile, defaultDisplay) 
 }
 
 test("the generated contract covers every published HTML document", () => {
-  assert.equal(htmlDocuments.length, 59);
+  assert.equal(htmlDocuments.length, 60);
 });
 
 test("every generated route authors eyebrow, small-label, H2, and H3 copy in Title Case", () => {
@@ -272,15 +273,15 @@ test("every generated route authors eyebrow, small-label, H2, and H3 copy in Tit
 test("interior routes keep the approved Title Case exemplars outside the homepage", () => {
   const acceptedMaterials = readFileSync(join(dist, "accepted-materials", "index.html"), "utf8");
   assert.match(acceptedMaterials, />Silver Solder<\/p>/);
-  assert.match(acceptedMaterials, />Sell Silver Solder In Houston\.<\/h2>/);
+  assert.match(acceptedMaterials, />Sell Silver Solder in Houston\.<\/h2>/);
   assert.doesNotMatch(acceptedMaterials, /plated/i, "silver-plated items are not something AG Refining buys");
   assert.match(acceptedMaterials, />Tell Us What You Have\.<\/h2>/);
-  assert.match(acceptedMaterials, />Start With The Material\.<\/h2>/);
+  assert.match(acceptedMaterials, />Start With the Material\.<\/h2>/);
 
   const hospital = readFileSync(join(dist, "hospital-silver-recycling", "index.html"), "utf8");
   assert.match(hospital, />Simple Next Steps<\/p>/);
   assert.match(hospital, />Know What Happens Next\.<\/h2>/);
-  assert.match(hospital, />Start With The Material<\/h3>/);
+  assert.match(hospital, />Start With the Material<\/h3>/);
   assert.match(hospital, />Scrap Silver Jewelry<\/span>/);
 
   assert.match(spanish, />Servicio En Español<\/p>/);
@@ -368,7 +369,7 @@ test("Spanish shared chrome does not masquerade English labels as Spanish", () =
     spanish.match(/<details class="material-guide"[\s\S]*?<\/details>/)?.[0] || ""
   ].join("\n");
   const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  for (const englishLabel of ["Materials", "Industries", "Service areas", "How it works", "Our story", "Get Paid For Your Silver", "Quick actions", "Identify your material", "Request a review"]) {
+  for (const englishLabel of ["Materials", "Industries", "Service areas", "How it works", "Our story", "Get Paid for Gold and Silver", "Quick actions", "Identify your material", "Request a review"]) {
     assert.doesNotMatch(chrome, new RegExp(`>${escapeRegex(englishLabel)}<`), `unexpected English control: ${englishLabel}`);
   }
   assert.match(chrome, /hreflang="en"/);
@@ -407,7 +408,7 @@ test("every pickup call to action opens the standalone sell portal", () => {
     assert.equal(stray, null, `${name}: ${stray?.[0]} must point at the portal`);
   }
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
-  assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid For Your Silver<\/a>/);
+  assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
   assert.match(homePage, /<form class="intake-panel" action="\/sell" method="get"/);
   const coins = readFileSync(join(dist, "sell-silver-coins-houston", "index.html"), "utf8");
   assert.match(coins, /href="\/sell\?intent=pickup&(?:amp;)?material=silver_coins"/, "material pages carry their material into the portal");
@@ -454,18 +455,19 @@ test("the pickup form is one question per screen and still works as a plain form
     ["phone", "Where Should Dennis Call You?"],
     ["material", "What Are You Bringing?"],
     ["quantity", "About How Much?"],
-    ["location", "How Would You Like To Sell?"],
-    ["email", "Want A Confirmation By Email?"]
+    ["location", "How Would You Like to Sell?"],
+    ["email", "Want a Confirmation By Email?"]
   ], "phone comes right after the name so a drop-off still leaves a number");
   const tiles = (name) => [...form.matchAll(new RegExp(`<input id="[^"]+" type="radio" name="${name}" value="([^"]+)"`, "g"))].map((match) => match[1]);
-  assert.deepEqual(tiles("material"), ["scrap_silver", "silver_coins", "dental_material", "industrial_silver", "unknown"], "tiles post the endpoint's own material values");
+  assert.deepEqual(tiles("material"), ["gold", "scrap_silver", "platinum", "silver_coins", "dental_material", "industrial_silver", "unknown"], "tiles post the endpoint's own material values");
   assert.deepEqual(tiles("quantity"), ["A few pieces", "A box or bag", "Business volume"]);
   // The seller chooses how to complete the sale; the shop is the buyer.
   assert.deepEqual(tiles("location"), ["Bring it to the shop", "Dennis comes to me"]);
-  assert.match(form, />Bring It To The Shop<small>9125 Airport Blvd\.<\/small>/);
-  assert.match(form, />Dennis Comes To Me<small>For Larger Lots<\/small>/);
+  assert.match(form, />Bring It to the Shop<small>9125 Airport Blvd\.<\/small>/);
+  assert.match(form, />Dennis Comes to Me<small>For Larger Lots<\/small>/);
   assert.doesNotMatch(form, /Pickup Or Drop-Off|Drop-off/i);
-  assert.doesNotMatch(form, />\s*Gold\s*</, "no gold tile until the owner confirms gold in writing");
+  assert.match(form, />Gold</, "Gold is featured, approved by Dennis on Nov 30, 2026");
+  assert.match(form, />Platinum \/ Palladium</);
   const nameStep = form.match(/data-flow-step="name">[\s\S]*?<\/fieldset>/)?.[0] || "";
   assert.match(nameStep, /<input id="first_name" name="first_name"[^>]*autocomplete="given-name"[^>]*required/);
   assert.match(nameStep, /<input id="last_name" name="last_name"[^>]*autocomplete="family-name"[^>]*required/);

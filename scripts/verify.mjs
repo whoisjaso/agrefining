@@ -103,9 +103,12 @@ for (const path of htmlFiles) {
 
 const home = readFileSync(join(out, "index.html"), "utf8");
 const exactHomeChecks = [
-  "<title>AG Refining | Houston Silver Buyer Near Hobby Airport</title>",
-  '<meta name="description" content="Sell silver in Houston with AG Refining. Free pickup, on-site weighing, honest pricing, and payment terms confirmed with the offer.">',
-  "<h1>Houston Silver Buyer, Valued Precisely.</h1>"
+  "<title>AG Refining | Houston Gold and Silver Buyer Near Hobby Airport</title>",
+  '<meta name="description" content="Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.">',
+  '<section class="spot-bar" data-spot-bar',
+  'id="refining"',
+  '<table class="accepted-matrix">',
+  "<h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>"
 ];
 for (const expected of exactHomeChecks) {
   if (!home.includes(expected)) failures.push(`Homepage is missing: ${expected}`);
@@ -156,10 +159,10 @@ else {
     if (!primaryAction.classes.includes("button") || !primaryAction.classes.includes("button-primary")) {
       failures.push("Homepage hero pickup anchor must use button button-primary classes");
     }
-    if (primaryAction.text !== "Get Paid For Your Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
+    if (primaryAction.text !== "Get Paid for Gold and Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
   }
   if (heroAnchors.length !== 1) failures.push("Homepage hero must carry exactly one action");
-  const requiredProof = ["Houston-Based", "Free Qualifying Pickup", "On-Site Weighing", "Confirmed Payment Terms"];
+  const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh and Pay in One Visit"];
   const trustLedger = home.match(/<div class="trust-ledger">[\s\S]*?<\/div>\s*<\/div>/)?.[0] || "";
   for (const proof of requiredProof) {
     if (!trustLedger.includes(proof)) failures.push(`Homepage trust band below the hero is missing ${proof}`);
@@ -213,61 +216,61 @@ const seoPages = [
   {
     path: "industrial-x-ray-silver-recycling",
     title: "Industrial NDT Film Silver Recycling in Houston | AG Refining",
-    description: "Recycle qualifying industrial NDT film in Houston with AG Refining. Get clear guidance, free qualifying pickup, and on-site weighing.",
+    description: "Recycle industrial NDT film in Houston with AG Refining. Get clear guidance, free pickup, and on-site weighing.",
     h1: "Recover Silver From Industrial NDT Film."
   },
   {
     path: "sell-silver-coins-houston",
     title: "Sell Silver Coins in Houston | Clear Evaluations | AG Refining",
     description: "Sell silver coins in Houston with clear evaluations based on coin type, silver content, weight, condition, and current market values.",
-    h1: "Sell Your Silver Coins In Houston."
+    h1: "Sell Your Silver Coins in Houston."
   },
   {
     path: "silver-flake-buyer-houston",
     title: "Silver Flake Buyer in Houston, TX | AG Refining",
     description: "Sell silver flake in Houston with an evaluation based on confirmed silver content, purity, weight, condition, and current market values.",
-    h1: "Sell Silver Flake In Houston."
+    h1: "Sell Silver Flake in Houston."
   },
   {
     path: "laboratory-silver-buyer-houston",
     title: "Laboratory Silver Buyer in Houston, TX | AG Refining",
     description: "Sell laboratory silver in Houston with evaluations based on confirmed recoverable silver, material condition, and current market values.",
-    h1: "Sell Laboratory Silver In Houston."
+    h1: "Sell Laboratory Silver in Houston."
   },
   {
     path: "silver-solder-buyer-houston",
     title: "Silver Solder Buyer in Houston, TX | AG Refining",
     description: "Sell silver solder in Houston with evaluations based on alloy, silver content, weight, condition, and current market values.",
-    h1: "Sell Silver Solder In Houston."
+    h1: "Sell Silver Solder in Houston."
   },
   {
     path: "dental-scrap-buyer-houston",
     title: "Dental Scrap Buyer Houston | Sell Dental Scrap | AG Refining",
-    description: "Sell dental scrap in Houston with material review, free qualifying pickup, on-site service, and pricing based on confirmed precious-metal content.",
+    description: "Sell dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content.",
     h1: "Sell Your Dental Scrap With Confidence."
   },
   {
     path: "silver-oxide-watch-battery-recycling-houston",
     title: "Silver Oxide Watch Battery Recycling Houston | AG Refining",
-    description: "Recycle silver oxide watch batteries in Houston with material review, qualifying pickup, and recovery based on confirmed content and condition.",
-    h1: "Recycle Silver Oxide Watch Batteries In Houston."
+    description: "Recycle silver oxide watch batteries in Houston with material review, pickup, and recovery based on confirmed content and condition.",
+    h1: "Recycle Silver Oxide Watch Batteries in Houston."
   },
   {
     path: "houston-silver-buyer",
-    title: "Houston Silver Buyer | Sell Scrap Silver in Houston | AG Refining",
-    description: "Houston silver buyer near Hobby Airport. Sell scrap silver, sterling, and silver coins with on-site weighing and free pickup for qualifying accounts.",
-    h1: "Sell Your Silver With Confidence."
+    title: "Houston Gold and Silver Buyer | Sell Gold and Silver in Houston | AG Refining",
+    description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, gold coins, scrap silver, sterling, silver coins, and platinum with on-site weighing and free pickup for accounts.",
+    h1: "Sell Your Gold and Silver With Confidence."
   },
   {
     path: "x-ray-recycling-services-houston",
     title: "X-Ray Recycling Services Houston | X-Ray Film Recycling | AG Refining",
-    description: "Houston X-ray recycling services for qualifying medical and industrial film, with handling planning, silver recovery review, and professional service.",
-    h1: "Secure X-Ray Film Recycling In Houston."
+    description: "Houston X-ray recycling services for medical and industrial film, with handling planning, silver recovery review, and professional service.",
+    h1: "Secure X-Ray Film Recycling in Houston."
   },
   {
     path: "scrap-silver-buyer-houston",
     title: "Scrap Silver Buyer Houston | Sell Scrap Silver | AG Refining",
-    description: "Sell scrap silver in Houston with AG Refining. Free qualifying pickup, on-site weighing, and offers based on confirmed material and current market values.",
+    description: "Sell scrap silver in Houston with AG Refining. Free pickup, on-site weighing, and offers based on confirmed material and current market values.",
     h1: "Turn Your Scrap Silver Into Cash."
   }
 ];
@@ -432,7 +435,7 @@ if (!privacyPage.includes('<nav aria-label="Privacy sections">')) {
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
 const sitemapEntries = (sitemap.match(/<url>/g) || []).length;
-if (sitemapEntries !== 54) failures.push(`Expected 54 sitemap pages, found ${sitemapEntries}`);
+if (sitemapEntries !== 55) failures.push(`Expected 55 sitemap pages, found ${sitemapEntries}`);
 const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 if (new Set(sitemapLocations).size !== sitemapLocations.length) failures.push("Sitemap contains a duplicate URL");
 

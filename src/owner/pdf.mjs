@@ -1,7 +1,8 @@
 /* Receipt PDF writer: draws the same layout as the on-screen receipt, with the site fonts embedded (Newsreader + Manrope). */
-import { formatMoney } from "../desk/pricing.mjs";
 import { PDF_FONTS } from "./pdf-fonts.mjs";
 import { BIZ } from "./biz.mjs";
+import { money as formatMoney } from "./metals.mjs";
+import { priceLine, sellerRows, fShortDate } from "./receipt.mjs";
 const WINANSI = { 0x2013: 0x96, 0x2014: 0x97, 0x2019: 0x92, 0x2018: 0x91, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95 };
 function pdfCodes(s) { const out = []; for (const ch of String(s)) { const u = ch.codePointAt(0); const c = WINANSI[u] ?? (u >= 32 && u <= 255 ? u : null); if (c != null) out.push(c); } return out; }
 function pdfWidth(s, f, size, track = 0) { const w = PDF_FONTS[f].w; const codes = pdfCodes(s); return codes.reduce((a, c) => a + (w[c - 32] || 0), 0) * size / 1000 + track * Math.max(0, codes.length - 1); }
@@ -30,56 +31,82 @@ export function buildReceiptPdf(r, kind = "letter") {
     const check = (x, yy) => ops.push(`q 0.9 w ${hex(GREEN)} RG 1 J 1 j ${x} ${Y(yy - 3)} m ${x + 2.4} ${Y(yy - 0.6)} l ${x + 6.6} ${Y(yy - 6)} l S Q`);
     const newPage = () => { pages.push([]); ops = pages[pages.length - 1]; y = th ? 16 : 58; label(`Receipt No. ${r.no}, Continued`, M, y + 6); y += 26; };
 
+    const ticket = !!r.ticket;
+    const meta = [...sellerRows(r), ["Date", fDate(r.at)], ["Time", fTime(r.at)], ticket ? ["Status", "Waiting On Lab Assay"] : ["Paid By", r.paidBy || "Not Noted"]];
+    const prices = ticket ? "" : priceLine(r);
+    // The customer's signature, drawn from its strokes into the box above the signature line.
+    const drawSig = (x, yLine, w, h) => {
+      const sg = r.signature; if (!sg || !sg.strokes?.length) return;
+      const k = Math.min(w / sg.w, h / sg.h), ox = x + (w - sg.w * k) / 2, oy = yLine - 2 - sg.h * k;
+      const paths = sg.strokes.filter(st => st.length >= 4).map(st => st.reduce((acc, v, i) => i % 2 ? acc : acc + `${(ox + v * k).toFixed(2)} ${Y(oy + st[i + 1] * k)} ${i ? "l" : "m"} `, "") + "S").join(" ");
+      ops.push(`q ${(th ? 0.9 : 1.3)} w ${hex(NAVY)} RG 1 J 1 j ${paths} Q`);
+    };
+    const signBlock = (x1, x2, yy, small) => {
+      const gap = small ? 10 : 28, dateW = small ? 62 : 120, sigR = x2 - dateW - gap;
+      drawSig(x1, yy, sigR - x1, small ? 34 : 44);
+      L(x1, yy, sigR, .5, "#8796a5"); L(x2 - dateW, yy, x2, .5, "#8796a5");
+      T(fShortDate(r.signedAt || r.at), x2 - dateW / 2, yy - 4, "SN", small ? 7 : 9.5, INK, "c");
+      T("Customer Signature", x1, yy + (small ? 9 : 11), "SN", small ? 6.5 : 7.2, MUTED, "l", .3);
+      T("Date", x2 - dateW, yy + (small ? 9 : 11), "SN", small ? 6.5 : 7.2, MUTED, "l", .3);
+    };
+
     if (th) {
       logo(W / 2 - 12, y, 24); y += 38;
       T("AG Refining", W / 2, y, "SB", 11, NAVY, "c"); y += 12;
       [BIZ.street, BIZ.city, `${BIZ.phone} · ${BIZ.site}`].forEach(l => { T(l, W / 2, y, "SN", 7, MUTED, "c"); y += 9; });
       y += 4; L(M, y, R, .5, MUTED, true); y += 14;
-      label("Receipt No.", W / 2, y, "c"); y += 19; T(String(r.no), W / 2, y, "SR", 20, NAVY, "c"); y += 20;
-      T("Purchase Receipt", W / 2, y, "SR", 13, NAVY, "c"); y += 16;
-      const meta = [["Seller", r.customer], ["Date", fDate(r.at)], ["Time", fTime(r.at)], ["Paid By", r.paidBy || "Not Noted"]];
-      for (let i = 0; i < 4; i += 2) { const yy = y; let h = 0;
-        [0, 1].forEach(j => { const [k, v] = meta[i + j], x = M + j * (CW / 2 + 4); label(k, x, yy); const ls = wrapPdf(v, "SN", 7.5, CW / 2 - 6); ls.forEach((l, n) => T(l, x, yy + 10 + n * 9, "SN", 7.5, INK)); h = Math.max(h, 10 + ls.length * 9); });
-        y += h + 6; }
-      L(M, y, R, .5, MUTED, true); y += 13;
-      r.lines.forEach(l => { const ls = wrapPdf(l.title, "SB", 8, CW - 62); ls.forEach((t, n) => { T(t, M, y, "SB", 8, NAVY); if (!n) T(money(l.amount), R, y, "SN", 8, INK, "r"); y += 10; });
+      label(ticket ? "Ticket No." : "Receipt No.", W / 2, y, "c"); y += 19; T(String(r.no), W / 2, y, "SR", 20, NAVY, "c"); y += 20;
+      T(ticket ? "Assay Intake Ticket" : "Purchase Receipt", W / 2, y, "SR", 13, NAVY, "c"); y += 16;
+      meta.forEach(([k, v]) => { label(k, M, y); const ls = wrapPdf(v, "SN", 7.5, CW - 52); ls.forEach((l, n) => T(l, M + 52, y + n * 9, "SN", 7.5, INK)); y += ls.length * 9 + 3; });
+      y += 3; L(M, y, R, .5, MUTED, true); y += 13;
+      r.lines.forEach(l => { const ls = wrapPdf(l.title, "SB", 8, CW - 62); ls.forEach((t, n) => { T(t, M, y, "SB", 8, NAVY); if (!n && !ticket) T(money(l.amount), R, y, "SN", 8, INK, "r"); y += 10; });
         T([l.purity, l.weight].filter(Boolean).join(" · "), M, y - 1, "SN", 6.8, MUTED); y += 12; });
       L(M, y - 2, R, .5, MUTED, true); y += 16;
-      label("Total Paid", M, y); T(money(r.total), R, y + 2, "SR", 18, NAVY, "r"); y += 14;
-      if (r.paid) { const s = "PAID IN FULL", w = pdfWidth(s, "SB", 6.3, 1.1); check(W / 2 - w / 2 - 10, y); T(s, W / 2 + 5, y, "SB", 6.3, GREEN, "c", 1.1); y += 12; }
-      if (r.spot) { wrapPdf(`Silver market price at time of purchase: ${money(r.spot.price)} per troy ounce, ${fTime(r.spot.at)}.`, "SN", 6.5, CW).forEach(l => { T(l, W / 2, y, "SN", 6.5, MUTED, "c"); y += 8.5; }); y += 2; }
-      if (r.sig) { y += 22; L(M + 10, y, R - 10, .5, "#8796a5"); y += 9; T("Seller Signature", W / 2, y, "SN", 6.5, MUTED, "c"); y += 6; }
-      y += 16; T("Thank You For Selling With Us.", W / 2, y, "SR", 11, NAVY, "c"); y += 14;
+      if (ticket) { wrapPdf("Not paid yet. AG Refining will call with the assay result and the payout before any payment is made.", "SN", 7, CW).forEach(l => { T(l, M, y, "SN", 7, INK); y += 9; }); y += 4; }
+      else {
+        label("Total Paid", M, y); T(money(r.total), R, y + 2, "SR", 18, NAVY, "r"); y += 14;
+        if (r.paid) { const s = "PAID IN FULL", w = pdfWidth(s, "SB", 6.3, 1.1); check(W / 2 - w / 2 - 10, y); T(s, W / 2 + 5, y, "SB", 6.3, GREEN, "c", 1.1); y += 12; }
+      }
+      if (prices) { wrapPdf(prices, "SN", 6.5, CW).forEach(l => { T(l, W / 2, y, "SN", 6.5, MUTED, "c"); y += 8.5; }); y += 2; }
+      y += 44; signBlock(M, R, y, true); y += 12;
+      y += 18; T("Thank You for Choosing AG Refining.", W / 2, y, "SR", 10, NAVY, "c"); y += 14;
       T(`${BIZ.site} · ${BIZ.phone}`, W / 2, y, "SN", 6.5, MUTED, "c"); y += 14;
       return { pages, end: y };
     }
 
     // ---- Letter ----
     logo(M, y, 26); T("AG Refining", M + 36, y + 17, "SB", 12.5, NAVY);
-    label("Receipt No.", R, y + 8, "r"); T(String(r.no), R, y + 36, "SR", 30, NAVY, "r");
+    label(ticket ? "Ticket No." : "Receipt No.", R, y + 8, "r"); T(String(r.no), R, y + 36, "SR", 30, NAVY, "r");
     [BIZ.street, BIZ.city, `${BIZ.phone} · ${BIZ.site}`].forEach((l, i) => T(l, M, y + 44 + i * 11.5, "SN", 8, MUTED));
     y += 92; L(M, y, R, .5, HAIR); y += 46;
-    T("Purchase Receipt", M, y, "SR", 30, NAVY); y += 34;
-    const meta = [["Seller", r.customer], ["Date", fDate(r.at)], ["Time", fTime(r.at)], ["Paid By", r.paidBy || "Not Noted"]], colW = CW / 4;
-    let mh = 0; meta.forEach(([k, v], i) => { const x = M + i * colW; label(k, x, y); const ls = wrapPdf(v, "SN", 9.5, colW - 12).slice(0, 2); ls.forEach((l, n) => T(l, x, y + 14 + n * 12, "SN", 9.5, INK)); mh = Math.max(mh, 14 + ls.length * 12); });
-    y += mh + 34;
-    const cx = { item: M, purity: M + 222, weight: M + 318 };
-    const head = () => { label("Item", cx.item, y); label("Purity", cx.purity, y); label("Weight", cx.weight, y); label("Amount", R, y, "r"); y += 8; L(M, y, R, .5, HAIR); };
+    T(ticket ? "Assay Intake Ticket" : "Purchase Receipt", M, y, "SR", 30, NAVY); y += 34;
+    const colW = CW / 4;
+    for (let i = 0; i < meta.length; i += 4) {
+      let mh = 0; meta.slice(i, i + 4).forEach(([k, v], j) => { const x = M + j * colW; label(k, x, y); const ls = wrapPdf(v, "SN", 9.5, colW - 12).slice(0, 2); ls.forEach((l, n) => T(l, x, y + 14 + n * 12, "SN", 9.5, INK)); mh = Math.max(mh, 14 + ls.length * 12); });
+      y += mh + 14;
+    }
+    y += 20;
+    const cx = { item: M, purity: M + 222, weight: M + 330 };
+    const head = () => { label("Item", cx.item, y); label("Purity", cx.purity, y); label("Weight", cx.weight, y); if (!ticket) label("Amount", R, y, "r"); y += 8; L(M, y, R, .5, HAIR); };
     head();
     r.lines.forEach(l => {
-      const ls = wrapPdf(l.title, "SB", 9.5, 210), h = 14 + ls.length * 12;
-      if (y + h > 650) { newPage(); head(); }
+      const ls = wrapPdf(l.title, "SB", 9.5, 210), ws = wrapPdf(l.weight, "SN", 9, ticket ? R - cx.weight : 110), h = 14 + Math.max(ls.length, ws.length) * 12;
+      if (y + h > 640) { newPage(); head(); }
       ls.forEach((t, n) => T(t, cx.item, y + 20 + n * 12, "SB", 9.5, NAVY));
-      T(l.purity || "", cx.purity, y + 20, "SN", 9, MUTED); T(l.weight, cx.weight, y + 20, "SN", 9, MUTED); T(money(l.amount), R, y + 20, "SN", 9.5, INK, "r");
+      T(l.purity || "", cx.purity, y + 20, "SN", 9, MUTED); ws.forEach((t, n) => T(t, cx.weight, y + 20 + n * 12, "SN", 9, MUTED)); if (!ticket) T(money(l.amount), R, y + 20, "SN", 9.5, INK, "r");
       y += h; L(M, y, R, .5, ROW);
     });
-    if (y > 560) newPage();
-    y += 34; label("Total Paid", M, y); T(money(r.total), R, y + 4, "SR", 32, NAVY, "r"); y += 14; L(M, y, R, .8, NAVY); y += 18;
-    if (r.paid) { const s = "PAID IN FULL", w = pdfWidth(s, "SB", 6.8, 1.3); check(R - w - 12, y); T(s, R, y, "SB", 6.8, GREEN, "r", 1.3); }
-    y += 26;
-    if (r.spot) { T(`Silver market price at time of purchase: ${money(r.spot.price)} per troy ounce, ${fTime(r.spot.at)}.`, M, y, "SN", 8, MUTED); y += 12; }
-    if (r.sig) { y += 46; const half = (CW - 28) / 2; L(M, y, M + half, .5, "#8796a5"); L(R - half, y, R, .5, "#8796a5"); y += 11; T("Seller Signature", M, y, "SN", 7.2, MUTED, "l", .3); T("For AG Refining", R - half, y, "SN", 7.2, MUTED, "l", .3); }
-    y += 52; T("Thank You For Selling With Us.", M, y, "SR", 20, NAVY);
+    if (y > 540) newPage();
+    y += 34;
+    if (ticket) { wrapPdf("Not paid yet. AG Refining will call with the assay result and the payout before any payment is made.", "SN", 10, CW).forEach(l => { T(l, M, y, "SN", 10, INK); y += 14; }); }
+    else {
+      label("Total Paid", M, y); T(money(r.total), R, y + 4, "SR", 32, NAVY, "r"); y += 14; L(M, y, R, .8, NAVY); y += 18;
+      if (r.paid) { const s = "PAID IN FULL", w = pdfWidth(s, "SB", 6.8, 1.3); check(R - w - 12, y); T(s, R, y, "SB", 6.8, GREEN, "r", 1.3); }
+      y += 26;
+    }
+    if (prices) { wrapPdf(prices, "SN", 8, CW).forEach(l => { T(l, M, y, "SN", 8, MUTED); y += 11; }); }
+    y += 62; signBlock(M, R, y, false);
+    y += 50; T("Thank You for Choosing AG Refining.", M, y, "SR", 20, NAVY);
     const fy = Math.max(y + 46, 744); L(M, fy - 13, R, .5, HAIR); T("AG Refining · Houston, Texas", M, fy, "SN", 7.5, MUTED); T(`${BIZ.site} · ${BIZ.phone}`, R, fy, "SN", 7.5, MUTED, "r");
     return { pages, end: fy + 40 };
   }
@@ -109,6 +136,6 @@ export function buildReceiptPdf(r, kind = "letter") {
     pushStr("endobj\n"); });
   const xref = len;
   pushStr(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") +
-    `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title (AG Refining Receipt ${r.no}) /Producer (AG Refining) >> >>\nstartxref\n${xref}\n%%EOF`);
+    `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title (AG Refining ${r.ticket ? "Ticket" : "Receipt"} ${r.no}) /Producer (AG Refining) >> >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parts, { type: "application/pdf" });
 }

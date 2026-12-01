@@ -482,3 +482,158 @@ One new hint, "Tap Text Thank You", on the same rule as the rest (`agowner:guide
 - `tests/owner-browser.mjs`: a thank-you run at 320x568, 390x844, 820x1180 and 1440x900 (`--thank-only` runs just these): skip with no penalty, the fill order, the sheet, the consent line, both languages, the saved customer, the tied receipt, the record, a returning customer, the one-tap case, STOP, and Customer View.
 - `tests/owner-center.mjs`: the hint overlap test covers the new hint.
 - Shots in `docs/owner-review-shots/`: phone, iPad and desktop, each as paid before the tap, the sheet, and paid after.
+
+## Thank-You Sheet: Simpler, Self-Formatting, With Sound
+
+Branch `owner-thanks-simple`. Not merged and not deployed. Jason asked for it to be extremely simple, with a sound, and for the phone number to format by itself.
+
+- **The sheet is three things:** Their Phone, the Yes, Text box with the consent line, and Send Text. The English and Espanol row is gone. A saved customer's language still picks the link (`/r` or `/resena`); a new customer gets English. Language can still be set from the customer's page.
+- **The phone sets itself as he types.** He types digits only and sees (713) 555-0144. A leading 1 is dropped, digits past ten are ignored, and Backspace always removes a digit. The same applies to the phone field in Save Customer, Add Customer and Edit Customer (`typePhone` in `src/owner/book.mjs`).
+- **Sound.** A soft tick for each digit typed, and the gentle chime (the one Paid and Print use) when the thank-you goes out, from the sheet or from the one-tap button. No new sound files. Menu, Sound still turns it all off.
+- The consent line, the `sms:` link from his own phone, no gating, STOP handling, once per receipt, and Next Customer in one tap are unchanged.
+- Tests: `typePhone` in `tests/owner.test.mjs`; the thank-you run in `tests/owner-browser.mjs` types raw digits, checks the format, the ticks, the chime and that the sheet holds only three controls. Shots in `docs/owner-review-shots/` were retaken.
+
+## Nov 30 Review: The Rebuilt Sale
+
+Branch `nov30-review`. Not merged and not deployed. Built from the Nov 30, 2026 review call with Dennis and Jason. This replaces the layered screens of the earlier passes with one clean build: one stylesheet (`app.css`), creme and navy with gold, Manrope and Newsreader, Title Case, no logo, no pills or badges, every control 64px or taller and every word 18px or larger. Made for the 11-inch iPad first, then the iPhone and a desktop browser.
+
+### What Dennis Sees
+
+- **Home:** Start A Sale and Customers. Nothing else. My Money, the margins walkthrough and the guide hints are gone. When tickets are waiting on the lab, one line on Home says how many.
+- **Price bar on every screen:** gold, silver, platinum and palladium in dollars per troy ounce (never per gram), green when up on the day, red when down. Menu, Set Today's Prices takes his own price per metal; "Your Price" shows on the bar and on the pay screen until he taps Use Live Prices.
+- **1. Customer:** "Who Is Selling?" New Customer opens Name, Business Name, Phone and Email. English only. The phone formats itself as (713) 555-0144. A phone already in the book offers that customer. Or pick from the list (search by name, business or phone). Tickets waiting on the lab are listed here too.
+- **2. Items:** each item is, in this order, Purity Type (Gold, Silver, Platinum, Palladium or Coins tabs, then the karat or fineness), Description, To Be Determined (purity waits on the lab assay), and Weight (grams, pennyweight, troy ounces or pounds). Coin presets fill in the weight from a count (four 90% quarters = 25 grams), and the weight stays editable. Owner View shows the market value as he types.
+- **3. Pay:** the percentage lives on the last screen before paying. Market value = live $/oz x weight x purity. 70% to start (then whatever he used last), tap 25, 40, 50, 60, 65, 70, 75, 80, 85 or 90, step by one, or type any percentage. Owner View shows market value, percentage and Your Margin; Hide Numbers turns the iPad into Customer View (only the items and We Pay). One button: Pay Now, then Cash, Check, Wire or Other.
+- **Paid:** a big check, the amount and the receipt number, a signature pad ("Customer Signs Here"), Print Receipt, Email Receipt, Save PDF, then Next Customer. One filled button at a time.
+- **Pay later (To Be Determined):** any item marked To Be Determined turns the button into Save For Lab Assay. The ticket keeps the customer, items, descriptions and weights, without paying. Print Ticket gives the customer an Assay Intake Ticket with a signature line ("Not paid yet"). When the result is back, he opens the ticket from Customers (or the Customer step), taps Set Purity, then Next and Pay Now. The paid receipt keeps the ticket's number.
+- **Customers:** Waiting On Assay first, then the list (name, business, formatted phone, total, last visit). A customer's page shows business, phone, email, visits, every sale with its receipt, notes, Start A Sale For Them, and Edit Details.
+
+### Receipts
+
+Print and PDF both show the seller's name, business, formatted phone and email, the items with purity and weight, Total Paid, the $/oz price of each metal in the sale, and a Customer Signature line (with the finger signature drawn on it when he has one) beside a Date line. Nothing private prints: no market value, percentage or margin. Email Receipt sends the PDF through `/api/receipt` while he is signed in (`RESEND_API_KEY` must be set; without it the screen says to use Print or Save PDF).
+
+### Thank-You Texts
+
+Off. Menu, Thank-You Texts turns them back on later. The consent line is kept word for word in Menu and on the text sheet: "One thank-you text with a review link. Reply STOP to opt out. Msg & data rates may apply." When on, a Text Thank You button appears on the Paid screen; the box is never ticked for a new customer, and texts only leave from his own phone through an `sms:` link.
+
+### Storage
+
+Still on the device (localStorage): `agowner:customers` (now with `business`), `agowner:tickets`, `agcalc:history` and `agcalc:next` (earlier receipts still show), `agcalc:opts`, `agowner:prices` and `agowner:manual`.
+
+### Server Changes (Need A Deploy To Take Effect)
+
+- `api/spot.js`: `GET /api/spot?metals=all` returns gold, silver, platinum and palladium with the day's change (gold-api.com spot, COMEX futures change). The plain `/api/spot` the Buy Desk uses is unchanged. Until the Worker is redeployed, the dashboard and the site fall back to gold-api.com from the browser (prices without the day's change).
+- `api/receipt.js`: the signed-in owner (the `ag_owner` cookie) can email `/owner` receipts and assay tickets; the Buy Desk still needs its code. Ticket emails say the result and payout come before any payment.
+
+### Files
+
+New: `src/owner/app.css`, `actions.mjs`, `data.mjs`, `metals.mjs`, `prices.mjs`, `receipt.mjs`. Rewritten: `index.html`, `owner.mjs`, `sale.mjs`, `pdf.mjs`. Changed: `book.mjs` (business). Removed: the thirteen layered stylesheets, `art.mjs`, `icons.mjs`, `guide.mjs`, `setup.mjs`, `margins.mjs`, `tests/owner-center.mjs`, `tests/owner-margin.test.mjs`. `/desk` and `src/desk/pricing.mjs` are untouched.
+
+### Tests And Shots
+
+`node tests/owner-browser.mjs` walks the whole brief at 390x844, 834x1194 (11-inch iPad), 1194x834 and 1440x900: Home, the price bar colors, the customer form, phone formatting, the item field order, coin presets, the exact market value and payout math, Owner View, Pay Now methods, the signature, print, PDF and email contents, the assay ticket path, customer pages, his own prices, and thank-you texts off by default. `tests/owner.test.mjs` covers the metals math, `/api/spot?metals=all` and the owner email path. Screenshots: `docs/owner-nov30-shots/`.
+
+### Open For Jason
+
+- One percentage applies to the whole sale. Per-item percentages are a small follow-up if mixed lots need them.
+- A ticket with a mix of known and To Be Determined items is saved whole and paid whole.
+- Margins, the walkthrough and the Today and This Week figures are gone with My Money; the receipts still hold the private numbers if a money screen comes back.
+
+## Luxury Revision After Jason's Review
+
+Same branch `nov30-review` (PR #30). Not merged and not deployed. Every Nov 30 feature above still works; this round changes the look and the pacing.
+
+- **Home, to the standard of the first luxury `/owner` home (commit `606af67`):**
+  - Warm cream canvas (`#F4F1EA`).
+  - The date and a Newsreader time-of-day greeting ("Good Evening, Dennis", Houston time).
+  - One quiet white price card: silver per troy ounce large, gold beside it, live or market-closed status. Tapping it opens Set Today's Prices.
+  - Two large cards with their own drawn icons: a deep navy Start A Sale (a balance scale with gold pans) and a white Customers (a gold-accented customer card).
+- **No price bar on `/owner`.** The gold, silver, platinum and palladium bar is gone from every owner screen. The prices a sale used still show on the Pay page, and Set Today's Prices stays in Menu.
+- **The sale, one calm page at a time:**
+  - **Customer:** Who Is Selling? (New Customer, or pick one, or reopen a ticket). New customers get one page for First Name and Last Name, then one for Business Name, Phone (formats itself) and Email. English only.
+  - **Item:** three pages each, in order: Purity Type; Description with To Be Determined under it; Weight on a calculator keypad (Grams, Pennyweight, Troy Ounces, Pounds; coin presets count on the same keypad). A metal with no purity picked starts on To Be Determined.
+  - **Review:** the item list.
+  - **Pay:** the percentage, Owner View, then Pay Now.
+- **Progress bar:** across the top of the sale. It fills page by page under four labels (Customer, Item, Review, Pay); finished stages get a gold check, and "Step 2 Of 4" sits under it. Hidden in Customer View.
+- **The main button never falls below the fold:** every page's main button sits in a bar fixed to the bottom of the screen, with Back beside it. On Pay the bar shows We Pay and Pay Now.
+- **Feedback for every finished step:**
+  - A short buzz through `navigator.vibrate` where the device supports it. Phones and many Android tablets do; iPad Safari does not.
+  - A gold check that pops in with a word: Customer Saved, Purity Set, Description Set, Item Added, Items Ready, Ticket Saved, Sale Complete.
+  - Reduced motion keeps the check and drops the movement.
+- **Customer edit sheet:** First Name and Last Name, Business Name, Phone, Email.
+
+Tests: `tests/owner-browser.mjs` was rewritten for the page-by-page flow and runs at 390x844, 834x1194, 1194x834 and 1440x900. It checks that Home has no price bar, the greeting and the large cards, every page's main button being on screen, the progress bar moving forward, the buzz and the gold check, and the keypad. The money math, receipts, tickets and email checks are unchanged. Screenshots: `docs/owner-nov30-shots/`.
+
+## Public Site Header, Revised
+
+The gold-and-white bar read as heavy. The header is now quiet and editorial:
+- a warm white nav bar with one hairline;
+- the address set small and muted above it, behind a short gold thread;
+- the phone in navy, the email and Español beside it;
+- the live spot bar as a calm ledger: small capital metal names, large Newsreader figures, and the day's change in green or red.
+
+The site-wide button now reads **Get Paid For Gold And Silver** (Spanish: **Reciba Pago Por Su Oro Y Plata**).
+
+## One Question A Page: The Answers Pick The Path
+
+Jason asked for the sale to feel like a tutorial Dennis never notices: one question to a page, as few words as possible, and the answer he gives decides the next page. The order follows the shop's SOP: the customer first (so the lead is saved even if the deal falls through), then the material, then his percentage, then the price.
+
+- **Who Is Selling?** One big New Customer card, a search box and the customer list. Lab tickets are listed under it.
+  - New Customer: **Name** (First, Last), then **Details** (Business Name, Phone, Email). Next saves the customer.
+  - A customer picked from the list who has a ticket at the lab gets **Lab Ticket Waiting**: Open Ticket (the main card) or New Sale.
+- **What Metal?** Five big tiles (Gold, Silver, Platinum, Palladium, Coins), each with a small drawn coin of that metal. No Next button: the tap is the answer.
+  - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **Not Sure**. Not Sure marks the item To Be Determined.
+  - Coins go to **Which Coin?**, then straight to **How Many?** (a coin names itself, so there is no description page).
+- **What Is It?** One Description box and the To Be Determined box (already ticked after Not Sure). Next.
+- **Weight** on the calculator pad, and **Done**. In Owner View, one line under the pad reads "Market $X".
+- **Another Item?** Two huge cards, Yes and No. Yes goes back to What Metal. A quiet See Items link opens the list for Edit or Remove.
+  - No, with anything To Be Determined: the assay ticket is saved at once (**Saved For Lab**), nothing is priced.
+  - No, with everything known: **Your Percent**.
+- **Your Percent** (Owner View only). One big number with minus and plus, six chips (60 to 85), an Other box, and Market and You Keep underneath. In Customer View this page reads only "One Moment".
+- **We Pay.** One giant green number, "3 Items" folded under it, the $/oz prices used in small type (Owner View only), and one button: Pay Now. Paid How? is Cash, Check, Wire or Other.
+- **Paid.** The check, the amount, Sign Here, then Email and PDF; Print and Next Customer in the bottom bar.
+
+The pricing, the receipt and PDF, the ticket and signature records, Owner View, storage and the `/api` routes are unchanged. The progress bar's four stages are now Customer, Item, Percent and Pay.
+
+## Calmer Frame And Natural Title Case
+
+Jason said the screens looked busy, then asked for two polish tweaks.
+
+- **One quiet header on the sale.** The navy Owner View band, the boxed Home and Menu buttons and the wordmark are gone from sale pages. The header is Home on the left and Hide Numbers (with an eye icon) on the right. A thin gold rule along the top marks Owner View.
+- **Progress is a hairline** under the header across the full width. The stage names and "Step 2 of 4" are kept for screen readers only.
+- **The check mark** shows in the empty middle of the header, so it never covers content. On phones it is the check alone.
+- **Centered pages.** On the iPad and wider, each page sits in the middle of the screen, and the tiles grow.
+- **Units** are one segmented control: Grams, Dwt, Troy Oz, Pounds.
+- **Price page.** The $/oz line moved inside the folded "3 Items". Email and PDF on the Paid page sit side by side as quiet buttons.
+- **Weight readout.** There is real space between the Weight label and the number. The unit is larger and sits on the right edge, level with the number.
+- **Natural Title Case.** Of, a, an, the, for, and, to and in stay lowercase unless they open or close the line, or follow "?", "!" or ":". This covers the build's normalizer (English pages only; Spanish is unchanged) and the hand-written `/owner` strings, for example "Step 2 of 4", "Start a Sale", "Saved for Lab", "Get Paid for Gold and Silver", "Houston Gold and Silver Buyer". Abbreviations like "U.S." keep their capitals (this also fixes "U.s." on the coins guide).
+- **Not changed:** the lead email templates (`api/leads.js`) keep their every-word Title Case labels.
+
+## Sign-In: Six Dots And A Number Pad
+
+The sign-in screen is now "Enter Your Code", six dots and a big number pad, like a phone's lock screen. The sixth digit tries the code by itself; the arrow key does the same for a code of another length, and a keyboard works on a computer. A wrong code shakes the dots, buzzes where the device can, clears, and says "Wrong Code. Try Again." The code is still checked only on the server (`/api/owner`), and the code itself lives only in the `OWNER_ACCESS_CODE` environment variable, never in the repo.
+
+For the `nov30-review` preview, `OWNER_ACCESS_CODE` and `OWNER_COOKIE_SECRET` are set in Vercel for Preview on that branch only. Production has no owner code set. Before `/owner` goes live, set a real code there (and on the Cloudflare Worker): a six-digit code fits the pad best.
+
+## Delete, Business Branch, Presets, 3D Piece, Clearer Percent
+
+Jason clicked through the whole sale and kept First and Last Name, Another Item?, the single We Pay number, Pay Now and the signed receipt exactly as they were. Four upgrades:
+
+- **Delete a customer.** Every customer row (the list on Who Is Selling? and the Customers screen) has a Delete button on the right. It opens a small card over a blurred screen: "Delete Name?", "Their receipts stay in Receipts.", a red **Hold to Delete** button and Keep. The customer only goes when the button is held until the ring fills (1.5 seconds). Letting go early resets it, so a stray tap can never delete anyone. Holding Space or Enter works on a keyboard. Receipts are kept because they are the sale records (`book.remove` in `src/owner/book.mjs`, `src/owner/remove.mjs`).
+- **Is this a business?** After Name comes one question with two very big cards, Yes and No.
+  - Yes goes to Business Name, then Phone and Email.
+  - No skips straight to Phone and Email.
+  - **Required fields:** Next stays off until First Name and Last Name, the Business Name (on Yes), and a full phone number and a real email address are filled in. One quiet gold line says what is missing ("Add Their Last Name", "Add Their Email"), and Enter cannot skip ahead.
+  - The customer is saved to Customers as soon as Phone and Email is done, as before.
+- **What Is It?** is now tappable answers for the metal, with Other opening a "Describe It" box. To Be Determined stays as the same checkbox.
+  - Gold: Ring, Chain / Bracelet, Earrings / Pendant, Dental Gold, Scrap Lot.
+  - Silver: Sterling Flatware, Jewelry, Bullion / Bar, Industrial / Solder, Scrap Lot.
+  - Platinum: Jewelry, Bullion / Bar, Industrial, Scrap Lot.
+  - Palladium: Jewelry, Bullion / Bar, Dental, Industrial, Scrap Lot.
+- **The 3D piece.** Above the answers sits a metal piece in that metal's finish (`src/owner/form3d.mjs`), drawn with plain CSS 3D faces (no library):
+  - a band ring for jewelry answers, an ingot for bars, industrial, flatware and scrap, and a coin for Other;
+  - drag it to turn it with the mouse; on a phone or iPad, a sideways swipe turns it, so the page still scrolls up and down; it eases to a stop, and arrow keys work too;
+  - before the first touch it turns slowly; with reduced motion it holds still; it stops drawing when the page changes.
+- **Your Percent.**
+  - "Market" is replaced by **They Get Paid**, the customer's payout, next to **You Keep** in green.
+  - **Customer View on this page:** Hide Numbers now shows only "We Pay" and the payout in large green numbers. The percent, the chips, Other, They Get Paid, You Keep and the Back and Next bar are all hidden. Back to Owner View brings them back.

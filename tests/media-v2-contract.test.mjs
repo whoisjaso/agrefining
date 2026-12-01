@@ -70,7 +70,7 @@ test("the home film stays and its facility still is the v2 hero still", () => {
 test("the Reviews page shows the same Google button for every star rating", () => {
   const reviewUrl = "https://search.google.com/local/writereview?placeid=ChIJMRKZYGKXQIYRloXurhXnxbc";
   for (const [route, heading, button, other, five, low] of [
-    ["reviews", "Thank You For Selling With Us.", "Leave A Google Review", "/resenas", "Ooh, a five! You just made Dennis's day.", "Ouch, we hear you. Tell Google what happened so we can fix it."],
+    ["reviews", "Thank You for Selling With Us.", "Leave a Google Review", "/resenas", "Ooh, a five! You just made Dennis's day.", "Ouch, we hear you. Tell Google what happened so we can fix it."],
     ["resenas", "Gracias Por Vender Con Nosotros.", "Deje Una Reseña En Google", "/reviews", "¡Uy, cinco! Le alegró el día a Dennis.", "Ay, le escuchamos. Cuéntele a Google qué pasó para que podamos arreglarlo."]
   ]) {
     const html = page(route);
