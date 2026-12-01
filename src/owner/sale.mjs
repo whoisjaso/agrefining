@@ -9,6 +9,8 @@ import { METALS, PURITIES, COINS, UNITS, metalById, coinById, priceTicket, descr
 import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
 import { typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
 import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
+import { deleteButton } from "./remove.mjs";
+import * as m3d from "./form3d.mjs";
 import { printRecord, savePdf, emailRecord, toast, openSheet, closeSheets, canOfferThanks, openThanks } from "./actions.mjs";
 
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
@@ -16,15 +18,15 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const host = () => $("#saleHost");
 const PCT_CHIPS = [60, 65, 70, 75, 80, 85];
 const UNIT_SHORT = { g: "Grams", dwt: "Dwt", ozt: "Troy Oz", lb: "Pounds" };
-const blankForm = () => ({ first: "", last: "", business: "", phone: "", email: "" });
+const blankForm = () => ({ first: "", last: "", isBiz: null, business: "", phone: "", email: "" });
 const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: "", description: "", tbd: false, amount: "", unit: "g", pad: "amount" });
 
 // Every page of the sale, in order. The answers pick the path: a metal goes to its purities, Coins go to the coins and
 // skip the description, Not Sure marks the item To Be Determined, No More Items goes to the percentage (or straight to
 // the lab ticket when anything waits on the assay), and a customer with a waiting lab ticket is offered that ticket.
-const PAGES = ["customer", "cname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "pay", "paid"];
+const PAGES = ["customer", "cname", "cbiz", "cbizname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "pay", "paid"];
 const ALIAS = { waiting: "customer", coin: "purity", items: "more", saved: "paid" };
-const STAGES = [["Customer", ["customer", "cname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "details", "weight", "more", "items"]], ["Percent", ["pct"]], ["Pay", ["pay", "paid", "saved"]]];
+const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "details", "weight", "more", "items"]], ["Percent", ["pct"]], ["Pay", ["pay", "paid", "saved"]]];
 
 const fresh = () => ({ step: "customer", customerId: null, form: blankForm(), query: "", items: [], editing: null, draft: blankDraft(),
   pct: opts().pct, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
@@ -66,11 +68,12 @@ export function render() {
   const h = host(); if (!h) return;
   document.body.dataset.step = S.step;
   paintProgress();
-  const page = { customer: customerPage, waiting: waitingPage, cname: namePage, ccontact: contactPage, metal: metalPage, purity: purityPage, coin: coinPage,
+  const page = { customer: customerPage, waiting: waitingPage, cname: namePage, cbiz: bizPage, cbizname: bizNamePage, ccontact: contactPage, metal: metalPage, purity: purityPage, coin: coinPage,
     details: detailsPage, weight: weightPage, more: morePage, items: itemsPage, pct: pctPage, pay: payPage, paid: paidPage, saved: savedPage }[S.step]();
-  h.innerHTML = `<section class="s-page" data-page="${S.step}">${page.body}</section>${page.bar ? `<div class="s-bar"><div class="s-bar-in">${page.bar}</div></div>` : ""}`;
+  h.innerHTML = `<section class="s-page" data-page="${S.step}">${page.body}</section>${page.bar ? `<div class="s-bar${page.ownerBar ? " owner-only" : ""}"><div class="s-bar-in">${page.bar}</div></div>` : ""}`;
   if (S.step === "customer") paintCustomerList();
   if (S.step === "weight") paintWeight();
+  if (S.step === "details") m3d.animate($("#m3dHost .m3d"));
   if (S.step === "pct") paintPct();
   if (S.step === "pay") paintPay();
   if (S.step === "paid" || S.step === "saved") initPad();
@@ -107,7 +110,7 @@ export const ticketRow = (t) => { const c = book.get(t.customerId);
 function paintCustomerList() {
   const list = $("#custList"); if (!list) return;
   const rows = book.search(S.query).slice(0, S.query ? 30 : 6);
-  list.innerHTML = rows.length ? rows.map((c) => `<li><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span></button></li>`).join("")
+  list.innerHTML = rows.length ? rows.map((c) => `<li class="o-row-wrap"><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span></button>${deleteButton(c)}</li>`).join("")
     : book.all().length ? `<li class="o-empty">No Match</li>` : "";
 }
 // A returning customer with a ticket at the lab: offer that ticket first, a new sale second.
@@ -118,28 +121,51 @@ function waitingPage() {
       <button class="s-choice" type="button" id="newSale" data-act="new-sale"><span class="s-choice-title">New Sale</span></button></div>`,
     bar: backAct("change-customer") };
 }
+// Every customer page waits for its answers: Next stays off, and one quiet line says what is still missing.
+const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim());
+const nameMissing = (f) => !f.first.trim() ? "Add Their First Name" : !f.last.trim() ? "Add Their Last Name" : "";
+const contactMissing = (f) => !normalizePhone(f.phone) ? "Add Their Phone" : !emailOk(f.email) ? "Add Their Email" : "";
+const nudge = (id, text) => `<p class="s-nudge" id="${id}" aria-live="polite">${esc(text)}</p>`;
 function namePage() {
-  const f = S.form;
+  const f = S.form, miss = nameMissing(f);
   return { body: `<h1>Name</h1>
     <form class="s-card" id="nameForm" autocomplete="off" novalidate>
-      <label class="o-label" for="cFirst">First Name</label><input class="o-input o-input-lg" id="cFirst" data-f="first" value="${esc(f.first)}" autocapitalize="words" autocomplete="off" enterkeyhint="next">
-      <label class="o-label" for="cLast">Last Name</label><input class="o-input o-input-lg" id="cLast" data-f="last" value="${esc(f.last)}" autocapitalize="words" autocomplete="off" enterkeyhint="next">
-    </form>`, bar: `${back("customer")}<button class="o-btn o-btn-primary" type="submit" form="nameForm" id="nameNext" ${f.first.trim() ? "" : "disabled"}>Next</button>` };
+      <label class="o-label" for="cFirst">First Name</label><input class="o-input o-input-lg" id="cFirst" data-f="first" value="${esc(f.first)}" autocapitalize="words" autocomplete="off" enterkeyhint="next" required>
+      <label class="o-label" for="cLast">Last Name</label><input class="o-input o-input-lg" id="cLast" data-f="last" value="${esc(f.last)}" autocapitalize="words" autocomplete="off" enterkeyhint="next" required>
+      ${nudge("nameNudge", miss)}
+    </form>`, bar: `${back("customer")}<button class="o-btn o-btn-primary" type="submit" form="nameForm" id="nameNext" ${miss ? "disabled" : ""}>Next</button>` };
+}
+// Is this a business? Two big answers; Yes asks for the business name, No goes straight to phone and email.
+function bizPage() {
+  const f = S.form;
+  return { body: `<h1>Is This a Business?</h1>
+    <div class="s-yesno"><button class="s-choice ${f.isBiz === true ? "s-choice-main" : ""}" type="button" id="bizYes" data-biz="yes" aria-pressed="${f.isBiz === true}"><span class="s-choice-title">Yes</span></button>
+      <button class="s-choice ${f.isBiz === false ? "s-choice-main" : ""}" type="button" id="bizNo" data-biz="no" aria-pressed="${f.isBiz === false}"><span class="s-choice-title">No</span></button></div>`,
+    bar: back("cname") };
+}
+function bizNamePage() {
+  const f = S.form, miss = f.business.trim() ? "" : "Add the Business Name";
+  return { body: `<h1>Business Name</h1>
+    <form class="s-card" id="bizForm" autocomplete="off" novalidate>
+      <label class="o-label" for="cBiz">Business Name</label><input class="o-input o-input-lg" id="cBiz" data-f="business" value="${esc(f.business)}" autocapitalize="words" autocomplete="off" enterkeyhint="next" required>
+      ${nudge("bizNudge", miss)}
+    </form>`, bar: `${back("cbiz")}<button class="o-btn o-btn-primary" type="submit" form="bizForm" id="bizNext" ${miss ? "disabled" : ""}>Next</button>` };
 }
 function contactPage() {
-  const f = S.form, match = normalizePhone(f.phone) ? book.byPhone(f.phone) : null;
-  return { body: `<h1>${esc(f.first)}'s Details</h1>
+  const f = S.form, match = normalizePhone(f.phone) ? book.byPhone(f.phone) : null, miss = contactMissing(f);
+  return { body: `<h1>Phone and Email</h1>
     <form class="s-card" id="contactForm" autocomplete="off" novalidate>
-      <label class="o-label" for="cBiz">Business Name</label><input class="o-input" id="cBiz" data-f="business" value="${esc(f.business)}" autocapitalize="words" autocomplete="off">
-      <label class="o-label" for="cPhone">Phone</label><input class="o-input" id="cPhone" data-f="phone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="(713) 555-0100" autocomplete="off">
+      <label class="o-label" for="cPhone">Phone</label><input class="o-input o-input-lg" id="cPhone" data-f="phone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="(713) 555-0100" autocomplete="off" required>
       <div id="cMatch">${match ? matchNote(match) : ""}</div>
-      <label class="o-label" for="cEmail">Email</label><input class="o-input" id="cEmail" data-f="email" type="email" inputmode="email" value="${esc(f.email)}" autocapitalize="off" autocomplete="off">
-    </form>`, bar: `${back("cname")}<button class="o-btn o-btn-primary" type="submit" form="contactForm" id="custNext">Next</button>` };
+      <label class="o-label" for="cEmail">Email</label><input class="o-input o-input-lg" id="cEmail" data-f="email" type="email" inputmode="email" value="${esc(f.email)}" autocapitalize="off" autocomplete="off" required>
+      ${nudge("contactNudge", miss)}
+    </form>`, bar: `${back(f.isBiz ? "cbizname" : "cbiz")}<button class="o-btn o-btn-primary" type="submit" form="contactForm" id="custNext" ${miss ? "disabled" : ""}>Next</button>` };
 }
 const matchNote = (m) => `<div class="s-match"><span>In Your Book: <b>${esc(fullName(m))}</b></span><button class="o-btn o-btn-secondary" type="button" data-pick="${esc(m.id)}">Use ${esc(m.first || "Them")}</button></div>`;
 function saveNewCustomer() {
   const f = S.form;
-  const c = book.save({ first: f.first.trim(), last: f.last.trim(), business: f.business.trim(), phone: normalizePhone(f.phone), email: f.email.trim() });
+  if (nameMissing(f) || contactMissing(f) || (f.isBiz && !f.business.trim())) return;
+  const c = book.save({ first: f.first.trim(), last: f.last.trim(), business: f.isBiz ? f.business.trim() : "", phone: normalizePhone(f.phone), email: f.email.trim() });
   S.customerId = c.id; S.form = blankForm();
   done("Customer Saved", [10, 40, 10]); openItem(-1);
 }
@@ -171,15 +197,37 @@ function coinPage() {
     <div class="s-big-tiles" id="coinTiles">${COINS.map((c) => `<button class="s-big" type="button" data-coin="${c.id}" aria-pressed="${d.coin === c.id}"><span>${esc(c.label)}</span></button>`).join("")}</div>`,
     bar: back("metal") };
 }
+// What is it? Tappable answers that already say what the piece is, tailored to the metal, and Other for anything else.
+const PRESETS = {
+  gold: ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Dental Gold", "Scrap Lot"],
+  silver: ["Sterling Flatware", "Jewelry", "Bullion / Bar", "Industrial / Solder", "Scrap Lot"],
+  platinum: ["Jewelry", "Bullion / Bar", "Industrial", "Scrap Lot"],
+  palladium: ["Jewelry", "Bullion / Bar", "Dental", "Industrial", "Scrap Lot"]
+};
+const presetsFor = (metal) => PRESETS[metal] || PRESETS.silver;
+const formFor = (label) => /ring|jewel|chain|earring|pendant/i.test(label || "") ? "ring" : /^other$/i.test(label || "") ? "coin" : "bar";
 function detailsPage() {
-  const d = S.draft;
+  const d = S.draft, list = presetsFor(d.tab);
+  if (d.preset === undefined) d.preset = !d.description ? "" : list.includes(d.description) ? d.description : "Other";
   return { body: `${who()}<h1>What Is It?</h1>
-    <div class="s-card">
-      <label class="o-label" for="itemDesc">Description</label>
-      <input class="o-input o-input-lg" id="itemDesc" value="${esc(d.description)}" placeholder="Rings, Chains" autocapitalize="words" autocomplete="off" enterkeyhint="next">
-      <label class="o-check s-tbd"><input type="checkbox" id="itemTbd" ${d.tbd ? "checked" : ""}><span><b>To Be Determined</b></span></label>
-      <p class="s-note" id="needPurity" ${detailsOk() ? "hidden" : ""}>Pick a Purity First</p>
+    <div class="s-details">
+      <div id="m3dHost">${m3d.markup(d.tab, formFor(d.preset))}</div>
+      <div>
+        <div class="s-presets" role="group" aria-label="What It Is">${[...list, "Other"].map((p) => `<button class="s-preset" type="button" data-preset="${esc(p)}" aria-pressed="${d.preset === p}">${esc(p)}</button>`).join("")}</div>
+        <div class="s-other" id="otherBox" ${d.preset === "Other" ? "" : "hidden"}><label class="o-label" for="itemDesc">Describe It</label>
+          <input class="o-input o-input-lg" id="itemDesc" value="${esc(d.preset === "Other" ? d.description : "")}" placeholder="Class Ring, Broken Chains" autocapitalize="words" autocomplete="off" enterkeyhint="done"></div>
+        <label class="o-check s-tbd"><input type="checkbox" id="itemTbd" ${d.tbd ? "checked" : ""}><span><b>To Be Determined</b></span></label>
+        <p class="s-note" id="needPurity" ${detailsOk() ? "hidden" : ""}>Pick a Purity First</p>
+      </div>
     </div>`, bar: `${back("purity")}<button class="o-btn o-btn-primary" type="button" id="detailsNext" data-act="details-next" ${detailsOk() ? "" : "disabled"}>Next</button>` };
+}
+function pickPreset(label) {
+  const d = S.draft; d.preset = label;
+  d.description = label === "Other" ? "" : label;
+  $$("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === label)));
+  $("#otherBox").hidden = label !== "Other";
+  $("#m3dHost").innerHTML = m3d.markup(d.tab, formFor(label)); m3d.animate($("#m3dHost .m3d"));
+  if (label === "Other") $("#itemDesc").focus();
 }
 const detailsOk = () => { const d = S.draft; return d.tbd || (d.tab === "coins" ? !!d.coin : !!d.purity); };
 function weightPage() {
@@ -230,7 +278,7 @@ function openItem(index = -1) {
 }
 function pickMetal(id) {
   const d = S.draft;
-  if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false });
+  if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, preset: undefined, description: "" });
   go(id === "coins" ? "coin" : "purity");
 }
 function pickPurity(id) {
@@ -291,14 +339,15 @@ function pctPage() {
           <button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="1" aria-label="One Percent More">+</button></div>
         <div class="s-chips" role="group" aria-label="Percent">${PCT_CHIPS.map((p) => `<button type="button" data-pct="${p}" aria-pressed="${S.pct === p}">${p}%</button>`).join("")}</div>
         <input class="o-input s-pct-other" id="pctOther" inputmode="decimal" placeholder="Other %" aria-label="Other Percent" autocomplete="off">
-        <div class="s-pct-sums"><div><span>Market</span><b class="num" id="mvOut"></b></div><div><span>You Keep</span><b class="num" id="marginOut"></b></div></div>
+        <div class="s-pct-sums"><div><span>They Get Paid</span><b class="num" id="theyOut"></b></div><div class="s-keep"><span>You Keep</span><b class="num" id="marginOut"></b></div></div>
       </div></div>
-    <div class="customer-only s-wait"><h1>One Moment</h1></div>`,
+    <div class="customer-only s-price"><p class="s-price-label">We Pay</p><b class="num s-price-big" id="pctPayOut"></b></div>`,
+    ownerBar: true,
     bar: `${backAct("back-items")}<button class="o-btn o-btn-primary" type="button" id="toPrice" data-act="to-price">Next</button>` };
 }
 function paintPct() {
   const t = priced();
-  $("#mvOut").textContent = money(t.value); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${S.pct}%`;
+  $("#theyOut").textContent = money(t.pay); $("#pctPayOut").textContent = money(t.pay); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${S.pct}%`;
   $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === S.pct)));
 }
 function setPct(p) { S.pct = clampPct(p); setOpt("pct", S.pct); if (S.step === "pct") paintPct(); if (S.step === "pay") paintPay(); }
@@ -414,6 +463,8 @@ document.addEventListener("click", (e) => {
   const act = t.closest("[data-act]")?.dataset.act;
   const pick = t.closest("[data-pick]"); if (pick) return pickCustomer(pick.dataset.pick);
   const tk = t.closest("[data-ticket]"); if (tk) return start({ ticketId: tk.dataset.ticket });
+  const ps0 = t.closest("[data-preset]"); if (ps0) return pickPreset(ps0.dataset.preset);
+  const bz = t.closest("[data-biz]"); if (bz) { S.form.isBiz = bz.dataset.biz === "yes"; if (!S.form.isBiz) S.form.business = ""; done(S.form.isBiz ? "Business" : "Person"); return go(S.form.isBiz ? "cbizname" : "ccontact"); }
   const mt = t.closest("[data-metal]"); if (mt) return pickMetal(mt.dataset.metal);
   const pur = t.closest("[data-purity]"); if (pur) return pickPurity(pur.dataset.purity);
   const coin = t.closest("[data-coin]"); if (coin) return pickCoin(coin.dataset.coin);
@@ -450,7 +501,8 @@ document.addEventListener("click", (e) => {
   const g = t.closest("[data-go]"); if (g) return go(g.dataset.go);
 });
 document.addEventListener("submit", (e) => {
-  if (e.target.id === "nameForm") { e.preventDefault(); if (S.form.first.trim()) go("ccontact"); }
+  if (e.target.id === "nameForm") { e.preventDefault(); if (!nameMissing(S.form)) { done("Name Set"); go("cbiz"); } }
+  if (e.target.id === "bizForm") { e.preventDefault(); if (S.form.business.trim()) { done("Business Set"); go("ccontact"); } }
   if (e.target.id === "contactForm") { e.preventDefault(); saveNewCustomer(); }
 });
 document.addEventListener("input", (e) => {
@@ -458,7 +510,9 @@ document.addEventListener("input", (e) => {
   if (t.dataset.f) {
     if (t.dataset.f === "phone") t.value = typePhone(t.value);
     S.form[t.dataset.f] = t.value;
-    if (t.dataset.f === "first") $("#nameNext").disabled = !S.form.first.trim();
+    if (t.dataset.f === "first" || t.dataset.f === "last") { const m = nameMissing(S.form); $("#nameNext").disabled = !!m; $("#nameNudge").textContent = m; }
+    if (t.dataset.f === "business") { const m = S.form.business.trim() ? "" : "Add the Business Name"; $("#bizNext").disabled = !!m; $("#bizNudge").textContent = m; }
+    if (t.dataset.f === "phone" || t.dataset.f === "email") { const m = contactMissing(S.form); $("#custNext").disabled = !!m; $("#contactNudge").textContent = m; }
     if (t.dataset.f === "phone") { const m = normalizePhone(t.value) ? book.byPhone(t.value) : null; $("#cMatch").innerHTML = m ? matchNote(m) : ""; }
     return;
   }
@@ -477,5 +531,6 @@ document.addEventListener("keydown", (e) => {
 // How he paid: one tap pays.
 $("#payBy").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) pay(b.dataset.p); });
 onPrices(() => { if (S.step === "weight" && $("#itemPreview")) paintWeight(); });
+document.addEventListener("ag:book", () => { if (S.step === "customer") paintCustomerList(); });
 
 window.__ag = { S, start, render, priced, lockPrices, setPct, pay, saveTicket, done, noMore, get state() { return S; } };

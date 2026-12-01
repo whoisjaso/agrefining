@@ -133,6 +133,12 @@ export function createBook(storage = globalThis.localStorage, { now = () => new 
       if (!c.thanks.some((t) => t.receipt_no === key && t.channel === channel)) c.thanks.push({ receipt_no: key, channel, at: now() });
       c.updated_at = now(); write(list); return c;
     },
+    // Take a customer out of the book. Their receipts stay in Receipts, since those are the sale records.
+    remove(customerId) {
+      const list = read(), next = list.filter((c) => c.id !== customerId);
+      if (next.length === list.length) return false;
+      write(next); return true;
+    },
     setNote(customerId, text) {
       const list = read(), c = list.find((x) => x.id === customerId); if (!c) return null;
       c.note = String(text || "").slice(0, 2000); c.updated_at = now(); write(list); return c;

@@ -7,6 +7,7 @@ import { loadPrices, onPrices, liveInfo, spotFor, isManual, setManual, priceStat
 import { receiptHTML, fDate } from "./receipt.mjs";
 import { printRecord, savePdf, emailRecord, toast, openSheet, closeSheets, canOfferThanks, openThanks } from "./actions.mjs";
 import { soundInit } from "./sound.mjs";
+import { deleteButton } from "./remove.mjs";
 soundInit();
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -110,7 +111,7 @@ function paintHome() {
   const n = tickets.all().length, line = $("#homeWaiting");
   line.hidden = !n; line.textContent = n ? `${n} ${n === 1 ? "Ticket" : "Tickets"} Waiting On Assay` : "";
   $("#homeSaleTitle").textContent = sale.inProgress() ? "Continue Sale" : "Start a Sale";
-  const c = book.all().length; $("#homeCustomersSub").textContent = c ? `${c} ${c === 1 ? "Customer" : "Customers"} In Your Book` : "Everyone you have bought from";
+  const c = book.all().length; $("#homeCustomersSub").textContent = c ? `${c} ${c === 1 ? "Customer" : "Customers"} in Your Book` : "Everyone you have bought from";
   paintPrices();
 }
 
@@ -128,10 +129,12 @@ function paintCustomers() {
   $("#search").value = query;
   $("#customerList").innerHTML = !all.length ? `<li class="o-empty">No Customers Yet</li>` : !rows.length ? `<li class="o-empty">No Match</li>`
     : rows.map((c) => { const o = lastOrder(c);
-      return `<li><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span>
-        <span class="o-row-side"><b class="num">${cents(totalCents(c))}</b><small>${o ? `Last Visit ${esc(shortDay(o.sold_at))}` : "No Sales Yet"}</small></span></a></li>`; }).join("");
+      return `<li class="o-row-wrap"><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span>
+        <span class="o-row-side"><b class="num">${cents(totalCents(c))}</b><small>${o ? `Last Visit ${esc(shortDay(o.sold_at))}` : "No Sales Yet"}</small></span></a>${deleteButton(c)}</li>`; }).join("");
 }
 $("#search").addEventListener("input", (e) => { query = e.target.value; paintCustomers(); });
+// A customer was deleted: refresh whatever list is showing, and the count on Home.
+document.addEventListener("ag:book", () => { if (document.body.dataset.screen === "customers") paintCustomers(); paintHome(); });
 $("#waitingList").addEventListener("click", (e) => { const t = e.target.closest("[data-ticket]"); if (t) location.hash = `#/ticket/${encodeURIComponent(t.dataset.ticket)}`; });
 $("#addCustomer").addEventListener("click", () => openEdit(null));
 $("#exportCsv").addEventListener("click", () => {

@@ -111,8 +111,8 @@ async function item(page, { metal, purity, coin, count, description, tbd, weight
   if (coin) { await page.click(`[data-coin="${coin}"]`); }
   else {
     await page.click(`[data-purity="${tbd ? "tbd" : purity}"]`);
-    await page.waitForSelector("#itemDesc");
-    if (description != null) await page.fill("#itemDesc", description);
+    await page.waitForSelector("[data-preset]");
+    if (description != null) { await page.click('[data-preset="Other"]'); await page.fill("#itemDesc", description); }
     await page.click("#detailsNext");
   }
   await page.waitForSelector("#pad");
@@ -150,17 +150,37 @@ async function run(label, viewport, isMobile) {
   await shot(page, tag("02-who"));
   await page.click("#newCustomer");
   assert.deepEqual(await page.$$eval("#nameForm .o-label", (l) => l.map((x) => x.textContent.trim())), ["First Name", "Last Name"]);
-  assert.equal(await page.isDisabled("#nameNext"), true, "a first name comes first");
-  await page.fill("#cFirst", "Sample"); await page.fill("#cLast", "Seller");
+  assert.equal(await page.isDisabled("#nameNext"), true, "nothing typed: Next stays off");
+  assert.equal(await text(page, "#nameNudge"), "Add Their First Name");
+  await page.fill("#cFirst", "Sample");
+  assert.equal(await page.isDisabled("#nameNext"), true, "a last name is required too");
+  assert.equal(await text(page, "#nameNudge"), "Add Their Last Name");
+  await page.press("#cFirst", "Enter"); assert.equal(await text(page, "#saleHost h1"), "Name", "Enter cannot skip a missing last name");
+  await page.fill("#cLast", "Seller");
+  assert.equal(await page.isDisabled("#nameNext"), false);
   await barInView(page, `${label} name`); await easy(page, `${label} name`, "[data-screen-panel=sale]");
   await shot(page, tag("03-name"));
   await page.click("#nameNext");
-  assert.deepEqual(await page.$$eval("#contactForm .o-label", (l) => l.map((x) => x.childNodes[0].textContent.trim())), ["Business Name", "Phone", "Email"]);
+  // Is this a business? Yes goes to Business Name; No (checked below) goes straight to Phone and Email.
+  assert.equal(await text(page, "#saleHost h1"), "Is This a Business?");
+  const yesNo = await page.$$eval("[data-biz]", (b) => b.map((x) => x.getBoundingClientRect().height));
+  assert.ok(yesNo.every((h) => h >= 150), `Yes and No are very big (${yesNo})`);
+  await easy(page, `${label} business`, "[data-screen-panel=sale]");
+  await shot(page, tag("03b-business"));
+  await page.click("#bizNo"); assert.equal(await text(page, "#saleHost h1"), "Phone and Email", "No skips the business name");
+  await page.click(".s-bar [data-go=cbiz]");
+  await page.click("#bizYes"); assert.equal(await text(page, "#saleHost h1"), "Business Name");
+  assert.equal(await page.isDisabled("#bizNext"), true, "the business name is required");
+  await page.fill("#cBiz", "Sample Dental Lab"); await page.click("#bizNext");
+  assert.equal(await text(page, "#saleHost h1"), "Phone and Email");
+  assert.deepEqual(await page.$$eval("#contactForm .o-label", (l) => l.map((x) => x.textContent.trim())), ["Phone", "Email"]);
   assert.equal(await page.locator("#saleHost >> text=/Espa/").count(), 0, "no Espanol");
-  await page.fill("#cBiz", "Sample Dental Lab");
+  assert.equal(await page.isDisabled("#custNext"), true, "phone and email are required");
   await page.locator("#cPhone").pressSequentially("17135550144");
   assert.equal(await page.inputValue("#cPhone"), "(713) 555-0144", "the phone sets itself as (XXX) XXX-XXXX");
-  await page.fill("#cEmail", "seller@example.com");
+  assert.equal(await text(page, "#contactNudge"), "Add Their Email"); assert.equal(await page.isDisabled("#custNext"), true);
+  await page.fill("#cEmail", "seller@example"); assert.equal(await page.isDisabled("#custNext"), true, "a real email address");
+  await page.fill("#cEmail", "seller@example.com"); assert.equal(await page.isDisabled("#custNext"), false);
   await barInView(page, `${label} contact`); await easy(page, `${label} contact`, "[data-screen-panel=sale]");
   await page.click("#custNext");
   // saving the customer: a buzz and the gold check
@@ -183,7 +203,22 @@ async function run(label, viewport, isMobile) {
   await page.click('[data-purity="au14"]');
   assert.equal(await text(page, "#saleHost h1"), "What Is It?");
   assert.equal(await page.isChecked("#itemTbd"), false, "a purity picked: not To Be Determined");
-  await page.fill("#itemDesc", "Broken Chains"); await barInView(page, `${label} details`);
+  assert.deepEqual(await page.$$eval("[data-preset]", (b) => b.map((x) => x.textContent.trim())), ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Dental Gold", "Scrap Lot", "Other"]);
+  assert.equal(await page.isVisible("#itemDesc"), false, "no blank box first");
+  await page.click('[data-preset="Chain / Bracelet"]');
+  assert.equal(await page.getAttribute(".m3d", "data-form"), "ring", "a chain shows as a ring form");
+  // the metal piece turns under a drag
+  const m3 = await page.locator(".m3d").boundingBox();
+  await page.waitForTimeout(200);
+  const before3d = await page.$eval(".m3d-obj", (o) => o.style.transform);
+  await page.mouse.move(m3.x + m3.width / 2, m3.y + m3.height / 2); await page.mouse.down();
+  await page.mouse.move(m3.x + m3.width / 2 + 120, m3.y + m3.height / 2 - 30, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(250);
+  assert.notEqual(await page.$eval(".m3d-obj", (o) => o.style.transform), before3d, "dragging turns the piece");
+  await page.click('[data-preset="Scrap Lot"]'); assert.equal(await page.getAttribute(".m3d", "data-form"), "bar");
+  await shot(page, tag("06b-bar"));
+  await page.click('[data-preset="Chain / Bracelet"]');
+  await barInView(page, `${label} details`); await easy(page, `${label} details`, "[data-screen-panel=sale]");
   await shot(page, tag("06-details"));
   await page.click("#detailsNext");
   assert.equal(await text(page, "#saleHost h1"), "Weight");
@@ -221,18 +256,24 @@ async function run(label, viewport, isMobile) {
   assert.equal((await progress(page)).stage, "Percent");
   assert.equal(await text(page, "#saleHost h1"), "Your Percent");
   const value = cents(10 / G * 0.585 * 3600) + cents(25 / G * 0.9 * 40) + cents(1.55517384 / G * 0.95 * 1200);
-  assert.equal(await text(page, "#mvOut"), usd(cents(value)));
   assert.equal(await text(page, "#pctOut"), "70%");
   const pays = (p) => usd(cents([cents(10 / G * 0.585 * 3600), cents(25 / G * 0.9 * 40), cents(1.55517384 / G * 0.95 * 1200)].reduce((a, v) => a + cents(v * p / 100), 0)));
   await page.click('[data-pct="60"]'); assert.equal(await text(page, "#pctOut"), "60%");
   await page.click('[data-pct-step="1"]'); assert.equal(await text(page, "#pctOut"), "61%");
   await page.fill("#pctOther", "82.5"); assert.equal(await text(page, "#pctOut"), "82.5%");
+  assert.equal(await text(page, "#theyOut"), pays(82.5), "They Get Paid is the customer's payout");
+  assert.equal(await text(page, "#marginOut"), usd(cents(cents(value) - Number(pays(82.5).replace(/[$,]/g, "")))), "You Keep is the rest");
+  assert.deepEqual(await page.$$eval(".s-pct-sums span", (l) => l.map((x) => x.textContent.trim())), ["They Get Paid", "You Keep"]);
+  assert.equal(await page.$eval("#marginOut", (e) => getComputedStyle(e).color), "rgb(31, 93, 58)", "You Keep is green");
   assert.equal(await page.locator("#payOut").count(), 0, "the price waits for its own page");
   await barInView(page, `${label} percent`); await easy(page, `${label} percent`, "[data-screen-panel=sale]");
   await shot(page, tag("09-percent"));
   await page.click("#toCustomer");
-  for (const sel of ["#mvOut", "#pctOut", "#marginOut", "#homeBtn", "#menuBtn", "#ownerBand", "#progress"]) assert.equal(await page.isVisible(sel), false, `${sel} hidden in Customer View`);
+  for (const sel of ["#theyOut", "#pctOut", "#marginOut", "#pctOther", "[data-pct]", "#toPrice", ".s-bar", "#homeBtn", "#menuBtn", "#ownerBand", "#progress"]) assert.equal(await page.isVisible(sel), false, `${sel} hidden in Customer View`);
+  assert.equal(await text(page, "#pctPayOut"), pays(82.5), "Customer View shows only the payout");
+  await shot(page, tag("09b-percent-customer"));
   await page.click("#toOwner");
+  assert.equal(await page.isVisible("#pctPayOut"), false); assert.equal(await page.isVisible("#marginOut"), true);
 
   // 5. The price: one big number and Pay Now. The items fold away under a single line.
   await page.click("#toPrice"); await page.waitForSelector("#payNow");
@@ -289,7 +330,7 @@ async function run(label, viewport, isMobile) {
   await page.click('[data-metal="gold"]'); await page.click('[data-purity="tbd"]');
   assert.equal(await page.isChecked("#itemTbd"), true, "Not Sure: the item is To Be Determined");
   await page.uncheck("#itemTbd"); assert.equal(await page.isDisabled("#detailsNext"), true, "no purity and no To Be Determined: it waits");
-  await page.check("#itemTbd"); await page.fill("#itemDesc", "Dental Scrap"); await page.click("#detailsNext");
+  await page.check("#itemTbd"); await page.click('[data-preset="Other"]'); await page.fill("#itemDesc", "Dental Scrap"); await page.click("#detailsNext");
   await page.click("#itemWeight"); await keys(page, "42.5"); await page.click("#saveItem"); await page.waitForSelector("#moreNo");
   await page.click("#moreNo"); await page.waitForSelector("text=Saved for Lab");
   assert.equal(await page.locator("#pctOut").count(), 0, "nothing to price yet");
@@ -344,6 +385,23 @@ async function run(label, viewport, isMobile) {
   await item(page, { metal: "silver", purity: "ag999", weight: "1", unit: "ozt" });
   await page.click("#moreNo"); await page.fill("#pctOther", "100"); await page.click("#toPrice");
   assert.equal(await text(page, "#payOut"), "$49.95", "his own silver price: 1 ozt x .999 x $50");
+
+  // 11. Delete a customer: a blurred screen and Hold to Delete. Letting go early keeps them.
+  await page.click("#homeBtn"); await page.click("#homeCustomers"); await page.waitForSelector("#customerList [data-delete]");
+  const people = (await store(page, "agowner:customers")).length;
+  await page.click("#customerList [data-delete]");
+  await page.waitForSelector("#delSheet", { state: "visible" }); await settle(page, 450);
+  assert.match(await page.$eval("#delSheet", (e) => getComputedStyle(e).backdropFilter || getComputedStyle(e).webkitBackdropFilter || ""), /blur/);
+  await easy(page, `${label} delete`, "#delSheet");
+  await shot(page, tag("16-delete"));
+  const hb = await page.locator("#delHold").boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down(); await page.waitForTimeout(500); await page.mouse.up();
+  assert.equal((await store(page, "agowner:customers")).length, people, "letting go early keeps the customer");
+  await page.mouse.down(); await page.waitForTimeout(1800); await page.mouse.up();
+  await page.waitForSelector("#delSheet", { state: "hidden" });
+  assert.equal((await store(page, "agowner:customers")).length, people - 1, "holding deletes the customer");
+  assert.ok((await store(page, "agcalc:history")).length >= 2, "their receipts stay");
 
   assert.deepEqual(errors, [], `${label} console errors`);
   await context.close();

@@ -240,7 +240,8 @@ body[data-view="customer"] .s-progress{display:none}
 .s-pct-other{margin-top:.5rem;text-align:center}
 .s-pct-sums{border-top:1px solid var(--line);display:grid;gap:.5rem;grid-template-columns:1fr 1fr;margin-top:1.1rem;padding-top:.9rem;text-align:center}
 .s-pct-sums span{color:var(--muted);display:block;font-size:1.125rem;font-weight:720}.s-pct-sums b{color:var(--navy);font-size:1.4rem}
-.s-pct-sums div:last-child b{color:var(--gold-deep)}
+.s-pct-sums .s-keep span,.s-pct-sums .s-keep b{color:var(--green)}
+.s-pct-sums .s-keep b{font-weight:800}
 .s-wait{padding-top:3rem;text-align:center}
 .s-price{display:grid;justify-items:center;padding-top:clamp(1rem,6vh,4rem);text-align:center}
 .s-price-label{color:var(--green);font-size:1.3rem;font-weight:800;letter-spacing:.02em;margin:0}
@@ -371,3 +372,46 @@ body[data-view="customer"] .s-progress{display:none}
   .s-calc .s-pad{grid-column:2;grid-row:1 / span 3}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.o-done{opacity:1}}
+
+/* ---------- delete a customer: blurred screen, hold to confirm ---------- */
+.o-row-wrap{align-items:stretch;display:flex;gap:.5rem}
+.o-row-wrap>.o-row{flex:1 1 auto;min-width:0}
+.o-del-btn{background:transparent;border:1px solid var(--line);border-radius:var(--r);color:var(--red);flex:0 0 auto;font-size:1.125rem;font-weight:740;min-height:4.75rem;padding:0 1rem}
+.o-del-btn:active{background:rgba(163,59,46,.06)}
+.o-del{align-items:center;background:rgba(244,241,234,.55);backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1)}
+.o-del-card{animation:pop .3s var(--ease);background:var(--card);border-radius:24px;box-shadow:var(--lift-strong);display:grid;gap:.75rem;margin:var(--gut);padding:2rem 1.75rem 1.25rem;text-align:center;width:min(26rem,100%)}
+.o-del-card h2{font-size:clamp(1.7rem,6vw,2.1rem);line-height:1.15;overflow-wrap:anywhere}
+.o-del-note{color:var(--muted);font-size:1.125rem;font-weight:620;margin:0 0 .5rem}
+.o-del-hold{--p:0;align-items:center;background:var(--red);border:0;border-radius:var(--r);color:#fff;display:flex;font-size:1.25rem;font-weight:780;gap:.8rem;justify-content:center;min-height:4.75rem;overflow:hidden;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.o-del-hold::before{background:rgba(0,0,0,.22);content:"";inset:0;position:absolute;transform:scaleX(var(--p));transform-origin:left}
+.o-del-hold>*{position:relative}
+.o-del-hold svg{height:2.2rem;transform:rotate(-90deg);width:2.2rem}
+.o-del-track{fill:none;stroke:rgba(255,255,255,.3);stroke-width:4}
+.o-del-ring{fill:none;stroke:#fff;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p));stroke-linecap:round;stroke-width:4}
+.o-del-hold:not(.is-holding) .o-del-ring,.o-del-hold:not(.is-holding)::before{transition:stroke-dashoffset .3s var(--ease),transform .3s var(--ease)}
+
+/* ---------- customer pages: one quiet line says what is still missing ---------- */
+.s-nudge{color:var(--gold-deep);font-size:1.125rem;font-weight:700;margin:1rem 0 0;min-height:1.6em}
+.s-nudge:empty{visibility:hidden}
+
+/* ---------- What Is It?: preset answers and the turning metal piece ---------- */
+.s-details{display:grid;gap:1rem}
+.s-presets{display:grid;gap:.6rem;grid-template-columns:1fr 1fr}
+.s-preset{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(16,42,67,.04);color:var(--navy);font-size:1.2rem;font-weight:720;line-height:1.2;min-height:4.75rem;padding:.6rem .9rem;text-align:left;transition:background .2s,box-shadow .2s}
+.s-preset[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);box-shadow:inset 0 -3px 0 var(--gold);color:#fff}
+.s-preset[data-preset="Other"]{background:transparent;border-style:dashed;border-color:var(--line-strong)}
+.s-preset[data-preset="Other"][aria-pressed="true"]{background:var(--navy);border-style:solid;color:#fff}
+.s-other .o-label{margin-top:1rem}
+.m3d{cursor:grab;display:grid;height:12.5rem;perspective:900px;place-items:center;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.m3d.is-drag{cursor:grabbing}
+.m3d:focus-visible{border-radius:18px;outline-offset:-3px}
+.m3d-floor{background:radial-gradient(closest-side,rgba(16,42,67,.2),rgba(16,42,67,0));bottom:.9rem;height:1.6rem;left:50%;position:absolute;transform:translateX(-50%);width:11rem}
+.m3d-obj{height:0;position:relative;transform-style:preserve-3d;width:0;will-change:transform}
+.m3d-f{backface-visibility:hidden;-webkit-backface-visibility:hidden;background:linear-gradient(135deg,var(--m1),var(--m2) 55%,var(--m3));left:0;overflow:hidden;position:absolute;top:0}
+.m3d-f::after{background:#1b1306;content:"";inset:0;opacity:calc((1 - var(--l)) * .62);position:absolute}
+.m3d-bright::before{background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 48%,transparent 60%);content:"";inset:0;position:absolute;z-index:1}
+.m3d-edge{background:linear-gradient(90deg,var(--m2),var(--m1) 50%,var(--m2))}
+.m3d-disc{border-radius:50%;background:radial-gradient(circle at 38% 32%,var(--m1),var(--m2) 55%,var(--m3));box-shadow:inset 0 0 0 6px rgba(0,0,0,.08)}
+.m3d-annulus{border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 53px,#000 54px);mask:radial-gradient(circle,transparent 53px,#000 54px)}
+@media (min-width:700px){.m3d{height:15rem}}
+@media (min-width:1024px){.s-details{align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:2rem}.m3d{height:18rem}}

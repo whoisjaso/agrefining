@@ -614,3 +614,26 @@ Jason said the screens looked busy, then asked for two polish tweaks.
 The sign-in screen is now "Enter Your Code", six dots and a big number pad, like a phone's lock screen. The sixth digit tries the code by itself; the arrow key does the same for a code of another length, and a keyboard works on a computer. A wrong code shakes the dots, buzzes where the device can, clears, and says "Wrong Code. Try Again." The code is still checked only on the server (`/api/owner`), and the code itself lives only in the `OWNER_ACCESS_CODE` environment variable, never in the repo.
 
 For the `nov30-review` preview, `OWNER_ACCESS_CODE` and `OWNER_COOKIE_SECRET` are set in Vercel for Preview on that branch only. Production has no owner code set. Before `/owner` goes live, set a real code there (and on the Cloudflare Worker): a six-digit code fits the pad best.
+
+## Delete, Business Branch, Presets, 3D Piece, Clearer Percent
+
+Jason clicked through the whole sale and kept First and Last Name, Another Item?, the single We Pay number, Pay Now and the signed receipt exactly as they were. Four upgrades:
+
+- **Delete a customer.** Every customer row (the list on Who Is Selling? and the Customers screen) has a Delete button on the right. It opens a small card over a blurred screen: "Delete Name?", "Their receipts stay in Receipts.", a red **Hold to Delete** button and Keep. The customer only goes when the button is held until the ring fills (1.5 seconds). Letting go early resets it, so a stray tap can never delete anyone. Holding Space or Enter works on a keyboard. Receipts are kept because they are the sale records (`book.remove` in `src/owner/book.mjs`, `src/owner/remove.mjs`).
+- **Is this a business?** After Name comes one question with two very big cards, Yes and No.
+  - Yes goes to Business Name, then Phone and Email.
+  - No skips straight to Phone and Email.
+  - **Required fields:** Next stays off until First Name and Last Name, the Business Name (on Yes), and a full phone number and a real email address are filled in. One quiet gold line says what is missing ("Add Their Last Name", "Add Their Email"), and Enter cannot skip ahead.
+  - The customer is saved to Customers as soon as Phone and Email is done, as before.
+- **What Is It?** is now tappable answers for the metal, with Other opening a "Describe It" box. To Be Determined stays as the same checkbox.
+  - Gold: Ring, Chain / Bracelet, Earrings / Pendant, Dental Gold, Scrap Lot.
+  - Silver: Sterling Flatware, Jewelry, Bullion / Bar, Industrial / Solder, Scrap Lot.
+  - Platinum: Jewelry, Bullion / Bar, Industrial, Scrap Lot.
+  - Palladium: Jewelry, Bullion / Bar, Dental, Industrial, Scrap Lot.
+- **The 3D piece.** Above the answers sits a metal piece in that metal's finish (`src/owner/form3d.mjs`), drawn with plain CSS 3D faces (no library):
+  - a band ring for jewelry answers, an ingot for bars, industrial, flatware and scrap, and a coin for Other;
+  - drag it to turn it with the mouse; on a phone or iPad, a sideways swipe turns it, so the page still scrolls up and down; it eases to a stop, and arrow keys work too;
+  - before the first touch it turns slowly; with reduced motion it holds still; it stops drawing when the page changes.
+- **Your Percent.**
+  - "Market" is replaced by **They Get Paid**, the customer's payout, next to **You Keep** in green.
+  - **Customer View on this page:** Hide Numbers now shows only "We Pay" and the payout in large green numbers. The percent, the chips, Other, They Get Paid, You Keep and the Back and Next bar are all hidden. Back to Owner View brings them back.
