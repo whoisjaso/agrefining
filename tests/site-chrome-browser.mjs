@@ -111,8 +111,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     header: getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor
   }));
   assert.deepEqual(homepageColors, {
-    root: "rgb(0, 0, 0)",
-    body: "rgb(0, 0, 0)",
+    root: "rgb(27, 36, 48)",
+    body: "rgb(27, 36, 48)",
     header: "rgba(0, 0, 0, 0)"
   });
 
@@ -128,15 +128,15 @@ async function verifyMobileChrome(browser, baseUrl) {
     ["faq", ".faq-section"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    intake: "rgb(241, 237, 228)",
-    answer: "rgb(241, 237, 228)",
-    materials: "rgb(250, 248, 242)",
-    process: "rgb(16, 42, 67)",
-    industries: "rgb(250, 248, 242)",
-    service: "rgb(16, 42, 67)",
-    story: "rgb(250, 248, 242)",
-    location: "rgb(241, 237, 228)",
-    faq: "rgb(250, 248, 242)"
+    intake: "rgb(247, 243, 234)",
+    answer: "rgb(247, 243, 234)",
+    materials: "rgb(251, 248, 241)",
+    process: "rgb(244, 235, 214)",
+    industries: "rgb(251, 248, 241)",
+    service: "rgb(242, 246, 249)",
+    story: "rgb(251, 248, 241)",
+    location: "rgb(247, 243, 234)",
+    faq: "rgb(251, 248, 241)"
   });
 
   const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
@@ -304,8 +304,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     body: getComputedStyle(document.body).backgroundColor
   }));
   assert.deepEqual(internalCanvas, {
-    root: "rgb(241, 237, 228)",
-    body: "rgb(241, 237, 228)"
+    root: "rgb(247, 243, 234)",
+    body: "rgb(247, 243, 234)"
   });
 
   // The sell portal: no site chrome, locked to the screen, strict phone field.

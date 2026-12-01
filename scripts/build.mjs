@@ -1520,7 +1520,7 @@ function document({
     bingSiteVerification ? `<meta name="msvalidate.01" content="${bingSiteVerification}">` : ""
   ].filter(Boolean).join("\n    ");
   const homepage = bodyClass.split(/\s+/).includes("home-page");
-  const themeColor = homepage ? "#000000" : portalPage ? "#060d1c" : "#f1ede4";
+  const themeColor = homepage ? "#1B2430" : portalPage ? "#F7F3EA" : "#F7F3EA";
   return withFormAnchor(normalizeTitleCaseMarkup(`<!DOCTYPE html>
 <html lang="${lang}"${homepage ? ' class="home-document"' : ""}>
   <head>

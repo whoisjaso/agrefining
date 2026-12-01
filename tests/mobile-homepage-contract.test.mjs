@@ -105,20 +105,23 @@ test("the homepage loader is semantic, homepage-only, and fails open after 1.2 s
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[^]*?\.home-loader\s*\{[^}]*display:\s*none/s);
 });
 
-test("homepage keeps a cream-dominant editorial rhythm with blue carried through key bands", () => {
-  assert.match(home, /<meta name="theme-color" content="#000000">/);
+test("homepage keeps a cream-dominant editorial rhythm with light tone-step bands", () => {
+  assert.match(home, /<meta name="theme-color" content="#1B2430">/);
   assert.match(home, /<html lang="en" class="home-document">/);
   assert.doesNotMatch(contact, /class="home-document"/);
-  // Black, never navy: iPhone Safari tints the status bar area from the page background.
-  assert.match(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*#000/s);
-  assert.match(css, /\.home-loader\s*\{[^}]*background:\s*#000/s);
+  // Deep ink behind the film, never pure black and never navy as a page field.
+  assert.match(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*var\(--ink\)/s);
+  assert.match(css, /\.home-loader\s*\{[^}]*background:\s*var\(--ink\)/s);
+  assert.doesNotMatch(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*#000/s);
   assert.match(css, /\.home-page\s+\.site-header,\s*\.home-page\s+\.site-header\[data-stuck="true"\]\s*\{[^}]*background:\s*#faf8f2/s);
-  for (const selector of [
-    ".home-page .assay-process",
-    ".home-page .service-area-section"
+  // The former navy bands are now light tone steps; no #102a43 field anywhere.
+  assert.doesNotMatch(css, /background:\s*#102a43/);
+  for (const [selector, token] of [
+    [".home-page .assay-process", "champagne"],
+    [".home-page .service-area-section", "blue-mist"]
   ]) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*#102a43`, "s"), `${selector} must carry the homepage blue`);
+    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--${token}\\)`, "s"), `${selector} must carry a light tone step`);
   }
   for (const selector of [
     ".home-page main",
@@ -131,7 +134,7 @@ test("homepage keeps a cream-dominant editorial rhythm with blue carried through
     ".home-page .faq-section"
   ]) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--(?:canvas|paper)\\)`, "s"), `${selector} must restore the cream editorial field`);
+    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--(?:canvas|paper)\\)`, "s"), `${selector} must keep the cream editorial field`);
   }
 });
 
@@ -146,8 +149,12 @@ test("reduced motion keeps the homepage header visible without returning it to l
 test("the cinematic layers remain unfiltered behind a materially lighter overlay", () => {
   const cinematicRules = [...css.matchAll(/(?:\.cinematic-hero-(?:media|poster|video|overlay)[^{]*)\{([^}]*)\}/g)].map((match) => match[1]).join("\n");
   assert.doesNotMatch(cinematicRules, /(?:backdrop-)?filter\s*:/);
-  assert.match(css, /\.cinematic-hero-overlay\s*\{[\s\S]*?rgba\(0, 0, 0, 0\.62\) 0%[\s\S]*?rgba\(0, 0, 0, 0\.5\) 26%[\s\S]*?rgba\(0, 0, 0, 0\.32\) 44%/);
+  // The scrim was cut roughly in half so the silver and gold in the film read as metal.
+  assert.match(css, /\.cinematic-hero-overlay\s*\{[\s\S]*?rgba\(0, 0, 0, 0\.34\) 0%[\s\S]*?rgba\(0, 0, 0, 0\.27\) 26%[\s\S]*?rgba\(0, 0, 0, 0\.16\) 44%/);
   assert.doesNotMatch(css, /rgba\(3, 22, 36/);
+  // The desktop top scrim no longer opens at the old near-black 0.62.
+  const baseOverlay = css.match(/\.cinematic-hero-overlay\s*\{([^}]*)\}/)?.[1] || "";
+  assert.doesNotMatch(baseOverlay, /rgba\(0, 0, 0, 0\.62\) 0%/, "the heavy near-black top scrim must be gone");
 });
 
 test("the production-only hidden header behavior is now part of the repository build", () => {

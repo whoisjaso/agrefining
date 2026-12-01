@@ -1,17 +1,19 @@
 /* AG Refining owner dashboard. One stylesheet, made to the standard of the first luxury /owner home:
    a warm editorial cream canvas, Newsreader for the greeting and the big numbers, Manrope for everything else,
-   crisp white cards with hairline borders, one deep navy card for the main action, a thin gold accent, and room
+   crisp white cards with hairline borders, a gold card for the main action, a thin gold accent, and room
    to breathe. Title Case, no logo, no pills or badges. 11-inch iPad first, then the iPhone and a desktop browser.
-   Every control is 64px or taller and every word 18px or larger (the printed receipt aside). */
+   Every control is 64px or taller and every word 18px or larger (the printed receipt aside).
+   Dec 1 lighter-palette pass: --canvas / --paper / --gold / --ink align with the public tokens, the main
+   action is gold rather than navy, and --navy is kept only as a deep-ink type alias (no navy surfaces). */
 @font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin-wght.woff2") format("woff2");font-display:swap;font-weight:200 800}
 @font-face{font-family:"Newsreader";src:url("/assets/fonts/newsreader-latin-opsz.woff2") format("woff2");font-display:swap;font-weight:200 800}
 :root{
-  --canvas:#f4f1ea;--paper:#faf8f3;--card:#ffffff;--navy:#102a43;--navy-deep:#0b1f33;--ink:#20354c;--muted:#566a7e;
-  --line:rgba(16,42,67,.1);--line-strong:rgba(16,42,67,.22);
-  --gold:#b8913f;--gold-soft:#f3ead3;--gold-deep:#7d5f1c;--green:#1f5d3a;--green-soft:#e6f1ea;--red:#a33b2e;--amber:#7a5210;--amber-soft:#f6ecd8;--focus:#1d5e96;
+  --canvas:#F7F3EA;--paper:#FBF8F1;--card:#FFFEF8;--navy:#1B2430;--navy-deep:#141b25;--ink:#1B2430;--muted:#5B6A79;
+  --line:rgba(27,36,48,.1);--line-strong:rgba(27,36,48,.2);
+  --gold:#C4A246;--gold-soft:#F6EED4;--gold-deep:#8A6714;--gold-bright:#E3C56A;--green:#1E6B40;--green-soft:#e6f1ea;--red:#9A3428;--amber:#7a5210;--amber-soft:#f6ecd8;--focus:#2B6A97;
   --sans:"Manrope","Helvetica Neue",Arial,sans-serif;--serif:"Newsreader",Iowan Old Style,Georgia,serif;
   --r:14px;--r-sm:10px;--tap:4rem;--col:54rem;--gut:clamp(1.1rem,4vw,2.75rem);--ease:cubic-bezier(.22,1,.36,1);--safe-b:env(safe-area-inset-bottom,0px);
-  --lift:0 1px 2px rgba(16,42,67,.04),0 12px 34px rgba(16,42,67,.06);--lift-strong:0 2px 4px rgba(11,31,51,.12),0 22px 50px rgba(11,31,51,.22)
+  --lift:0 1px 2px rgba(27,36,48,.04),0 12px 34px rgba(27,36,48,.06);--lift-strong:0 2px 4px rgba(27,36,48,.1),0 22px 50px rgba(27,36,48,.16)
 }
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -54,7 +56,7 @@ body[data-auth="checking"] .o-lock-card{visibility:hidden}
 .o-lock-pad button{align-items:center;aspect-ratio:1.35;background:var(--card);border:0;border-radius:18px;box-shadow:0 1px 0 rgba(16,42,67,.06),0 3px 0 rgba(16,42,67,.05);color:var(--navy);display:flex;font-family:var(--serif);font-size:2.2rem;justify-content:center;min-height:4.5rem;transition:transform .1s,background .15s}
 .o-lock-pad button:active{background:var(--paper);transform:translateY(2px)}
 .o-lock-pad svg{height:2rem;width:2rem}
-.o-lock-pad .o-lock-go{background:var(--navy);color:#fff}
+.o-lock-pad .o-lock-go{background:var(--gold-deep);color:#fff}
 .o-lock-pad .o-lock-go:disabled{opacity:.35}
 
 /* ---------- header: one quiet line. Home, a wordmark, Menu; on the sale, Home and Hide Numbers ---------- */
@@ -86,7 +88,7 @@ body[data-screen="sale"][data-view="owner"] .o-header{box-shadow:inset 0 3px 0 v
 .o-input::placeholder{color:#8a99a8;font-weight:520}
 .o-btn{align-items:center;border:1px solid transparent;border-radius:var(--r-sm);display:inline-flex;font-size:1.2rem;font-weight:780;gap:.6rem;justify-content:center;letter-spacing:.005em;line-height:1.15;min-height:var(--tap);padding:.7rem 1.5rem;text-align:center;text-decoration:none;transition:transform .14s ease,background .2s ease,box-shadow .2s ease}
 .o-btn:active{transform:translateY(1px) scale(.99)}
-.o-btn-primary{background:var(--navy);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 10px 24px rgba(11,31,51,.18);color:#fff}
+.o-btn-primary{background:var(--gold-deep);box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 10px 24px rgba(80,58,10,.22);color:#fff}
 .o-btn-pay{background:var(--green);box-shadow:0 10px 24px rgba(31,93,58,.22);color:#fff}
 .o-btn-secondary{background:var(--card);border-color:var(--line-strong);color:var(--navy)}
 .o-btn-quiet{background:transparent;border-color:var(--line);color:var(--navy)}
@@ -143,7 +145,7 @@ body[data-screen="sale"][data-view="owner"] .o-header{box-shadow:inset 0 3px 0 v
 .o-home-ic{color:var(--navy);height:5.5rem;margin-bottom:auto;width:5.5rem}
 .o-home-title{font-family:var(--serif);font-size:clamp(2.3rem,5vw,3rem);font-weight:400;letter-spacing:-.025em;line-height:1.02;margin-top:2.5rem}
 .o-home-sub{color:var(--muted);font-size:1.2rem;font-weight:600}
-.o-home-sale{background:linear-gradient(155deg,#183c5f 0%,#102a43 46%,#0b1f33 100%);border-color:#0b1f33;box-shadow:var(--lift-strong);color:#fff}
+.o-home-sale{background:linear-gradient(155deg,#a07d1f 0%,var(--gold-deep) 55%,#6f520f 100%);border-color:#6f520f;box-shadow:var(--lift-strong);color:#fff}
 .o-home-sale .o-home-ic{color:#fff}
 .o-home-sale .o-home-sub{color:rgba(255,255,255,.74)}
 .o-waiting-line{align-items:center;background:var(--amber-soft);border:1px solid #e6cf9b;border-radius:var(--r);color:var(--amber);display:flex;font-size:1.2rem;font-weight:800;margin-top:1.25rem;min-height:4.25rem;padding:0 1.4rem;text-decoration:none}
@@ -166,7 +168,7 @@ body[data-view="customer"] .s-progress{display:none}
 .s-who{align-items:baseline;display:flex;flex-wrap:wrap;gap:.15rem .55rem;margin-bottom:.4rem}
 .s-who b{color:var(--gold-deep);font-size:1.125rem;font-weight:760}.s-who em{color:var(--muted);font-size:1.125rem;font-style:normal;font-weight:600}
 .s-choice{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--lift);color:var(--navy);display:grid;gap:.3rem;min-height:9rem;padding:1.6rem 1.8rem;text-align:left;width:100%}
-.s-choice-main{background:linear-gradient(155deg,#183c5f,#102a43 55%,#0b1f33);border-color:#0b1f33;box-shadow:var(--lift-strong);color:#fff}
+.s-choice-main{background:linear-gradient(155deg,#a07d1f,var(--gold-deep) 55%,#6f520f);border-color:#6f520f;box-shadow:var(--lift-strong);color:#fff}
 .s-choice-title{font-family:var(--serif);font-size:clamp(2rem,5vw,2.5rem);font-weight:400;letter-spacing:-.02em}
 .s-choice-sub{font-size:1.2rem;font-weight:600;opacity:.75}
 .s-match{align-items:center;background:var(--gold-soft);border-radius:var(--r-sm);display:flex;flex-wrap:wrap;gap:.75rem;justify-content:space-between;margin-top:.75rem;padding:.6rem .9rem}
@@ -306,15 +308,15 @@ body[data-view="customer"] .s-progress{display:none}
 #printHost{display:none}
 .rc{background:#fff;color:#20354c;font-family:var(--sans);font-size:13px;line-height:1.45;margin:0 auto;max-width:7.5in;padding:.6in .65in}
 .rc-top{display:flex;justify-content:space-between;gap:1rem}
-.rc-brand{align-items:center;display:flex;gap:.5rem;font-size:17px;color:#102a43}.rc-brand img{height:30px;width:30px}
+.rc-brand{align-items:center;display:flex;gap:.5rem;font-size:17px;color:#1B2430}.rc-brand img{height:30px;width:30px}
 .rc-addr{color:#586b7e;font-size:11px;margin-top:6px}
-.rc-no{text-align:right}.rc-no .lbl{display:block}.rc-no strong{color:#102a43;font-family:var(--serif);font-size:34px;font-weight:500}
+.rc-no{text-align:right}.rc-no .lbl{display:block}.rc-no strong{color:#1B2430;font-family:var(--serif);font-size:34px;font-weight:500}
 .lbl,.rc-meta dt{color:#416b94;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.rc-title{color:#102a43;font-family:var(--serif);font-size:30px;font-weight:400;margin:28px 0 14px}
+.rc-title{color:#1B2430;font-family:var(--serif);font-size:30px;font-weight:400;margin:28px 0 14px}
 .rc-meta{display:grid;gap:10px 18px;grid-template-columns:repeat(4,1fr);margin:0 0 22px}.rc-meta dd{margin:2px 0 0;overflow-wrap:anywhere}
 .rc table{border-collapse:collapse;width:100%}.rc th{border-bottom:1px solid #c9d1d9;color:#416b94;font-size:9px;letter-spacing:.14em;padding:6px 4px;text-align:left;text-transform:uppercase}
-.rc th:last-child,.rc td.num{text-align:right}.rc td{border-bottom:1px solid #ece8de;padding:8px 4px;vertical-align:top}.rc td:first-child{color:#102a43;font-weight:700}.rc td.sm{color:#586b7e}
-.rc-total{align-items:baseline;border-bottom:1.5px solid #102a43;display:flex;justify-content:space-between;margin-top:22px;padding-bottom:6px}.rc-total strong{color:#102a43;font-family:var(--serif);font-size:32px;font-weight:500}
+.rc th:last-child,.rc td.num{text-align:right}.rc td{border-bottom:1px solid #ece8de;padding:8px 4px;vertical-align:top}.rc td:first-child{color:#1B2430;font-weight:700}.rc td.sm{color:#586b7e}
+.rc-total{align-items:baseline;border-bottom:1.5px solid #1B2430;display:flex;justify-content:space-between;margin-top:22px;padding-bottom:6px}.rc-total strong{color:#1B2430;font-family:var(--serif);font-size:32px;font-weight:500}
 .rc-paid{color:#2f7a4f;font-size:10px;font-weight:800;letter-spacing:.14em;margin:6px 0 0;text-align:right;text-transform:uppercase}
 .rc-note{background:#f7ecd6;border-radius:6px;margin:18px 0 0;padding:10px 12px}
 .rc-spot{color:#586b7e;font-size:11px;margin:16px 0 0}
@@ -323,7 +325,7 @@ body[data-view="customer"] .s-progress{display:none}
 .rc-sigline span,.rc-dateline span{bottom:-18px;color:#586b7e;font-size:10px;position:absolute}
 .rc-dateline b{color:#20354c;font-weight:600;padding-bottom:3px;text-align:center}
 .rc-sigmark{display:block;height:58px;width:100%}
-.rc-thanks{color:#102a43;font-family:var(--serif);font-size:22px;margin:48px 0 18px}
+.rc-thanks{color:#1B2430;font-family:var(--serif);font-size:22px;margin:48px 0 18px}
 .rc-foot{border-top:1px solid #c9d1d9;color:#586b7e;display:flex;font-size:10px;justify-content:space-between;padding-top:8px}
 .rc.thermal{font-size:11px;max-width:80mm;padding:4mm}.rc.thermal .rc-top{flex-direction:column;text-align:center}.rc.thermal .rc-no{text-align:center}.rc.thermal .rc-meta{grid-template-columns:1fr 1fr}.rc.thermal .rc-title{font-size:20px;text-align:center}
 @media print{
