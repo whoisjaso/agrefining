@@ -1,4 +1,6 @@
 const MATERIAL_OPTIONS = [
+  ["gold", "Gold", "Oro"],
+  ["platinum", "Platinum or palladium", "Platino o paladio"],
   ["scrap_silver", "Scrap silver", "Plata para reciclaje"],
   ["industrial_silver", "Industrial silver", "Plata industrial"],
   ["silver_flake", "Silver flake", "Escamas de plata"],
@@ -30,7 +32,9 @@ const FREQUENCY_OPTIONS = [
 // The step flow shows five big tiles. Each tile stands for a group of the endpoint's material values;
 // a material chosen elsewhere (a material page link) keeps its exact value on the matching tile.
 export const MATERIAL_TILES = Object.freeze([
+  ["gold", "gold", ["gold"]],
   ["silver", "scrap_silver", ["scrap_silver", "silver_flatware", "jewelry_scrap"]],
+  ["platinum", "platinum", ["platinum"]],
   ["coins", "silver_coins", ["silver_coins", "silver_bars"]],
   ["dental", "dental_material", ["dental_material", "xray_film"]],
   ["industrial", "industrial_silver", ["industrial_silver", "silver_flake", "laboratory_silver", "silver_solder", "silver_oxide_batteries"]],
@@ -72,7 +76,7 @@ const COPY = {
     firstName: "First name",
     lastName: "Last name",
     skipHint: "Optional. Leave it blank to skip.",
-    tiles: { silver: "Silver", coins: "Coins / Bullion", dental: "Dental / X-Ray", industrial: "Industrial / Scrap", unsure: "Not Sure" },
+    tiles: { gold: "Gold", silver: "Silver", platinum: "Platinum / Palladium", coins: "Coins / Bullion", dental: "Dental / X-Ray", industrial: "Industrial / Scrap", unsure: "Not Sure" },
     amounts: ["A few pieces", "A box or bag", "Business volume"],
     amountLabels: ["A Few Pieces", "A Box Or Bag", "Business Volume"],
     pickupLabels: ["Pickup", "Drop-Off"],
@@ -120,7 +124,7 @@ const COPY = {
     firstName: "Nombre",
     lastName: "Apellido",
     skipHint: "Opcional. Déjelo en blanco para omitirlo.",
-    tiles: { silver: "Plata", coins: "Monedas / Lingotes", dental: "Dental / Rayos X", industrial: "Industrial / Chatarra", unsure: "No Estoy Seguro" },
+    tiles: { gold: "Oro", silver: "Plata", platinum: "Platino / Paladio", coins: "Monedas / Lingotes", dental: "Dental / Rayos X", industrial: "Industrial / Chatarra", unsure: "No Estoy Seguro" },
     amounts: ["A few pieces", "A box or bag", "Business volume"],
     amountLabels: ["Unas Pocas Piezas", "Una Caja O Bolsa", "Volumen De Negocio"],
     pickupLabels: ["Recogida", "Entrega"],

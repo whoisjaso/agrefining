@@ -128,7 +128,7 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   assert.ok(hero.indexOf('class="cinematic-hero-media"') < hero.indexOf('class="cinematic-hero-overlay"'));
   assert.ok(hero.indexOf('class="cinematic-hero-overlay"') < hero.indexOf('class="shell hero-commercial-grid"'));
   assert.equal((hero.match(/<h1(?:\s[^>]*)?>/g) || []).length, 1);
-  assert.match(hero, /<h1>Houston Silver Buyer, Valued Precisely\.<\/h1>/);
+  assert.match(hero, /<h1>Houston Gold And Silver Buyer, Valued Precisely\.<\/h1>/);
   assert.doesNotMatch(hero, /class="hero-kicker"/, "the hero kicker should be removed to keep the first screen quieter");
   // The film and one button. The headline is kept for search and screen readers only.
   // Minimal hero: one headline, one short line, one button. Nothing else competes with the film.
@@ -138,7 +138,7 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   assert.equal((hero.match(/<a\b/g) || []).length, 1, "the hero must carry exactly one action");
   assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
   assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");
-  assert.match(home.slice(heroEnd), /class="trust-ledger"[\s\S]*?Houston-Based[\s\S]*?Free Qualifying Pickup[\s\S]*?On-Site Weighing[\s\S]*?Confirmed Payment Terms/, "the four proof points must stay on the page below the hero");
+  assert.match(home.slice(heroEnd), /class="trust-ledger"[\s\S]*?Houston-Based[\s\S]*?Free Pickup[\s\S]*?On-Site Weighing[\s\S]*?Weigh And Pay In One Visit/, "the four proof points must stay on the page below the hero");
   assert.ok(home.indexOf('<form class="intake-panel"') > heroEnd, "the material intake form must begin after the closing hero");
 });
 

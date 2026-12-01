@@ -188,7 +188,7 @@ test("the industrial film page explains NDT consistently and expands the term on
   assert.match(industrial, /<meta name="description" content="[^"]*industrial NDT film[^"]*">/);
   assert.match(industrial, /<p class="eyebrow">Industrial NDT Film<\/p>/);
   assert.match(industrial, /<h1>Recover Silver From Industrial NDT Film\.<\/h1>/);
-  assert.match(industrial, /AG Refining works with Houston companies that have qualifying industrial NDT film/);
+  assert.match(industrial, /AG Refining works with Houston companies that have industrial NDT film/);
   assert.ok((customerFacingText(industrial).match(/Industrial NDT film/gi) || []).length >= 5);
   assert.equal((customerFacingText(industrial).match(/Industrial Non-Destructive Testing film/g) || []).length, 1);
 });
@@ -213,6 +213,9 @@ test("medical and general X-ray terminology remains accurate", () => {
   assert.match(xrayHub, /<h1>Secure X-Ray Film Recycling In Houston\.<\/h1>/);
 });
 
-test("How It Works opens with the exact six-step promise", () => {
-  assert.match(howItWorks, /<h1>Six Simple Steps From Silver To Cash\.<\/h1>/);
+test("How It Works opens with the four simple steps from the Nov 30, 2026 review", () => {
+  assert.match(howItWorks, /<h1>Four Simple Steps\.<\/h1>/);
+  const steps = [...howItWorks.matchAll(/<li><span>0\d<\/span><div><h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
+  assert.deepEqual(steps, ["Contact Us", "Schedule", "Weigh & Pay", "We Come To You"]);
+  assert.match(howItWorks, /In most transactions, we can weigh and pay in one simple transaction\./);
 });

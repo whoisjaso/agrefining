@@ -492,3 +492,49 @@ Branch `owner-thanks-simple`. Not merged and not deployed. Jason asked for it to
 - **Sound.** A soft tick for each digit typed, and the gentle chime (the one Paid and Print use) when the thank-you goes out, from the sheet or from the one-tap button. No new sound files. Menu, Sound still turns it all off.
 - The consent line, the `sms:` link from his own phone, no gating, STOP handling, once per receipt, and Next Customer in one tap are unchanged.
 - Tests: `typePhone` in `tests/owner.test.mjs`; the thank-you run in `tests/owner-browser.mjs` types raw digits, checks the format, the ticks, the chime and that the sheet holds only three controls. Shots in `docs/owner-review-shots/` were retaken.
+
+## Nov 30 Review: The Rebuilt Sale
+
+Branch `nov30-review`. Not merged and not deployed. Built from the Nov 30, 2026 review call with Dennis and Jason. This replaces the layered screens of the earlier passes with one clean build: one stylesheet (`app.css`), creme and navy with gold, Manrope and Newsreader, Title Case, no logo, no pills or badges, every control 64px or taller and every word 18px or larger. Made for the 11-inch iPad first, then the iPhone and a desktop browser.
+
+### What Dennis Sees
+
+- **Home:** Start A Sale and Customers. Nothing else. My Money, the margins walkthrough and the guide hints are gone. When tickets are waiting on the lab, one line on Home says how many.
+- **Price bar on every screen:** gold, silver, platinum and palladium in dollars per troy ounce (never per gram), green when up on the day, red when down. Menu, Set Today's Prices takes his own price per metal; "Your Price" shows on the bar and on the pay screen until he taps Use Live Prices.
+- **1. Customer:** "Who Is Selling?" New Customer opens Name, Business Name, Phone and Email. English only. The phone formats itself as (713) 555-0144. A phone already in the book offers that customer. Or pick from the list (search by name, business or phone). Tickets waiting on the lab are listed here too.
+- **2. Items:** each item is, in this order, Purity Type (Gold, Silver, Platinum, Palladium or Coins tabs, then the karat or fineness), Description, To Be Determined (purity waits on the lab assay), and Weight (grams, pennyweight, troy ounces or pounds). Coin presets fill in the weight from a count (four 90% quarters = 25 grams), and the weight stays editable. Owner View shows the market value as he types.
+- **3. Pay:** the percentage lives on the last screen before paying. Market value = live $/oz x weight x purity. 70% to start (then whatever he used last), tap 25, 40, 50, 60, 65, 70, 75, 80, 85 or 90, step by one, or type any percentage. Owner View shows market value, percentage and Your Margin; Hide Numbers turns the iPad into Customer View (only the items and We Pay). One button: Pay Now, then Cash, Check, Wire or Other.
+- **Paid:** a big check, the amount and the receipt number, a signature pad ("Customer Signs Here"), Print Receipt, Email Receipt, Save PDF, then Next Customer. One filled button at a time.
+- **Pay later (To Be Determined):** any item marked To Be Determined turns the button into Save For Lab Assay. The ticket keeps the customer, items, descriptions and weights, without paying. Print Ticket gives the customer an Assay Intake Ticket with a signature line ("Not paid yet"). When the result is back, he opens the ticket from Customers (or the Customer step), taps Set Purity, then Next and Pay Now. The paid receipt keeps the ticket's number.
+- **Customers:** Waiting On Assay first, then the list (name, business, formatted phone, total, last visit). A customer's page shows business, phone, email, visits, every sale with its receipt, notes, Start A Sale For Them, and Edit Details.
+
+### Receipts
+
+Print and PDF both show the seller's name, business, formatted phone and email, the items with purity and weight, Total Paid, the $/oz price of each metal in the sale, and a Customer Signature line (with the finger signature drawn on it when he has one) beside a Date line. Nothing private prints: no market value, percentage or margin. Email Receipt sends the PDF through `/api/receipt` while he is signed in (`RESEND_API_KEY` must be set; without it the screen says to use Print or Save PDF).
+
+### Thank-You Texts
+
+Off. Menu, Thank-You Texts turns them back on later. The consent line is kept word for word in Menu and on the text sheet: "One thank-you text with a review link. Reply STOP to opt out. Msg & data rates may apply." When on, a Text Thank You button appears on the Paid screen; the box is never ticked for a new customer, and texts only leave from his own phone through an `sms:` link.
+
+### Storage
+
+Still on the device (localStorage): `agowner:customers` (now with `business`), `agowner:tickets`, `agcalc:history` and `agcalc:next` (earlier receipts still show), `agcalc:opts`, `agowner:prices` and `agowner:manual`.
+
+### Server Changes (Need A Deploy To Take Effect)
+
+- `api/spot.js`: `GET /api/spot?metals=all` returns gold, silver, platinum and palladium with the day's change (gold-api.com spot, COMEX futures change). The plain `/api/spot` the Buy Desk uses is unchanged. Until the Worker is redeployed, the dashboard and the site fall back to gold-api.com from the browser (prices without the day's change).
+- `api/receipt.js`: the signed-in owner (the `ag_owner` cookie) can email `/owner` receipts and assay tickets; the Buy Desk still needs its code. Ticket emails say the result and payout come before any payment.
+
+### Files
+
+New: `src/owner/app.css`, `actions.mjs`, `data.mjs`, `metals.mjs`, `prices.mjs`, `receipt.mjs`. Rewritten: `index.html`, `owner.mjs`, `sale.mjs`, `pdf.mjs`. Changed: `book.mjs` (business). Removed: the thirteen layered stylesheets, `art.mjs`, `icons.mjs`, `guide.mjs`, `setup.mjs`, `margins.mjs`, `tests/owner-center.mjs`, `tests/owner-margin.test.mjs`. `/desk` and `src/desk/pricing.mjs` are untouched.
+
+### Tests And Shots
+
+`node tests/owner-browser.mjs` walks the whole brief at 390x844, 834x1194 (11-inch iPad), 1194x834 and 1440x900: Home, the price bar colors, the customer form, phone formatting, the item field order, coin presets, the exact market value and payout math, Owner View, Pay Now methods, the signature, print, PDF and email contents, the assay ticket path, customer pages, his own prices, and thank-you texts off by default. `tests/owner.test.mjs` covers the metals math, `/api/spot?metals=all` and the owner email path. Screenshots: `docs/owner-nov30-shots/`.
+
+### Open For Jason
+
+- One percentage applies to the whole sale. Per-item percentages are a small follow-up if mixed lots need them.
+- A ticket with a mix of known and To Be Determined items is saved whole and paid whole.
+- Margins, the walkthrough and the Today and This Week figures are gone with My Money; the receipts still hold the private numbers if a money screen comes back.

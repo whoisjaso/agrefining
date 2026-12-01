@@ -5414,31 +5414,31 @@ html.portal-locked .portal.is-typing .portal-body {
 
 /* Six Steps: a quiet one-by-one reveal while the section is on screen (site.js adds .is-armed when motion is allowed).
    Opacity and transform only, so the layout never moves. */
-.process-six.is-armed article {
+.process-steps.is-armed article {
   opacity: 0;
   transform: translateY(12px);
 }
 
-.process-six.is-armed article.is-in {
+.process-steps.is-armed article.is-in {
   opacity: 1;
   transform: none;
   transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1), transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.process-six.is-armed article > span {
+.process-steps.is-armed article > span {
   font-variant-numeric: tabular-nums;
 }
 
-.process-six.is-armed article.is-in > span {
+.process-steps.is-armed article.is-in > span {
   animation: process-step-ring 1000ms ease-out both;
 }
 
-.process-six.is-armed::before {
+.process-steps.is-armed::before {
   transform: scaleX(0);
   transform-origin: left center;
 }
 
-.process-six.is-armed.is-playing::before {
+.process-steps.is-armed.is-playing::before {
   transform: scaleX(1);
   transition: transform 1700ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -5449,19 +5449,507 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .process-six.is-armed article,
-  .process-six.is-armed article.is-in {
+  .process-steps.is-armed article,
+  .process-steps.is-armed article.is-in {
     opacity: 1;
     transform: none;
     transition: none;
   }
 
-  .process-six.is-armed article.is-in > span {
+  .process-steps.is-armed article.is-in > span {
     animation: none;
   }
 
-  .process-six.is-armed::before {
+  .process-steps.is-armed::before {
     transform: none;
     transition: none;
   }
+}
+
+/* ===================================================================================
+   Nov 30, 2026 review: gold, silver and platinum featured; a gold-and-white header
+   with the address and phone; a large live spot price bar; refining and an accepted
+   metals yes/no table; four simple steps.
+   =================================================================================== */
+:root {
+  --gold: #b8913f;
+  --gold-deep: #7d5f1c;
+  --gold-soft: #f6efdc;
+  --spot-up: #1e7a45;
+  --spot-down: #b03a2e;
+}
+
+/* Gold-and-white header: white bar, gold rule, the shop address and phone in plain view. */
+.site-header,
+.site-header[data-stuck="true"],
+.home-page .site-header,
+.home-page .site-header[data-stuck="true"] {
+  background: #fff;
+  border-bottom: 2px solid var(--gold);
+}
+
+.utility-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--gold-soft);
+}
+
+.utility-inner {
+  font-size: 0.84rem;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.utility-inner .utility-address {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.utility-inner .utility-phone {
+  color: var(--gold-deep);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* Live spot prices: big, bold, green when up, red when down. */
+.spot-bar {
+  background: #fff;
+  border-bottom: 1px solid var(--gold-soft);
+  box-shadow: inset 0 -3px 0 var(--gold-soft);
+}
+
+.spot-inner {
+  align-items: center;
+  display: flex;
+  gap: 1.5rem;
+  min-height: 4.6rem;
+}
+
+.spot-title {
+  color: var(--navy);
+  display: grid;
+  flex: 0 0 auto;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.spot-title span {
+  color: var(--gold-deep);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.spot-list {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.spot-list li {
+  align-items: baseline;
+  border-left: 1px solid var(--line);
+  column-gap: 0.6rem;
+  display: grid;
+  grid-template-areas: "name change" "price price";
+  grid-template-columns: auto 1fr;
+  padding: 0.55rem 1rem;
+}
+
+.spot-name {
+  color: var(--navy);
+  font-size: 0.95rem;
+  font-weight: 800;
+  grid-area: name;
+}
+
+.spot-price {
+  color: var(--navy);
+  font-size: clamp(1.35rem, 2.1vw, 1.75rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 800;
+  grid-area: price;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.spot-change {
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  grid-area: change;
+  justify-self: end;
+}
+
+.spot-list li[data-dir="up"] .spot-price,
+.spot-list li[data-dir="up"] .spot-change {
+  color: var(--spot-up);
+}
+
+.spot-list li[data-dir="down"] .spot-price,
+.spot-list li[data-dir="down"] .spot-change {
+  color: var(--spot-down);
+}
+
+.spot-list li[data-dir="up"] .spot-change::before {
+  border: 0.32rem solid transparent;
+  border-bottom: 0.45rem solid currentColor;
+  content: "";
+  display: inline-block;
+  margin-right: 0.3rem;
+  transform: translateY(-0.12rem);
+}
+
+.spot-list li[data-dir="down"] .spot-change::before {
+  border: 0.32rem solid transparent;
+  border-top: 0.45rem solid currentColor;
+  content: "";
+  display: inline-block;
+  margin-right: 0.3rem;
+  transform: translateY(0.12rem);
+}
+
+/* Gold, silver and platinum: three cards, then gold content by karat. */
+.metal-cards {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metal-card {
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--steel, #8796a5);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  padding: 1.6rem 1.6rem 1.4rem;
+}
+
+.metal-gold { border-top-color: var(--gold); }
+.metal-silver { border-top-color: #9aa8b6; }
+.metal-platinum { border-top-color: #5f7387; }
+
+.metal-symbol {
+  color: var(--gold-deep);
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  line-height: 1;
+  margin: 0 0 0.5rem;
+}
+
+.metal-silver .metal-symbol { color: #6c7b8a; }
+.metal-platinum .metal-symbol { color: #3f5266; }
+
+.metal-card h3 {
+  font-size: 1.45rem;
+  margin: 0 0 0.75rem;
+}
+
+.metal-card ul {
+  color: var(--ink);
+  flex: 1;
+  margin: 0 0 1.25rem;
+  padding-left: 1.1rem;
+}
+
+.metal-card li {
+  margin: 0.3rem 0;
+}
+
+.karat-strip {
+  align-items: center;
+  background: var(--gold-soft);
+  border: 1px solid #e7d7ad;
+  border-radius: 12px;
+  display: grid;
+  gap: 0.75rem 1.5rem;
+  grid-template-columns: auto 1fr;
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.karat-strip h3 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.karat-list {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.karat-list li {
+  background: #fff;
+  border: 1px solid #e7d7ad;
+  border-radius: 8px;
+  display: grid;
+  padding: 0.55rem 0.7rem;
+  text-align: center;
+}
+
+.karat-list b {
+  color: var(--gold-deep);
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.karat-list span {
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.karat-strip > p {
+  color: var(--ink);
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Refining, with the accepted metals table beside it. */
+.refining-grid {
+  align-items: start;
+  display: grid;
+  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.refining-columns {
+  display: grid;
+  gap: 1rem;
+}
+
+.refining-columns article {
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+  padding: 1.1rem 1.3rem;
+}
+
+.refining-columns h3,
+.refining-matrix h3 {
+  font-size: 1.25rem;
+  margin: 0 0 0.4rem;
+}
+
+.refining-columns p {
+  margin: 0;
+}
+
+.accepted-matrix {
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-collapse: separate;
+  border-radius: 10px;
+  border-spacing: 0;
+  overflow: hidden;
+  width: 100%;
+}
+
+.accepted-matrix th,
+.accepted-matrix td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.7rem 1rem;
+  text-align: left;
+}
+
+.accepted-matrix thead th {
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.82rem;
+  letter-spacing: 0.04em;
+}
+
+.accepted-matrix tbody th {
+  color: var(--navy);
+  font-weight: 650;
+}
+
+.accepted-matrix td {
+  font-weight: 800;
+  white-space: nowrap;
+  width: 7rem;
+}
+
+.accepted-matrix td.is-yes { color: var(--spot-up); }
+.accepted-matrix td.is-no { color: var(--spot-down); }
+.accepted-matrix tr:last-child th,
+.accepted-matrix tr:last-child td { border-bottom: 0; }
+
+.karat-table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+  width: 100%;
+}
+
+.karat-table th,
+.karat-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.55rem 0.5rem;
+  text-align: left;
+}
+
+/* Four simple steps. */
+.process-four {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.process-four article h3 {
+  font-size: 1.15rem;
+}
+
+.process-four article p {
+  font-size: 0.9rem;
+}
+
+.process-notes {
+  margin: 2.5rem 0 1rem;
+}
+
+@media (max-width: 1100px) {
+  .process-four {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .process-four article:nth-child(2) {
+    border-right: 1px solid var(--line);
+  }
+
+  .process-four article:nth-child(3) {
+    border-right: 0;
+  }
+
+  .refining-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .metal-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .karat-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .spot-inner {
+    gap: 0.75rem;
+    min-height: 0;
+    padding-block: 0.4rem;
+  }
+
+  .spot-title {
+    display: none;
+  }
+
+  .spot-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .spot-list li {
+    border-left: 0;
+    padding: 0.35rem 0.25rem;
+  }
+
+  .spot-list li:nth-child(odd) {
+    border-right: 1px solid var(--line);
+    padding-right: 0.75rem;
+  }
+
+  .spot-list li:nth-child(even) {
+    padding-left: 0.75rem;
+  }
+
+  .spot-price {
+    font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 700px) {
+  .process-four {
+    grid-template-columns: 1fr;
+  }
+
+  .karat-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .accepted-matrix td {
+    width: 5.5rem;
+  }
+}
+
+/* Materials on the home page: a compact grid of cards instead of six full-width rows, so the page reads
+   like the first version: short, clear sections. */
+.home-page .featured-materials-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.home-page .material-row,
+.home-page .material-row:nth-child(even) {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-page .material-row .featured-material-image,
+.home-page .material-row:nth-child(even) .featured-material-image {
+  aspect-ratio: 16 / 10;
+  min-height: 0;
+  order: 0;
+}
+
+.home-page .featured-material-copy {
+  align-content: start;
+  min-height: 0;
+  padding: 1.25rem 1.4rem 1.5rem;
+}
+
+.home-page .featured-material-copy h3 {
+  font-size: clamp(1.35rem, 1.8vw, 1.6rem);
+  margin-bottom: 0.5rem;
+}
+
+.home-page .featured-material-copy p {
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 1000px) {
+  .home-page .featured-materials-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .home-page .featured-materials-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.metal-cards-compact .metal-card {
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow var(--medium) ease, transform var(--medium) ease;
+}
+
+.metal-cards-compact .metal-card:hover {
+  box-shadow: 0 14px 36px rgba(16, 42, 67, 0.1);
+  transform: translateY(-2px);
+}
+
+.metal-cards-compact .metal-card p:last-child {
+  color: var(--muted);
+  margin: 0;
 }

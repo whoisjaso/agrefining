@@ -23,13 +23,13 @@ export const areaPages = [
       ["Local Landmarks", "<p>From Hobby Airport, head east on Airport Blvd. toward the Gulf Freeway. After you pass Monroe Road, we are on the way to the freeway. If you reach the Gulf Freeway, you have gone too far. The historic 1940 Air Terminal Museum on Travelair Street sits on the west side of the airport.</p>"],
       ["Who We Help in Southeast Houston", "<ul><li>Families with inherited sterling flatware, tea sets, or coin collections</li><li>Neighbors selling old 90% silver dimes, quarters, and half dollars</li><li>Dental offices, clinics, and labs with silver-bearing film or scrap</li><li>Jewelers and repair shops with silver oxide watch batteries or bench scrap</li><li>Shops and plants along the Gulf Freeway with silver solder, contacts, or wire</li></ul>"],
       ["What To Bring", bring],
-      ["Visit or Schedule a Pickup", `${visit}<p>Qualifying business lots in southeast Houston may be picked up. We confirm the material and schedule first.</p>`]
+      ["Visit or Schedule a Pickup", `${visit}<p>Business lots in southeast Houston may be picked up. We confirm the material and schedule first.</p>`]
     ],
     faqs: [
       ["Where is AG Refining near Hobby Airport?", "9125 Airport Blvd., Suite B-1, Houston, TX 77061. It is on Airport Blvd. east of Hobby Airport, between Monroe Road and the Gulf Freeway."],
       ["Do I need an appointment?", "Please call (281) 898-2719 first so we can confirm what you have and that someone is ready to review it."],
       ["Do you buy silver coins from Park Place and Meadowbrook residents?", "Yes. We review silver coins, sterling, and flatware from anyone in the area. Bring a photo ID."],
-      ["Can you pick up from a business near Hobby?", "Pickup may be available for qualifying business lots. Call with the material type and amount."]
+      ["Can you pick up from a business near Hobby?", "Pickup may be available for business lots. Call with the material type and amount."]
     ],
     sources: [law, ftc],
     related: ["sell-estate-silver-houston", "sell-silver-coins-houston", "guides/how-silver-is-valued"]
@@ -46,7 +46,7 @@ export const areaPages = [
     sections: [
       ["How To Get Here From South Houston", "<p>Take College Avenue west toward the Gulf Freeway (I-45). Once you cross the freeway, College Avenue becomes Airport Blvd. Our office is about half a mile past the freeway. The drive is about 1.6 miles and usually takes a few minutes without traffic.</p>"],
       ["What South Houston Residents Bring Us", "<ul><li>Sterling flatware and serving pieces marked 925 or Sterling</li><li>Silver dimes, quarters, and half dollars dated 1964 or earlier</li><li>Kennedy half dollars from 1965 to 1970, which contain 40% silver</li><li>Silver bars and rounds</li><li>Mixed drawers that have not been sorted. We pick out the sterling with you</li></ul>"],
-      ["Local Businesses", "<p>Shops, dental offices, and small manufacturers in South Houston can call about silver solder, contacts, X-ray film, or silver oxide batteries. Pickup may be available for qualifying lots.</p>"],
+      ["Local Businesses", "<p>Shops, dental offices, and small manufacturers in South Houston can call about silver solder, contacts, X-ray film, or silver oxide batteries. Pickup may be available for lots.</p>"],
       ["What To Bring", bring],
       ["Hours and Location", visit]
     ],
@@ -77,7 +77,7 @@ export const areaPages = [
     ],
     faqs: [
       ["How do I get to AG Refining from Clear Lake?", "Take the Gulf Freeway (I-45) north to Airport Blvd. and turn west. The trip is about 12 to 15 miles from most of Clear Lake."],
-      ["Do you pick up in Clear Lake?", "Pickup may be available for qualifying business lots. Call (281) 898-2719 to confirm."],
+      ["Do you pick up in Clear Lake?", "Pickup may be available for business lots. Call (281) 898-2719 to confirm."],
       ["Is my silver worth the drive?", "Call first and describe it. We will tell you honestly whether it makes sense to come in."]
     ],
     sources: [law, ftc],
@@ -102,12 +102,12 @@ export const localServiceAreas = {
     localSections: [
       ["How To Get Here From Pasadena", `<p>Head west on Spencer Highway, then follow College Avenue west across the Gulf Freeway (I-45). Past the freeway, College Avenue becomes Airport Blvd. Our office is about half a mile past the freeway, before Monroe Road.</p><ul><li><strong>Strawberry Park, on Strawberry Road:</strong> about 4.7 miles, about 9 minutes</li><li><strong>Pasadena City Hall, 1149 Ellsworth Drive:</strong> about 6 miles, about 11 minutes, using Shaver Street to Spencer Highway</li><li><strong>San Jacinto College Central Campus, 8060 Spencer Hwy.:</strong> about 9.7 miles, about 18 minutes, straight down Spencer Highway</li></ul>${localNote}`],
       ["What Pasadena Families Bring Us", "<ul><li>Sterling flatware, tea sets, and serving pieces marked 925 or Sterling</li><li>Silver dimes, quarters, and half dollars dated 1964 or earlier</li><li>Silver bars and rounds</li><li>Inherited estate silver that has not been sorted yet. We sort it with you</li></ul>"],
-      ["Pasadena Businesses", "<p>Labs, dental offices, clinics, and industrial shops in Pasadena can call about X-ray and NDT film, silver solder, contacts, lab silver, or silver oxide batteries. Pickup may be available for qualifying lots. We confirm the material and schedule first.</p>"]
+      ["Pasadena Businesses", "<p>Labs, dental offices, clinics, and industrial shops in Pasadena can call about X-ray and NDT film, silver solder, contacts, lab silver, or silver oxide batteries. Pickup may be available for lots. We confirm the material and schedule first.</p>"]
     ],
     faqs: [
       ["How far is AG Refining from Pasadena?", "About 6 miles from Pasadena City Hall, roughly 11 minutes without traffic, using Spencer Highway, College Avenue, and Airport Blvd."],
       ["Do you buy silver from Pasadena residents or only businesses?", "Both. We review sterling, silver coins, flatware, and bars from individuals and families, and we work with businesses. Bring a government-issued photo ID."],
-      ["Do you pick up in Pasadena?", "Pickup may be available for qualifying business lots. Call (281) 898-2719 with the material type and amount."],
+      ["Do you pick up in Pasadena?", "Pickup may be available for business lots. Call (281) 898-2719 with the material type and amount."],
       ["Do I need an appointment?", "Please call (281) 898-2719 before you come so we can confirm what you have and that someone is ready to review it."],
       ["Do you speak Spanish?", "Yes. Hablamos español."]
     ]
@@ -123,12 +123,12 @@ export const localServiceAreas = {
     localSections: [
       ["How To Get Here From Pearland", `<p><strong>From Pearland City Hall and east Pearland:</strong> take Pearland Parkway north, continue north on Monroe Road to Airport Blvd., and turn east.</p><p><strong>From Old Town Pearland:</strong> take Main Street (State Highway 35) north. It becomes Telephone Road. Turn east on Almeda-Genoa Road, then north on Monroe Road to Airport Blvd., and turn east.</p><ul><li><strong>Main Street and Broadway, Old Town Pearland:</strong> about 8 miles, about 14 minutes</li><li><strong>Pearland City Hall, 3519 Liberty Drive:</strong> about 8.7 miles, about 17 minutes</li><li><strong>Pearland Town Center, on Broadway at State Highway 288:</strong> about 15 miles, about 24 minutes, using State Highway 288 and Beltway 8 to Monroe Road</li></ul>${localNote}`],
       ["What Pearland Families Bring Us", "<ul><li>Sterling flatware and serving pieces from family estates</li><li>Silver coins and coin collections, including pre-1965 dimes, quarters, and half dollars</li><li>Silver bars and rounds</li><li>Mixed drawers that have not been sorted. We pick out the sterling with you</li></ul>"],
-      ["Pearland Businesses", "<p>Dental offices, clinics, labs, and repair shops in Pearland can call about X-ray film, dental scrap, silver solder, or silver oxide watch batteries. Pickup may be available for qualifying lots. We confirm the material and schedule first.</p>"]
+      ["Pearland Businesses", "<p>Dental offices, clinics, labs, and repair shops in Pearland can call about X-ray film, dental scrap, silver solder, or silver oxide watch batteries. Pickup may be available for lots. We confirm the material and schedule first.</p>"]
     ],
     faqs: [
       ["How far is AG Refining from Pearland?", "About 8 to 9 miles from central Pearland, roughly 15 to 20 minutes without traffic, using Pearland Parkway or Telephone Road, then Monroe Road to Airport Blvd."],
       ["Do you buy silver from Pearland residents or only businesses?", "Both. We review sterling, silver coins, flatware, and bars from individuals and families, and we work with businesses. Bring a government-issued photo ID."],
-      ["Do you pick up in Pearland?", "Pickup may be available for qualifying business lots. Call (281) 898-2719 with the material type and amount."],
+      ["Do you pick up in Pearland?", "Pickup may be available for business lots. Call (281) 898-2719 with the material type and amount."],
       ["Do I need an appointment?", "Please call (281) 898-2719 before you come so we can confirm what you have and that someone is ready to review it."],
       ["Do you speak Spanish?", "Yes. Hablamos español."]
     ]

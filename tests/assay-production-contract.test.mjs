@@ -74,7 +74,7 @@ test("the hero boundary includes nested sections before locating the following i
 test("the deployable homepage hero states the approved V2 value proposition", () => {
   const { hero } = homepageHero();
 
-  assert.match(hero, /<h1>Houston Silver Buyer, Valued Precisely\.<\/h1>/);
+  assert.match(hero, /<h1>Houston Gold And Silver Buyer, Valued Precisely\.<\/h1>/);
 });
 
 test("the deployable homepage hero presents its single approved action", () => {
@@ -111,7 +111,7 @@ test("the deployable homepage hero uses a permanent cinematic poster and two def
 
 test("the deployable homepage keeps its supported proof points in the band below the hero", () => {
   const { hero } = homepageHero();
-  const requiredProof = ["Houston-Based", "Free Qualifying Pickup", "On-Site Weighing", "Confirmed Payment Terms"];
+  const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh And Pay In One Visit"];
   const ledger = readFileSync(join(dist, "index.html"), "utf8").match(/<div class="trust-ledger">[\s\S]*?<\/div>\s*<\/div>/)?.[0] || "";
 
   assert.doesNotMatch(hero, /hero-proof-rail/, "the hero stays minimal");
@@ -161,10 +161,10 @@ test("the permanent hero poster decodes at its first-paint dimensions within bud
   assert.ok(statSync(path).size <= 300 * 1024, `${name} exceeds the 300 KiB first-paint budget`);
 });
 
-test("build output keeps authoring state private and retains the 59-document route contract", () => {
+test("build output keeps authoring state private and retains the 60-document route contract", () => {
   const files = walk(dist);
   const html = files.filter((path) => path.endsWith(".html") && !isPrivateApp(path));
-  assert.equal(html.length, 59);
+  assert.equal(html.length, 60);
   assert.ok(existsSync(join(root, "assets", "material-masters")), "committed source masters must remain available to authors");
   assert.equal(existsSync(join(dist, "assets", "material-masters")), false, "source masters must not be published");
 

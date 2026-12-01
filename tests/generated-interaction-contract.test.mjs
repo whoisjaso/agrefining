@@ -252,7 +252,7 @@ function generatedDisplayAtWidth(selector, width, inputProfile, defaultDisplay) 
 }
 
 test("the generated contract covers every published HTML document", () => {
-  assert.equal(htmlDocuments.length, 59);
+  assert.equal(htmlDocuments.length, 60);
 });
 
 test("every generated route authors eyebrow, small-label, H2, and H3 copy in Title Case", () => {
@@ -458,14 +458,15 @@ test("the pickup form is one question per screen and still works as a plain form
     ["email", "Want A Confirmation By Email?"]
   ], "phone comes right after the name so a drop-off still leaves a number");
   const tiles = (name) => [...form.matchAll(new RegExp(`<input id="[^"]+" type="radio" name="${name}" value="([^"]+)"`, "g"))].map((match) => match[1]);
-  assert.deepEqual(tiles("material"), ["scrap_silver", "silver_coins", "dental_material", "industrial_silver", "unknown"], "tiles post the endpoint's own material values");
+  assert.deepEqual(tiles("material"), ["gold", "scrap_silver", "platinum", "silver_coins", "dental_material", "industrial_silver", "unknown"], "tiles post the endpoint's own material values");
   assert.deepEqual(tiles("quantity"), ["A few pieces", "A box or bag", "Business volume"]);
   // The seller chooses how to complete the sale; the shop is the buyer.
   assert.deepEqual(tiles("location"), ["Bring it to the shop", "Dennis comes to me"]);
   assert.match(form, />Bring It To The Shop<small>9125 Airport Blvd\.<\/small>/);
   assert.match(form, />Dennis Comes To Me<small>For Larger Lots<\/small>/);
   assert.doesNotMatch(form, /Pickup Or Drop-Off|Drop-off/i);
-  assert.doesNotMatch(form, />\s*Gold\s*</, "no gold tile until the owner confirms gold in writing");
+  assert.match(form, />Gold</, "Gold is featured, approved by Dennis on Nov 30, 2026");
+  assert.match(form, />Platinum \/ Palladium</);
   const nameStep = form.match(/data-flow-step="name">[\s\S]*?<\/fieldset>/)?.[0] || "";
   assert.match(nameStep, /<input id="first_name" name="first_name"[^>]*autocomplete="given-name"[^>]*required/);
   assert.match(nameStep, /<input id="last_name" name="last_name"[^>]*autocomplete="family-name"[^>]*required/);

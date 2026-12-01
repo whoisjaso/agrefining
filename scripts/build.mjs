@@ -42,7 +42,7 @@ const geoCoordinates = { latitude: 29.6522061, longitude: -95.2579947 };
 const indexNowKey = "c8325a3fa9a6acb1e94923fd669bb439";
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION || "";
 const bingSiteVerification = process.env.BING_SITE_VERIFICATION || "";
-const businessDescription = "AG Refining is a family-owned silver buyer in Houston, Texas. We purchase qualifying scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from individuals, families, and estates, and from commercial, industrial, medical, educational, and business accounts across the Houston Metro Area, with free qualifying pickup and on-site weighing.";
+const businessDescription = "AG Refining is a family-owned gold and silver buyer in Houston, Texas. We buy gold jewelry, gold coins, platinum, palladium, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from individuals, families, and estates, and from commercial, industrial, medical, educational, and business accounts across the Houston Metro Area, with free pickup and on-site weighing.";
 const phoneDisplay = "(281) 898-2719";
 const phoneHref = "+12818982719";
 const email = "dennis@agrefining.com";
@@ -310,32 +310,32 @@ const materialPages = [
   {
     path: "scrap-silver-jewelry",
     title: "Scrap Silver Jewelry Buyer in Houston | AG Refining",
-    description: "Sell scrap silver jewelry in Houston. AG Refining offers clear weighing, honest pricing, free qualifying pickup, and fast payment.",
+    description: "Sell scrap silver jewelry in Houston. AG Refining offers clear weighing, honest pricing, free pickup, and fast payment.",
     eyebrow: "Scrap silver jewelry",
     heading: "Sell scrap silver jewelry with a clear process.",
-    intro: "AG Refining buys qualifying silver jewelry from Houston businesses and commercial accounts. Tell us what you have, and we will explain the next step.",
+    intro: "AG Refining buys silver jewelry from Houston businesses and commercial accounts. Tell us what you have, and we will explain the next step.",
     image: "material-silver-jewelry-1280.webp",
     imageAlt: "Sorted silver jewelry, flatware, wire, and silver scrap",
     answerHeading: "We buy silver for its recoverable metal.",
     answerText: "Broken, worn, outdated, or mixed silver jewelry may still have value. The amount depends on the material, weight, silver content, and current market price.",
     details: [
-      ["What we review", "Sterling jewelry, broken silver items, silver findings, flatware, coins, and other qualifying silver-bearing pieces."],
+      ["What we review", "Sterling jewelry, broken silver items, silver findings, flatware, coins, and other silver-bearing pieces."],
       ["What to share", "Tell us the weight, visible markings, condition, source, and whether the lot is sorted or mixed."],
-      ["How pickup works", "Free pickup may be available for qualifying commercial accounts in the Houston Metro Area. We confirm the material and schedule first."]
+      ["How pickup works", "Free pickup may be available for commercial accounts in the Houston Metro Area. We confirm the material and schedule first."]
     ],
     faqs: [
       ["Do you buy broken silver jewelry?", "Yes. Broken or worn jewelry may qualify if it contains recoverable silver."],
       ["Do markings matter?", "Yes. Marks such as sterling or 925 can help with the first review, but the material still needs to be checked."],
-      ["Can you pick up from my business?", "Free pickup may be available for qualifying commercial accounts in the Houston Metro Area."]
+      ["Can you pick up from my business?", "Free pickup may be available for commercial accounts in the Houston Metro Area."]
     ]
   },
   {
     path: "industrial-x-ray-silver-recycling",
     title: "Industrial NDT Film Silver Recycling in Houston | AG Refining",
-    description: "Recycle qualifying industrial NDT film in Houston with AG Refining. Get clear guidance, free qualifying pickup, and on-site weighing.",
+    description: "Recycle industrial NDT film in Houston with AG Refining. Get clear guidance, free pickup, and on-site weighing.",
     eyebrow: "Industrial NDT film",
     heading: "Recover silver from industrial NDT film.",
-    intro: "AG Refining works with Houston companies that have qualifying industrial NDT film and related silver-bearing imaging material.",
+    intro: "AG Refining works with Houston companies that have industrial NDT film and related silver-bearing imaging material.",
     image: "material-industrial-xray-1280.webp",
     imageAlt: "Industrial radiographic film prepared for silver recovery review",
     answerHeading: "Old film can hold recoverable silver.",
@@ -343,11 +343,11 @@ const materialPages = [
     details: [
       ["Common sources", "Oil and gas testing, weld inspection, aerospace work, manufacturing, laboratories, and non-destructive testing programs."],
       ["Records and privacy", "Remove protected, private, or controlled records before transfer. Do not upload private images or records through the public form."],
-      ["Pickup planning", "For qualifying commercial lots, AG Refining can discuss free pickup, on-site weighing, and the right handling plan."]
+      ["Pickup planning", "For commercial lots, AG Refining can discuss free pickup, on-site weighing, and the right handling plan."]
     ],
     faqs: [
-      ["Do you take industrial radiography film?", "Qualifying industrial and NDT film can be reviewed. Contact us before moving the material."],
-      ["Can you pick up a large archive?", "Free pickup may be available for qualifying commercial lots in the Houston Metro Area."],
+      ["Do you take industrial radiography film?", "Industrial and NDT film can be reviewed. Contact us before moving the material."],
+      ["Can you pick up a large archive?", "Free pickup may be available for commercial lots in the Houston Metro Area."],
       ["Should I send sample images online?", "No. Do not send protected, private, or controlled records through the public form."]
     ]
   },
@@ -382,7 +382,7 @@ const materialPages = [
     description: "Sell silver flake in Houston with an evaluation based on confirmed silver content, purity, weight, condition, and current market values.",
     eyebrow: "Silver flake buyer Houston",
     heading: "Sell silver flake in Houston.",
-    intro: "AG Refining buys qualifying silver flake from manufacturers, electronics companies, laboratories, metal finishers, and industrial facilities. We review the material, explain the offer, and make the process easy to follow.",
+    intro: "AG Refining buys silver flake from manufacturers, electronics companies, laboratories, metal finishers, and industrial facilities. We review the material, explain the offer, and make the process easy to follow.",
     image: "material-silver-flake-1280.webp",
     imageAlt: "Silver flake and clean silver-bearing production material prepared for review",
     answerHeading: "Unused silver flake may still hold strong value.",
@@ -407,11 +407,11 @@ const materialPages = [
     reasons: [
       ["Market-based offers", "We consider confirmed silver content, purity, weight, condition, and the current silver market."],
       ["Clear material review", "We explain what information is needed and how the lot will be evaluated."],
-      ["Commercial service", "Qualifying Houston lots may be eligible for mobile review, pickup, and prompt payment."],
+      ["Commercial service", "Houston lots may be eligible for mobile review, pickup, and prompt payment."],
       ["Repeat-lot planning", "We can discuss a simple plan for approved, ongoing production material."]
     ],
     faqs: [
-      ["What silver flake does AG Refining buy?", "We review qualifying industrial, conductive, electronics-grade, laboratory, surplus, and production silver flake."],
+      ["What silver flake does AG Refining buy?", "We review industrial, conductive, electronics-grade, laboratory, surplus, and production silver flake."],
       ["Can you identify unknown powder?", "Start by sharing labels, the safety data sheet, source, weight, and container condition. Do not open or move unknown material before review."],
       ["Do you offer mobile service?", "Mobile service may be available after we confirm the material, quantity, location, and schedule."],
       ["How is the offer set?", "The offer depends on confirmed silver content, purity, weight, condition, and current market values."]
@@ -442,7 +442,7 @@ const materialPages = [
       "Silver-bearing samples",
       "Silver-coated laboratory components",
       "Research and surplus silver materials",
-      "Qualifying precious-metal laboratory material"
+      "Precious-metal laboratory material"
     ],
     audienceHeading: "Service for Houston research and industry.",
     audienceText: "We work with research facilities, universities, medical laboratories, manufacturers, and commercial teams that have approved silver-bearing material.",
@@ -453,10 +453,10 @@ const materialPages = [
       ["Professional review", "We use the material records, form, weight, and condition to plan the evaluation."],
       ["Clear communication", "We explain what can be reviewed and what must follow another handling path."],
       ["Fair pricing", "Approved lots receive an offer based on confirmed recoverable silver and current market values."],
-      ["Houston service", "Qualifying commercial lots may be eligible for pickup and prompt payment."]
+      ["Houston service", "Commercial lots may be eligible for pickup and prompt payment."]
     ],
     faqs: [
-      ["What laboratory silver do you buy?", "We review qualifying clean silver scrap, compounds, solutions, powders, flakes, coated parts, samples, and surplus inventory."],
+      ["What laboratory silver do you buy?", "We review clean silver scrap, compounds, solutions, powders, flakes, coated parts, samples, and surplus inventory."],
       ["Can I send an unknown solution?", "No. Do not ship or move it. Share the label, safety data sheet, source, amount, and container condition for review first."],
       ["Do you take hazardous waste?", "AG Refining does not automatically accept hazardous or regulated waste. The material must be identified and approved before transfer."],
       ["Can you come to our laboratory?", "Pickup may be available after the material, quantity, location, handling needs, and schedule are confirmed."]
@@ -472,7 +472,7 @@ const materialPages = [
     description: "Sell silver solder in Houston with evaluations based on alloy, silver content, weight, condition, and current market values.",
     eyebrow: "Silver solder buyer Houston",
     heading: "Sell silver solder in Houston.",
-    intro: "AG Refining buys qualifying silver solder from manufacturers, machine shops, HVAC and plumbing companies, electrical contractors, jewelers, fabricators, and industrial businesses.",
+    intro: "AG Refining buys silver solder from manufacturers, machine shops, HVAC and plumbing companies, electrical contractors, jewelers, fabricators, and industrial businesses.",
     image: "material-silver-solder-1280.webp",
     imageAlt: "Silver solder rods, wire, and clean fabrication offcuts prepared for review",
     answerHeading: "Silver solder can contain more than silver.",
@@ -498,10 +498,10 @@ const materialPages = [
       ["Accurate identification", "Alloy markings and records help us confirm the right evaluation path."],
       ["Market-based pricing", "Offers reflect confirmed silver content, lot weight, condition, and current silver values."],
       ["Fast, clear service", "We explain the offer and payment timing before you approve the sale."],
-      ["Mobile options", "Qualifying commercial lots may be eligible for on-site review or pickup."]
+      ["Mobile options", "Commercial lots may be eligible for on-site review or pickup."]
     ],
     faqs: [
-      ["What silver solder do you buy?", "We review qualifying wire, rods, brazing alloys, paste, clean offcuts, production scrap, and surplus inventory."],
+      ["What silver solder do you buy?", "We review wire, rods, brazing alloys, paste, clean offcuts, production scrap, and surplus inventory."],
       ["Why do you need the alloy number?", "Silver content and other metals can vary widely. The alloy number or safety data sheet helps identify the material."],
       ["Can you pick up from my shop?", "Pickup may be available after the material, weight, location, and schedule are confirmed."],
       ["How is the offer calculated?", "The offer depends on the confirmed alloy, silver content, weight, condition, and current market."]
@@ -514,10 +514,10 @@ const materialPages = [
     layout: "long-material",
     path: "silver-oxide-watch-battery-recycling-houston",
     title: "Silver Oxide Watch Battery Recycling Houston | AG Refining",
-    description: "Recycle silver oxide watch batteries in Houston with material review, qualifying pickup, and recovery based on confirmed content and condition.",
+    description: "Recycle silver oxide watch batteries in Houston with material review, pickup, and recovery based on confirmed content and condition.",
     eyebrow: "Silver oxide watch battery recycling Houston",
     heading: "Recycle silver oxide watch batteries in Houston.",
-    intro: "AG Refining reviews commercial quantities of qualifying silver oxide button cells from watch shops, jewelers, distributors, hospitals, manufacturers, and recyclers.",
+    intro: "AG Refining reviews commercial quantities of silver oxide button cells from watch shops, jewelers, distributors, hospitals, manufacturers, and recyclers.",
     image: "material-watch-batteries-real-1280.webp",
     imageAlt: "Sorted silver oxide watch batteries arranged by code and size",
     answerHeading: "Sorting protects the value of the lot.",
@@ -530,7 +530,7 @@ const materialPages = [
       "Commercial button-cell inventory",
       "Obsolete silver oxide battery stock",
       "Manufacturing and distributor lots",
-      "Qualifying pallet and container quantities"
+      "Pallet and container quantities"
     ],
     audienceHeading: "A commercial recovery program.",
     audienceText: "We serve watch repair shops, jewelry stores, hospitals, distributors, manufacturers, recycling companies, and other approved commercial accounts.",
@@ -541,7 +541,7 @@ const materialPages = [
       ["Precious-metal focus", "We review identified silver oxide cells for recoverable silver."],
       ["Clear lot guidance", "We explain the sorting and records needed before transfer."],
       ["Market-based pricing", "Approved lots are valued from confirmed material, weight, condition, and current silver values."],
-      ["Commercial support", "Qualifying Houston lots may be eligible for scheduled pickup and prompt payment."]
+      ["Commercial support", "Houston lots may be eligible for scheduled pickup and prompt payment."]
     ],
     faqs: [
       ["Do all watch batteries contain silver?", "No. Battery chemistry and markings must be confirmed."],
@@ -556,10 +556,10 @@ const materialPages = [
   {
     path: "medical-x-ray-recycling",
     title: "Medical X-Ray Film Recycling in Houston | AG Refining",
-    description: "Request medical X-ray film recycling in Houston. AG Refining reviews qualifying film, pickup needs, and on-site weighing.",
+    description: "Request medical X-ray film recycling in Houston. AG Refining reviews film, pickup needs, and on-site weighing.",
     eyebrow: "Medical X-ray film",
-    heading: "Clear old film and recover qualifying silver.",
-    intro: "Hospitals, clinics, dental offices, and imaging centers can request a review of qualifying silver-bearing X-ray film.",
+    heading: "Clear old film and recover silver.",
+    intro: "Hospitals, clinics, dental offices, and imaging centers can request a review of silver-bearing X-ray film.",
     image: "material-medical-xray-1280.webp",
     imageAlt: "Medical X-ray film and storage sleeves organized for review",
     answerHeading: "Patient privacy comes before pickup.",
@@ -570,23 +570,23 @@ const materialPages = [
       ["Before pickup", "Your organization must confirm its own retention, privacy, and disposal duties before material leaves the site."]
     ],
     faqs: [
-      ["Do you recycle medical X-ray film?", "Qualifying traditional silver-bearing film can be reviewed."],
+      ["Do you recycle medical X-ray film?", "Traditional silver-bearing film can be reviewed."],
       ["Can I upload patient images?", "No. Do not upload or email protected patient information through this website."],
-      ["Do you provide free pickup?", "Free pickup may be available for qualifying commercial projects in the Houston Metro Area."]
+      ["Do you provide free pickup?", "Free pickup may be available for commercial projects in the Houston Metro Area."]
     ]
   },
   {
     layout: "long-material",
     path: "scrap-silver-buyer-houston",
     title: "Scrap Silver Buyer Houston | Sell Scrap Silver | AG Refining",
-    description: "Sell scrap silver in Houston with AG Refining. Free qualifying pickup, on-site weighing, and offers based on confirmed material and current market values.",
+    description: "Sell scrap silver in Houston with AG Refining. Free pickup, on-site weighing, and offers based on confirmed material and current market values.",
     eyebrow: "Scrap silver buyer Houston",
     heading: "Turn your scrap silver into cash.",
-    intro: "AG Refining buys qualifying scrap silver from commercial, industrial, medical, and manufacturing businesses across Houston. We make the process simple, clear, and easy to follow.",
+    intro: "AG Refining buys scrap silver from commercial, industrial, medical, and manufacturing businesses across Houston. We make the process simple, clear, and easy to follow.",
     image: "material-sterling-hollowware-1280.webp",
     imageAlt: "Industrial scrap silver wire, sheet, contacts, and clean offcuts",
     answerHeading: "Know the material and weight before you sell.",
-    answerText: "We review the silver content, type, weight, condition, and current market. Qualifying pickups may include on-site weighing so you can see the weight before you accept the offer.",
+    answerText: "We review the silver content, type, weight, condition, and current market. Pickups may include on-site weighing so you can see the weight before you accept the offer.",
     typesHeading: "Scrap silver materials we buy.",
     typesIntro: "We review clean single materials, mixed lots, one-time cleanouts, and repeat production scrap.",
     types: [
@@ -607,14 +607,14 @@ const materialPages = [
     guardrailText: "Mixed, dirty, chemical, powdered, liquid, or unknown material may need a separate review. Share the source, labels, weight, condition, container, and any safety records. Do not move unknown material until the path is confirmed.",
     reasons: [
       ["Professional service", "You get clear communication from the first review through final payment."],
-      ["On-site weighing", "Qualifying pickups can be weighed at your location so you can see the process."],
+      ["On-site weighing", "Pickups can be weighed at your location so you can see the process."],
       ["Market-based pricing", "Offers reflect confirmed material, recoverable silver, weight, condition, and current values."],
-      ["Convenient pickup", "Free pickup may be available for qualifying commercial lots in the Houston Metro Area."]
+      ["Convenient pickup", "Free pickup may be available for commercial lots in the Houston Metro Area."]
     ],
     faqs: [
       ["What types of scrap silver do you buy?", "We review sterling, industrial scrap, electrical contacts, solder, wire, bars, jewelry scrap, laboratory material, and manufacturing scrap."],
-      ["Do you offer free pickup?", "Yes, for qualifying commercial and industrial lots in the Houston Metro Area."],
-      ["Do you weigh materials at my location?", "On-site weighing is available for qualifying pickups."],
+      ["Do you offer free pickup?", "Yes, for commercial and industrial lots in the Houston Metro Area."],
+      ["Do you weigh materials at my location?", "On-site weighing is available for pickups."],
       ["How is the price determined?", "Pricing depends on confirmed material, silver content, purity, weight, condition, and current market values."],
       ["When do I receive payment?", "Payment timing is confirmed with the offer and depends on the approved material and transaction."],
       ["Why choose AG Refining?", "AG Refining is a Houston-based, family-owned company focused on honest pricing, clear service, convenient pickup, and long-term relationships."]
@@ -627,10 +627,10 @@ const materialPages = [
     layout: "long-material",
     path: "dental-scrap-buyer-houston",
     title: "Dental Scrap Buyer Houston | Sell Dental Scrap | AG Refining",
-    description: "Sell dental scrap in Houston with material review, free qualifying pickup, on-site service, and pricing based on confirmed precious-metal content.",
+    description: "Sell dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content.",
     eyebrow: "Dental scrap buyer Houston",
     heading: "Sell your dental scrap with confidence.",
-    intro: "AG Refining reviews qualifying precious-metal dental scrap from dental offices, dental laboratories, orthodontic practices, oral surgeons, universities, and approved healthcare facilities in Houston.",
+    intro: "AG Refining reviews precious-metal dental scrap from dental offices, dental laboratories, orthodontic practices, oral surgeons, universities, and approved healthcare facilities in Houston.",
     image: "material-dental-scrap-1280.webp",
     imageAlt: "Clean dental alloy pieces sorted for a professional material review",
     answerHeading: "Dental scrap can contain several precious metals.",
@@ -645,7 +645,7 @@ const materialPages = [
       "Partial denture frameworks",
       "Gold-filled and silver dental alloys",
       "Platinum and palladium dental alloys",
-      "Qualifying bench sweepings, polishing dust, and refining sweeps"
+      "Bench sweepings, polishing dust, and refining sweeps"
     ],
     audienceHeading: "Service for dental professionals.",
     audienceText: "We work with general and specialty dental practices, oral surgeons, orthodontists, dental laboratories, dental schools, universities, and approved healthcare facilities.",
@@ -659,10 +659,10 @@ const materialPages = [
       ["Long-term support", "We can discuss one-time cleanouts and approved recurring dental-lab material."]
     ],
     faqs: [
-      ["What dental scrap do you buy?", "We review qualifying crowns, bridges, inlays, onlays, copings, sprues, casting buttons, frameworks, alloys, and approved lab scrap."],
+      ["What dental scrap do you buy?", "We review crowns, bridges, inlays, onlays, copings, sprues, casting buttons, frameworks, alloys, and approved lab scrap."],
       ["Can I include extracted teeth or sharps?", "No. Do not include biological material, extracted teeth, sharps, liquids, amalgam, or unknown clinical waste in ordinary pickup."],
       ["Can I send patient information?", "No. Never send patient names, records, or protected information through the website or with the material."],
-      ["Do you offer free pickup?", "Free pickup may be available for qualifying dental practices and laboratories after the lot is reviewed."],
+      ["Do you offer free pickup?", "Free pickup may be available for dental practices and laboratories after the lot is reviewed."],
       ["When is payment made?", "Payment timing is confirmed with the offer and depends on the approved material and transaction."]
     ],
     materialQuery: "dental_material",
@@ -673,37 +673,37 @@ const materialPages = [
     layout: "xray-hub",
     path: "x-ray-recycling-services-houston",
     title: "X-Ray Recycling Services Houston | X-Ray Film Recycling | AG Refining",
-    description: "Houston X-ray recycling services for qualifying medical and industrial film, with handling planning, silver recovery review, and professional service.",
+    description: "Houston X-ray recycling services for medical and industrial film, with handling planning, silver recovery review, and professional service.",
     eyebrow: "X-ray recycling services Houston",
     heading: "Secure X-ray film recycling in Houston.",
-    intro: "AG Refining reviews qualifying medical and dental X-ray film, plus industrial NDT film, for silver recovery. We help Houston organizations plan a clear, secure, and responsible recycling process.",
+    intro: "AG Refining reviews medical and dental X-ray film, plus industrial NDT film, for silver recovery. We help Houston organizations plan a clear, secure, and responsible recycling process.",
     image: "material-industrial-xray-1280.webp",
     imageAlt: "Medical X-ray film and industrial NDT film prepared for recycling",
     answerHeading: "Traditional X-ray film may contain recoverable silver.",
     answerText: "Digital images do not contain recoverable silver film. Tell us the film type, quantity, date range, storage method, and whether the records are cleared for destruction.",
     faqs: [
-      ["What X-ray film do you recycle?", "We review qualifying traditional medical, dental, industrial radiographic, and NDT film. Digital images are not silver-bearing film."],
+      ["What X-ray film do you recycle?", "We review traditional medical, dental, industrial radiographic, and NDT film. Digital images are not silver-bearing film."],
       ["Is the service HIPAA compliant?", "Your organization must confirm its own privacy and record-retention duties. We discuss handling, chain-of-custody needs, and available documentation before pickup, but do not make a blanket compliance guarantee."],
       ["Can I upload patient X-rays?", "No. Do not upload or email patient names, record numbers, birth dates, or readable patient images."],
       ["Do you provide destruction records?", "Ask what documentation is available for your project and confirm it in writing before pickup."],
-      ["Do you offer free pickup?", "Free pickup may be available for qualifying commercial projects after the film, quantity, location, security needs, and schedule are reviewed."]
+      ["Do you offer free pickup?", "Free pickup may be available for commercial projects after the film, quantity, location, security needs, and schedule are reviewed."]
     ]
   },
   {
     path: "industrial-silver-scrap",
     title: "Industrial Silver Scrap Buyer in Houston | AG Refining",
-    description: "Sell industrial silver scrap in Houston with AG Refining. Free qualifying pickup, on-site weighing, and honest pricing.",
+    description: "Sell industrial silver scrap in Houston with AG Refining. Free pickup, on-site weighing, and honest pricing.",
     eyebrow: "Industrial silver",
     heading: "A repeatable way to sell industrial silver.",
-    intro: "AG Refining helps Houston plants, shops, and manufacturers sell qualifying silver-bearing production material.",
+    intro: "AG Refining helps Houston plants, shops, and manufacturers sell silver-bearing production material.",
     image: "material-industrial-silver-1280.webp",
     imageAlt: "Industrial silver wire, tubing, sheet, and contacts",
     answerHeading: "Recurring material needs a clear plan.",
     answerText: "Tell us what process creates the material, how often it is produced, how it is stored, and the normal lot size.",
     details: [
-      ["Common material", "Wire, tubing, contacts, sheet, solder, clean offcuts, production scrap, and qualifying silver-bearing parts."],
+      ["Common material", "Wire, tubing, contacts, sheet, solder, clean offcuts, production scrap, and silver-bearing parts."],
       ["Recurring accounts", "AG Refining can review one-time cleanouts and repeat material streams."],
-      ["On-site service", "Qualifying accounts can ask about free pickup, on-site weighing, and fast payment in the Houston Metro Area."]
+      ["On-site service", "Accounts can ask about free pickup, on-site weighing, and fast payment in the Houston Metro Area."]
     ],
     faqs: [
       ["Do you work with manufacturers?", "Yes. Manufacturing and industrial accounts can request a review."],
@@ -853,32 +853,32 @@ const materialPages = [
 ];
 
 const industryPages = [
-  ["hospital-silver-recycling", "Hospital Silver Recycling in Houston", "Hospitals", "medical X-ray film, dental material, lab material, and other qualifying silver-bearing items", "material-medical-xray-1280.webp"],
-  ["dental-lab-silver-recycling", "Dental Lab Silver Recycling in Houston", "Dental laboratories", "qualifying crowns, bridges, inlays, filings, and silver-bearing dental material", "material-dental-scrap-1280.webp"],
-  ["oil-gas-silver-recovery", "Oil and Gas Silver Recovery in Houston", "Oil and gas companies", "industrial NDT film, contacts, and qualifying silver-bearing maintenance or production material", "material-industrial-xray-1280.webp"],
+  ["hospital-silver-recycling", "Hospital Silver Recycling in Houston", "Hospitals", "medical X-ray film, dental material, lab material, and other silver-bearing items", "material-medical-xray-1280.webp"],
+  ["dental-lab-silver-recycling", "Dental Lab Silver Recycling in Houston", "Dental laboratories", "crowns, bridges, inlays, filings, and silver-bearing dental material", "material-dental-scrap-1280.webp"],
+  ["oil-gas-silver-recovery", "Oil and Gas Silver Recovery in Houston", "Oil and gas companies", "industrial NDT film, contacts, and silver-bearing maintenance or production material", "material-industrial-xray-1280.webp"],
   ["manufacturing-silver-recovery", "Manufacturing Silver Recovery in Houston", "Manufacturers", "wire, contacts, sheet, solder, clean offcuts, parts, and recurring production scrap", "material-industrial-silver-1280.webp"],
-  ["university-silver-recycling", "University Silver Recycling in Houston", "Universities", "qualifying lab material, old X-ray film, electronics, batteries, and approved silver-bearing inventory", "material-laboratory-silver-1280.webp"],
-  ["electronics-silver-recovery", "Electronics Silver Recovery in Houston", "Electronics companies", "qualifying contacts, switches, components, solder, and silver-bearing production scrap", "material-silver-solder-1280.webp"]
+  ["university-silver-recycling", "University Silver Recycling in Houston", "Universities", "lab material, old X-ray film, electronics, batteries, and approved silver-bearing inventory", "material-laboratory-silver-1280.webp"],
+  ["electronics-silver-recovery", "Electronics Silver Recovery in Houston", "Electronics companies", "contacts, switches, components, solder, and silver-bearing production scrap", "material-silver-solder-1280.webp"]
 ].map(([path, heading, audience, materials, image]) => ({
   path,
   title: `${heading} | AG Refining`,
-  description: `${heading} with free qualifying pickup, on-site weighing, honest pricing, and direct service from AG Refining.`,
+  description: `${heading} with free pickup, on-site weighing, honest pricing, and direct service from AG Refining.`,
   eyebrow: "Industry service",
   heading,
   intro: `AG Refining helps ${audience.toLowerCase()} review and sell ${materials}.`,
   image,
   imageAlt: `${audience} silver-bearing material prepared for review`,
   answerHeading: `A direct silver service for ${audience.toLowerCase()}.`,
-  answerText: "We come to qualifying Houston accounts, weigh material on-site, explain the offer, and provide fast payment when available.",
+  answerText: "We come to Houston accounts, weigh material on-site, explain the offer, and provide fast payment when available.",
   details: [
     ["Start with the material", `Tell us what you have, the normal quantity, its condition, and whether it is a one-time lot or a repeat stream.`],
-    ["Plan the pickup", "Free pickup may be available for qualifying commercial accounts in the Houston Metro Area. We confirm the lot and schedule first."],
+    ["Plan the pickup", "Free pickup may be available for commercial accounts in the Houston Metro Area. We confirm the lot and schedule first."],
     ["Keep the process clear", "You can see the on-site weight before payment. Final pricing depends on the confirmed material and current silver market values."]
   ],
   faqs: [
     [`Does AG Refining work with ${audience.toLowerCase()}?`, `Yes. ${audience} can request a commercial material review.`],
-    ["Do you offer free pickup?", "Yes, for qualifying commercial and industrial accounts in the Houston Metro Area."],
-    ["Can you weigh material on-site?", "Yes, on-site weighing is available for qualifying pickups."]
+    ["Do you offer free pickup?", "Yes, for commercial and industrial accounts in the Houston Metro Area."],
+    ["Can you weigh material on-site?", "Yes, on-site weighing is available for pickups."]
   ]
 }));
 
@@ -889,20 +889,20 @@ Object.assign(industryPages.find((page) => page.path === "hospital-silver-recycl
 
 const locationPages = [
   ["houston-silver-buyer", "Houston", "the City of Houston", "service-area-houston", "city-houston", "A downtown skyline marks Houston's commercial silver route.", "major", "50% 50%", "Houston refinery corridor and skyline prepared for commercial silver pickup service"],
-  ["silver-buyer-pearland", "Pearland", "Pearland businesses", "service-area-pearland", "city-pearland", "Pearland service supports qualifying south-metro silver pickups with clear scheduling.", "minor", "50% 50%", "Pearland commercial corridor prepared for qualifying silver pickup service"],
+  ["silver-buyer-pearland", "Pearland", "Pearland businesses", "service-area-pearland", "city-pearland", "Pearland service supports south-metro silver pickups with clear scheduling.", "minor", "50% 50%", "Pearland commercial corridor prepared for silver pickup service"],
   ["silver-buyer-pasadena", "Pasadena", "Pasadena businesses", "service-area-pasadena", "city-pasadena", "Pasadena route coverage includes refinery-adjacent industrial silver pickups.", "minor", "50% 50%", "Pasadena industrial skyline prepared for commercial silver pickup service"],
-  ["silver-buyer-sugar-land", "Sugar Land", "Sugar Land businesses", "service-area-sugar-land", "city-sugar-land", "Sugar Land route planning supports commercial silver review before pickup.", "major", "50% 50%", "Sugar Land commercial district prepared for qualifying silver pickup service"],
-  ["silver-buyer-katy", "Katy", "Katy businesses", "service-area-katy", "city-katy", "Katy businesses can confirm silver pickup service before anything moves.", "major", "50% 50%", "Katy commercial district prepared for qualifying silver pickup service"],
+  ["silver-buyer-sugar-land", "Sugar Land", "Sugar Land businesses", "service-area-sugar-land", "city-sugar-land", "Sugar Land route planning supports commercial silver review before pickup.", "major", "50% 50%", "Sugar Land commercial district prepared for silver pickup service"],
+  ["silver-buyer-katy", "Katy", "Katy businesses", "service-area-katy", "city-katy", "Katy businesses can confirm silver pickup service before anything moves.", "major", "50% 50%", "Katy commercial district prepared for silver pickup service"],
   ["silver-buyer-the-woodlands", "The Woodlands", "The Woodlands businesses", "service-area-the-woodlands", "city-the-woodlands", "The Woodlands route serves north-metro silver accounts with scheduled pickup.", "minor", "50% 50%", "The Woodlands business district prepared for commercial silver pickup service"],
-  ["silver-buyer-conroe", "Conroe", "Conroe businesses", "service-area-conroe", "city-conroe", "Conroe coverage extends silver pickup service across Montgomery County accounts.", "full", "50% 50%", "Conroe commercial corridor prepared for qualifying silver pickup service"]
+  ["silver-buyer-conroe", "Conroe", "Conroe businesses", "service-area-conroe", "city-conroe", "Conroe coverage extends silver pickup service across Montgomery County accounts.", "full", "50% 50%", "Conroe commercial corridor prepared for silver pickup service"]
 ].map(([path, city, area, imageBase, emblem, artifactDescription, artifactScale, imageFocus, imageAlt]) => ({
   path,
   city,
   title: `Silver Buyer in ${city}, TX | Free Pickup | AG Refining`,
-  description: `Sell qualifying silver in ${city}. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment.`,
+  description: `Sell silver in ${city}. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment.`,
   eyebrow: "Houston Metro service",
   heading: `${city} silver buyer for commercial accounts.`,
-  intro: `AG Refining serves ${area}. Qualifying commercial accounts can ask for free pickup, on-site weighing, and fast payment.`,
+  intro: `AG Refining serves ${area}. Commercial accounts can ask for free pickup, on-site weighing, and fast payment.`,
   image: `${imageBase}-1280.webp`,
   imageBase,
   imageFocus,
@@ -910,17 +910,17 @@ const locationPages = [
   artifactDescription,
   artifactScale,
   imageAlt,
-  answerHeading: `We come to qualifying businesses in ${city}.`,
+  answerHeading: `We come to businesses in ${city}.`,
   answerText: "You do not have to move a large lot before you know the process. Tell us what you have, and we will confirm whether the pickup qualifies.",
   details: [
-    ["What we buy", "Qualifying scrap silver, industrial silver, dental material, silver oxide batteries, X-ray film, coins, jewelry, and other silver-bearing material."],
+    ["What we buy", "Scrap silver, industrial silver, dental material, silver oxide batteries, X-ray film, coins, jewelry, and other silver-bearing material."],
     ["How pickup works", `We review the material, amount, condition, and location. If the lot qualifies, we schedule pickup in ${city}.`],
-    ["How you get paid", "We weigh qualifying material on-site and provide an offer based on the material and current silver market values. Fast payment is available when the transaction qualifies."]
+    ["How you get paid", "We weigh material on-site and provide an offer based on the material and current silver market values. Fast payment is available when the transaction qualifies."]
   ],
   faqs: [
-    [`Do you pick up silver in ${city}?`, `Yes. Free pickup may be available for qualifying commercial accounts in ${city}.`],
-    ["Do you weigh the material at my location?", "Yes. On-site weighing is available for qualifying pickups."],
-    ["Do you buy from individuals?", "AG Refining reviews individual and business inquiries, but free pickup is focused on qualifying commercial accounts."]
+    [`Do you pick up silver in ${city}?`, `Yes. Free pickup may be available for commercial accounts in ${city}.`],
+    ["Do you weigh the material at my location?", "Yes. On-site weighing is available for pickups."],
+    ["Do you buy from individuals?", "AG Refining reviews individual and business inquiries, but free pickup is focused on commercial accounts."]
   ]
 }));
 
@@ -954,18 +954,18 @@ for (const [path, local] of Object.entries(localServiceAreas)) Object.assign(loc
 
 Object.assign(locationPages.find((page) => page.path === "houston-silver-buyer"), {
   layout: "houston-hub",
-  title: "Houston Silver Buyer | Sell Scrap Silver in Houston | AG Refining",
-  description: "Houston silver buyer near Hobby Airport. Sell scrap silver, sterling, and silver coins with on-site weighing and free pickup for qualifying accounts.",
-  eyebrow: "Houston silver buyer",
-  heading: "Sell your silver with confidence.",
-  intro: "AG Refining helps Houston businesses sell qualifying silver-bearing material. We offer clear evaluations, convenient pickup, on-site weighing, and prompt payment when the transaction qualifies.",
-  answerHeading: "We come to qualifying Houston businesses.",
+  title: "Houston Gold And Silver Buyer | Sell Gold And Silver In Houston | AG Refining",
+  description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, gold coins, scrap silver, sterling, silver coins, and platinum with on-site weighing and free pickup for accounts.",
+  eyebrow: "Houston gold and silver buyer",
+  heading: "Sell your gold and silver with confidence.",
+  intro: "AG Refining buys gold, silver, and platinum from Houston families and businesses. We offer clear evaluations at the live market price, convenient pickup, and on-site weighing. In most transactions, we can weigh and pay in one simple transaction.",
+  answerHeading: "We come to Houston businesses.",
   answerText: "Tell us what you have, how much there is, and where it is. We will review the material and confirm the pickup, weighing, offer, and payment process before anything moves.",
   faqs: [
     ["What types of customers does AG Refining serve?", "We buy silver from individuals, families, and estates, and we work with commercial, industrial, medical, educational, manufacturing, and recycling customers across the Houston Metro Area."],
-    ["Do you offer free pickup?", "Yes, for qualifying commercial and industrial accounts after the material, quantity, location, and schedule are confirmed."],
-    ["Do you weigh materials on-site?", "On-site weighing is available for qualifying pickups so you can see the weight before accepting an offer."],
-    ["When do I get paid?", "Payment timing is confirmed with the offer and depends on the approved material and transaction."],
+    ["Do you offer free pickup?", "Yes, for commercial and industrial accounts after the material, quantity, location, and schedule are confirmed."],
+    ["Do you weigh materials on-site?", "On-site weighing is available for pickups so you can see the weight before accepting an offer."],
+    ["When do I get paid?", "In most transactions, we can weigh and pay in one simple transaction. Lots that need a lab assay are paid when the result is back."],
     ["What areas do you serve?", "This page covers the City of Houston, served from our office near Hobby Airport. The Service Areas page lists every route we cover."]
   ]
 });
@@ -1039,9 +1039,9 @@ function renderNav(locale = "en", homepage = false) {
   <header class="site-header" data-site-header>
     <div class="utility-bar">
       <div class="shell utility-inner">
-        <p>${spanish ? "Houston, Texas <span aria-hidden=\"true\">/</span> Compra y recogida de plata" : "Houston, Texas <span aria-hidden=\"true\">/</span> Silver buying and pickup"}</p>
+        <p class="utility-address">${street}, ${cityLine}</p>
         <div>
-          <a href="tel:${phoneHref}">${phoneDisplay}</a><span></span>
+          <a class="utility-phone" href="tel:${phoneHref}">${phoneDisplay}</a><span></span>
           <a href="mailto:${email}">${email}</a><span></span>
           ${spanish ? '<a href="/" hreflang="en"><span lang="en">English</span></a>' : '<a href="/espanol" hreflang="es">Español</a>'}
         </div>
@@ -1217,14 +1217,14 @@ function renderFooter(locale = "en", path = "") {
     <div class="shell footer-grid">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word">AG Refining</span></a>
-        <p>Houston silver buying and pickup for qualifying commercial, industrial, medical, and business accounts.</p>
+        <p>Houston silver buying and pickup for commercial, industrial, medical, and business accounts.</p>
       </div>
       <div class="footer-navigation">
         ${renderFooterGroups(footerGroupsFor(path))}
       </div>
     </div>
     <div class="shell footer-bottom">
-      <p>Copyright 2026 AG Refining. Free pickup and fast payment depend on material, location, account type, and schedule.</p>
+      <p>Copyright 2026 AG Refining. Free pickup depends on material, location, account type, and schedule. In most transactions, we can weigh and pay in one simple transaction.</p>
     </div>
   </footer>`;
 }
@@ -1314,7 +1314,7 @@ const organizationSchema = {
   alternateName: ["Ag Refining", "AG Refining Houston"],
   legalName: "AG Refining",
   description: businessDescription,
-  slogan: "Houston Silver Buyer, Valued Precisely.",
+  slogan: "Houston Gold And Silver Buyer, Valued Precisely.",
   url: `${siteUrl}/`,
   logo: { "@type": "ImageObject", url: `${siteUrl}/assets/ag-mark-path.svg` },
   image: [`${siteUrl}/assets/v2/og-default-1200x630.jpg`, `${siteUrl}/assets/v2/hero-home-1600.webp`],
@@ -1345,6 +1345,10 @@ const organizationSchema = {
   ],
   knowsLanguage: ["en", "es"],
   knowsAbout: [
+    "Gold buying",
+    "Gold jewelry and gold coin buying",
+    "Platinum and palladium buying",
+    "Gold, silver, and PGM refining",
     "Scrap silver buying",
     "Silver refining",
     "Silver oxide watch battery recycling",
@@ -1360,11 +1364,15 @@ const organizationSchema = {
   ],
   hasOfferCatalog: {
     "@type": "OfferCatalog",
-    name: "Silver materials AG Refining buys",
-    itemListElement: materialPages.map((page) => ({
-      "@type": "Offer",
-      itemOffered: { "@type": "Service", "@id": `${siteUrl}/${page.path}#service`, name: page.title.split(" | ")[0], url: `${siteUrl}/${page.path}` }
-    }))
+    name: "Gold, silver, and platinum AG Refining buys",
+    itemListElement: [
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Gold Buyer in Houston", url: `${siteUrl}/gold-buyer-houston` } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Platinum and Palladium Buying in Houston", url: `${siteUrl}/#refining` } },
+      ...materialPages.map((page) => ({
+        "@type": "Offer",
+        itemOffered: { "@type": "Service", "@id": `${siteUrl}/${page.path}#service`, name: page.title.split(" | ")[0], url: `${siteUrl}/${page.path}` }
+      }))
+    ]
   }
 };
 
@@ -1531,7 +1539,7 @@ function document({
     <meta property="og:image" content="${siteUrl}/assets/${social}">
     <meta property="og:image:width" content="${ogSize(social).w}">
     <meta property="og:image:height" content="${ogSize(social).h}">
-    <meta property="og:image:alt" content="${siteName}: Houston silver buyer with free qualifying pickup and on-site weighing">
+    <meta property="og:image:alt" content="${siteName}: Houston silver buyer with free pickup and on-site weighing">
     <meta property="og:locale" content="${locale === "es" ? "es_US" : "en_US"}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${title}">
@@ -1555,6 +1563,7 @@ function document({
     ${chrome ? `<a class="skip" href="#main">${locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>` : ""}
     ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
+    ${chrome && !homepage ? renderSpotBar(locale) : ""}
     <main id="main">${content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
@@ -1650,21 +1659,61 @@ function serviceAreaEmblem(page, className = "") {
 
 const featuredMaterials = [
   ["Scrap Silver Jewelry", "scrap-silver-jewelry", "Jewelry, flatware, coins, and mixed silver items."],
-  ["Industrial NDT Film", "industrial-x-ray-silver-recycling", "Industrial radiography film from qualifying NDT programs."],
+  ["Industrial NDT Film", "industrial-x-ray-silver-recycling", "Industrial radiography film from NDT programs."],
   ["Silver Coins", "sell-silver-coins-houston", "Single coins, mixed lots, and estate collections evaluated with care."],
   ["Silver Oxide Batteries", "silver-oxide-watch-battery-recycling-houston", "Sorted commercial lots from watch and jewelry businesses."],
-  ["Medical X-Ray Film", "medical-x-ray-recycling", "Qualifying film from medical, dental, and imaging facilities."],
+  ["Medical X-Ray Film", "medical-x-ray-recycling", "Film from medical, dental, and imaging facilities."],
   ["Sterling and Flatware", "silver-flatware-buyer-houston", "Sterling flatware, serving pieces, trays, and estate collections."]
 ];
+
+// Four steps, per the Nov 30, 2026 review: Contact Us, Schedule, Weigh And Pay, We Come To You.
+const payLine = "In most transactions, we can weigh and pay in one simple transaction.";
+const fourSteps = [
+  ["Contact Us", "Call or send the short form. Tell us what you have: gold, silver, platinum, coins, or business material."],
+  ["Schedule", "Pick a time to bring it to the shop, or a pickup time for a larger lot."],
+  ["Weigh & Pay", `We weigh it in front of you and price it at the live market. ${payLine}`],
+  ["We Come To You", "For larger lots and business accounts, we pick up at your home, office, or facility in the Houston Metro Area."]
+];
+// The accepted metals matrix: a plain yes or no, right on the page.
+const acceptedMatrix = [
+  ["Gold jewelry, scrap gold, and charms", true],
+  ["Gold coins and gold bars", true],
+  ["Sterling silver, silver coins, and silver bars", true],
+  ["Scrap and industrial silver", true],
+  ["Platinum and palladium", true],
+  ["Dental gold, dental alloys, and lab scrap", true],
+  ["X-ray and NDT film", true],
+  ["Silver oxide watch batteries", true],
+  ["Silver-plated items", false],
+  ["Costume jewelry and base metals", false],
+  ["Lithium and alkaline batteries", false]
+];
+function renderAcceptedMatrix() {
+  return `<table class="accepted-matrix"><caption class="visually-hidden">Metals and materials AG Refining accepts</caption>
+    <thead><tr><th scope="col">Material</th><th scope="col">We Buy It</th></tr></thead>
+    <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}"><span aria-hidden="true">${yes ? "&#10003;" : "&#10005;"}</span> ${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
+}
+// The live spot price bar: gold, silver, platinum and palladium in dollars per troy ounce, filled in by site.js.
+function renderSpotBar(locale = "en") {
+  const es = locale === "es";
+  const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
+  return `<section class="spot-bar" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
+    <div class="shell spot-inner">
+      <p class="spot-title">${es ? "Precio Spot" : "Live Spot"}<span>${es ? "USD / Onza" : "USD Per Ounce"}</span></p>
+      <ul class="spot-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+    </div>
+  </section>`;
+}
 
 const homeFaqs = [
   ["Where can I sell silver in Houston near Hobby Airport?", `AG Refining buys silver at ${street}, ${cityLine}, near William P. Hobby Airport. Hours are ${hoursLine}. Please call ${phoneDisplay} before visiting.`],
   ["What types of customers does AG Refining serve?", "We buy silver from individuals, families, and estates, and we work with commercial, industrial, medical, educational, manufacturing, and recycling businesses throughout the Houston Metro Area."],
-  ["Do you offer free pickup?", "Yes. We provide free pickup throughout the Houston Metro Area for qualifying commercial and industrial accounts."],
-  ["Do you weigh materials on-site?", "Yes. We perform on-site weighing for qualifying pickups so you can see the weight before payment."],
-  ["When do I get paid?", "Payment timing is confirmed with the offer and depends on the approved material and transaction."],
+  ["Do you offer free pickup?", "Yes. We provide free pickup throughout the Houston Metro Area for commercial and industrial accounts."],
+  ["Do you weigh materials on-site?", "Yes. We perform on-site weighing for pickups so you can see the weight before payment."],
+  ["Do you buy gold and platinum too?", "Yes. We buy gold jewelry, gold coins, gold and silver charms, scrap gold, and platinum and palladium, along with silver."],
+  ["When do I get paid?", `${payLine} Lots that need a lab assay are paid when the result is back.`],
   ["What areas do you serve?", "We serve Houston, Pearland, Pasadena, Sugar Land, Katy, Cypress, Spring, The Woodlands, Conroe, Humble, Baytown, League City, Friendswood, Missouri City, Richmond, Rosenberg, Tomball, Bellaire, Deer Park, La Porte, Texas City, Galveston, and nearby communities."],
-  ["Why choose AG Refining?", "Customers choose AG Refining for honest pricing, professional service, free qualifying pickup, on-site weighing, and direct Houston-based support."]
+  ["Why choose AG Refining?", "Customers choose AG Refining for honest pricing at the live market price, professional service, free pickup, on-site weighing, and direct Houston-based support."]
 ];
 
 const home = `
@@ -1688,7 +1737,7 @@ const home = `
     <div class="cinematic-hero-overlay" aria-hidden="true"></div>
     <div class="shell hero-commercial-grid">
       <div class="hero-copy">
-        <h1>Houston Silver Buyer, Valued Precisely.</h1>
+        <h1>Houston Gold And Silver Buyer, Valued Precisely.</h1>
         <p class="hero-lede">See The Weight. You Decide.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/contact?intent=pickup">${primaryCta}</a>
@@ -1697,17 +1746,22 @@ const home = `
     </div>
   </section>
 
+  ${renderSpotBar("en")}
+
   <section class="hero-intake-section" aria-labelledby="hero-intake-title">
     <div class="shell">
       <form class="intake-panel" action="/contact" method="get" data-reveal>
         <input type="hidden" name="intent" value="pickup">
         <p class="hero-review-label">Start Here</p>
-        <h2 id="hero-intake-title">What Silver Do You Have?</h2>
+        <h2 id="hero-intake-title">What Are You Selling?</h2>
         <p>Choose the closest type. We will review the details and confirm the next step.</p>
         <label for="hero-material">Material type
           <select id="hero-material" name="material" required>
             <option value="">Select a material</option>
-            <option value="scrap_silver">Scrap silver</option>
+            <option value="gold">Gold</option>
+            <option value="scrap_silver">Silver</option>
+            <option value="platinum">Platinum or palladium</option>
+            <option value="silver_coins">Coins and bars</option>
             <option value="industrial_silver">Industrial silver</option>
             <option value="dental_material">Dental material</option>
             <option value="silver_oxide_batteries">Watch batteries</option>
@@ -1723,18 +1777,18 @@ const home = `
   <div class="trust-ledger">
     <div class="shell trust-line-inner trust-line-four">
       <p>Houston-based</p>
-      <p>Free qualifying pickup</p>
+      <p>Free pickup</p>
       <p>On-site weighing</p>
-      <p>Confirmed payment terms</p>
+      <p>Weigh and pay in one visit</p>
     </div>
   </div>
 
   <section class="section answer-home">
     <div class="shell answer-home-grid">
-      <div><p class="eyebrow">Houston's Trusted Silver Buyer</p><h2>Sell Your Silver with Confidence.</h2></div>
+      <div><p class="eyebrow">Houston's Trusted Gold And Silver Buyer</p><h2>Sell Gold, Silver And Platinum With Confidence.</h2></div>
       <div>
-        <p class="answer-lede">Experience, honesty, and service matter when you sell silver.</p>
-        <p>AG Refining is a family-owned silver buyer based at ${street}, ${cityLine}. We purchase qualifying scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from commercial, industrial, medical, and educational accounts across the Houston Metro Area.</p>
+        <p class="answer-lede">Experience, honesty, and service matter when you sell precious metal.</p>
+        <p>AG Refining is a family-owned gold and silver buyer based at ${street}, ${cityLine}. We buy gold jewelry, gold coins, platinum, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from commercial, industrial, medical, and educational accounts across the Houston Metro Area.</p>
         <p>AG Refining makes the process simple. We help with small commercial lots and large industrial loads. You see the weight, hear the offer, and choose what happens next.</p>
         <div class="inline-actions">
           <a class="text-link" href="/how-it-works">See how it works ${arrow}</a>
@@ -1744,11 +1798,65 @@ const home = `
     </div>
   </section>
 
+  <section class="section metals-featured" aria-labelledby="metals-title">
+    <div class="shell">
+      <div class="section-title-row">
+        <div><p class="eyebrow">What We Buy</p><h2 id="metals-title">Gold, Silver And Platinum.</h2></div>
+        <p class="section-intro-small">Every metal is weighed in front of you and priced at the live market price per troy ounce.</p>
+      </div>
+      <div class="metal-cards">
+        <article class="metal-card metal-gold">
+          <p class="metal-symbol" aria-hidden="true">Au</p><h3>Gold</h3>
+          <ul><li>Gold jewelry, chains, and rings</li><li>Gold coins and bars</li><li>Gold and silver charms</li><li>Class rings and dental gold</li></ul>
+          <a class="text-link" href="/gold-buyer-houston">Sell gold ${arrow}</a>
+        </article>
+        <article class="metal-card metal-silver">
+          <p class="metal-symbol" aria-hidden="true">Ag</p><h3>Silver</h3>
+          <ul><li>Sterling flatware and tea sets</li><li>Silver coins and bars</li><li>Scrap and industrial silver</li><li>X-ray film and watch batteries</li></ul>
+          <a class="text-link" href="/houston-silver-buyer">Sell silver ${arrow}</a>
+        </article>
+        <article class="metal-card metal-platinum">
+          <p class="metal-symbol" aria-hidden="true">Pt</p><h3>Platinum Group Metals</h3>
+          <ul><li>Platinum jewelry</li><li>Platinum and palladium coins and bars</li><li>Dental and lab alloys</li><li>Industrial platinum group metals</li></ul>
+          <a class="text-link" href="#refining">See refining ${arrow}</a>
+        </article>
+      </div>
+      <div class="karat-strip" aria-labelledby="karat-title">
+        <h3 id="karat-title">Gold Content By Karat</h3>
+        <ol class="karat-list">
+          <li><b>24K</b><span>99.9% Gold</span></li>
+          <li><b>22K</b><span>91.7% Gold</span></li>
+          <li><b>18K</b><span>75.0% Gold</span></li>
+          <li><b>14K</b><span>58.5% Gold</span></li>
+          <li><b>10K</b><span>41.7% Gold</span></li>
+        </ol>
+        <p>Look for the stamp inside a ring band or near a clasp. No stamp? We test it before any offer.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section refining-section" id="refining" aria-labelledby="refining-title">
+    <div class="shell">
+      <div class="section-title-row">
+        <div><p class="eyebrow">Refining</p><h2 id="refining-title">Silver, Gold And PGM Refining.</h2></div>
+        <p class="section-intro-small">From a single ring to a business lot, we confirm the metal and its content before we pay.</p>
+      </div>
+      <div class="refining-grid">
+        <div class="refining-columns">
+          <article><h3>Silver Refining</h3><p>Sterling, coin silver, bars, flake, solder, contacts, X-ray and NDT film, and silver oxide batteries from homes, shops, labs, and plants.</p></article>
+          <article><h3>Gold Refining</h3><p>Karat jewelry, scrap gold, dental gold, and gold-bearing shop scrap, paid on confirmed gold content.</p></article>
+          <article><h3>PGM Refining</h3><p>Platinum and palladium jewelry, bars, dental and lab alloys, and industrial material, paid on confirmed content.</p></article>
+        </div>
+        <div class="refining-matrix"><h3>Accepted Metals</h3>${renderAcceptedMatrix()}</div>
+      </div>
+    </div>
+  </section>
+
   <section class="section material-editorial">
     <div class="shell">
       <div class="section-title-row">
         <div><p class="eyebrow">Materials We Buy</p><h2>Start with What You Have.</h2></div>
-        <p class="section-intro-small">Each page explains what to share, what may qualify, and how pickup works.</p>
+        <p class="section-intro-small">Each page explains what to share and how pickup works.</p>
       </div>
       <div class="featured-materials-grid">
         ${featuredMaterials.map(([name, path, copy]) => {
@@ -1772,16 +1880,11 @@ const home = `
   <section class="section assay-process">
     <div class="shell">
       <div class="section-title-row">
-        <div><p class="eyebrow">A Simple Process</p><h2>Six Steps from Silver to Cash.</h2></div>
-        <p class="section-intro-small">You stay informed from the first call to final payment.</p>
+        <div><p class="eyebrow">A Simple Process</p><h2>Four Simple Steps.</h2></div>
+        <p class="section-intro-small">${payLine}</p>
       </div>
-      <div class="process process-six" data-reveal>
-        <article><span>01</span><h3>Contact Us</h3><p>Tell us what silver you have.</p></article>
-        <article><span>02</span><h3>Schedule</h3><p>Choose a pickup time that works.</p></article>
-        <article><span>03</span><h3>We Arrive</h3><p>Our team comes to your location.</p></article>
-        <article><span>04</span><h3>We Weigh</h3><p>See the material weight on-site.</p></article>
-        <article><span>05</span><h3>Get an Offer</h3><p>Review clear, market-based pricing.</p></article>
-        <article><span>06</span><h3>Get Paid</h3><p>Receive fast payment when available.</p></article>
+      <div class="process process-steps process-four" data-reveal>
+        ${fourSteps.map(([h, p], i) => `<article><span>0${i + 1}</span><h3>${h}</h3><p>${p}</p></article>`).join("")}
       </div>
       <a class="button button-secondary process-link" href="/how-it-works">See the full process ${arrow}</a>
     </div>
@@ -1795,13 +1898,13 @@ const home = `
       <div class="industrial-feature-copy" data-reveal>
         <p class="eyebrow">Why Businesses Choose AG Refining</p>
         <h2>We Come to Your Facility.</h2>
-        <p>Qualifying Houston accounts save time and avoid the trouble of moving valuable material before the process is clear.</p>
+        <p>Houston accounts save time and avoid the trouble of moving valuable material before the process is clear.</p>
         <ul class="plain-checks">
           <li>Family-owned, Houston-based company</li>
-          <li>Free pickup for qualifying accounts</li>
+          <li>Free pickup for accounts</li>
           <li>On-site weighing you can see</li>
           <li>Honest, market-based pricing</li>
-          <li>Fast payment when available</li>
+          <li>Weigh and pay in one simple transaction, in most cases</li>
           <li>Commercial and industrial accounts welcome</li>
         </ul>
         <a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
@@ -1859,7 +1962,7 @@ const home = `
 
   <section class="conversion-band">
     <div class="shell" data-reveal>
-      <p class="eyebrow">Ready to Sell Your Silver?</p>
+      <p class="eyebrow">Ready To Sell Gold, Silver Or Platinum?</p>
       <h2>Let Us Come to You.</h2>
       <p>Tell us what you have, how much there is, and where it is located. We will confirm whether the lot qualifies for free pickup.</p>
       <div class="hero-actions hero-actions-center">
@@ -1869,8 +1972,8 @@ const home = `
   </section>`;
 
 writeFileSync(join(out, "index.html"), document({
-  title: "AG Refining | Houston Silver Buyer Near Hobby Airport",
-  description: "Sell silver in Houston with AG Refining. Free pickup, on-site weighing, honest pricing, and payment terms confirmed with the offer.",
+  title: "AG Refining | Houston Gold And Silver Buyer Near Hobby Airport",
+  description: "Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.",
   content: home,
   moduleScripts: ["/cinematic-hero-video.js"],
   bodyClass: "home-page",
@@ -1922,6 +2025,14 @@ function servicePage(page) {
         <aside class="detail-rail"><p class="eyebrow">Local directions</p><h2>Getting Here From ${page.city}.</h2><a class="text-link" href="tel:${phoneHref}">Call ${phoneDisplay} ${arrow}</a></aside>
         <div class="detail-copy">${page.localSections.map(([heading, body]) => `<article data-reveal><h3>${heading}</h3>${body}</article>`).join("")}</div>
       </div>
+    </section>` : ""}
+    ${page.city ? `<section class="section metals-local" aria-labelledby="metals-local-title">
+      <div class="shell"><div class="section-title-row"><div><p class="eyebrow">${page.city}</p><h2 id="metals-local-title">Gold, Silver And Platinum.</h2></div><p class="section-intro-small">${payLine}</p></div>
+        <div class="metal-cards metal-cards-compact">
+          <a class="metal-card metal-gold" href="/gold-buyer-houston"><p class="metal-symbol" aria-hidden="true">Au</p><h3>Sell Gold</h3><p>Jewelry, coins, charms, and scrap gold.</p></a>
+          <a class="metal-card metal-silver" href="/accepted-materials"><p class="metal-symbol" aria-hidden="true">Ag</p><h3>Sell Silver</h3><p>Sterling, coins, bars, and scrap silver.</p></a>
+          <a class="metal-card metal-platinum" href="/#refining"><p class="metal-symbol" aria-hidden="true">Pt</p><h3>Sell Platinum</h3><p>Platinum and palladium, by confirmed content.</p></a>
+        </div></div>
     </section>` : ""}
     <section class="section detail-section">
       <div class="shell detail-grid">
@@ -2261,7 +2372,7 @@ function xrayHubPage(page) {
     ["Recover silver", "Traditional film emulsion may contain silver that can be recovered after the film is approved."],
     ["Clear storage", "Approved recycling can free archive space and reduce the cost of keeping obsolete film."],
     ["Plan secure handling", "We discuss access, packaging, transport, chain of custody, and available documentation before pickup."],
-    ["Schedule local service", "Qualifying Houston projects may be eligible for pickup and a market-based offer."]
+    ["Schedule local service", "Houston projects may be eligible for pickup and a market-based offer."]
   ];
   const content = `
     <section class="page-hero xray-hub-hero">
@@ -2367,7 +2478,7 @@ function xrayHubPage(page) {
 function houstonHubPage(page) {
   const advantages = [
     "Family-owned and Houston-based",
-    "Free pickup for qualifying accounts",
+    "Free pickup for accounts",
     "We come to your facility",
     "On-site weighing when available",
     "Prompt payment for approved sales",
@@ -2392,7 +2503,7 @@ function houstonHubPage(page) {
     ["Contact AG Refining", "Tell us the material, amount, condition, and location."],
     ["Confirm the material", "We review the details and any records needed for safe handling."],
     ["Schedule service", "If the lot qualifies, we plan the pickup or evaluation."],
-    ["Review the weight and offer", "Qualifying lots can be weighed on-site before you accept."],
+    ["Review the weight and offer", "Lots can be weighed on-site before you accept."],
     ["Get paid", "Payment timing is confirmed with the approved offer and transaction."]
   ];
   const content = `
@@ -2552,13 +2663,13 @@ function serviceAreasPage() {
     <div class="city-artifact-copy"><h2>${page.city}</h2><p class="city-artifact-description">${page.artifactDescription}</p><span class="city-artifact-action" data-card-cta>View city service ${arrow}</span></div>
   </a>`).join("");
   const content = `
-    <section class="page-hero page-intro service-area-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Service areas", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Service areas</p><h1>Silver pickup across the Houston Metro Area.</h1></div><p>Free pickup may be available for qualifying commercial and industrial accounts. Choose your closest service area.</p></div></div></section>
+    <section class="page-hero page-intro service-area-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Service areas", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Service areas</p><h1>Silver pickup across the Houston Metro Area.</h1></div><p>Free pickup may be available for commercial and industrial accounts. Choose your closest service area.</p></div></div></section>
     <section class="section service-artifacts-section" aria-labelledby="featured-service-areas"><div class="shell">
       <div class="service-artifacts-heading"><h2 id="featured-service-areas">Choose your <span class="service-area-heading-emphasis">service area</span>.</h2><p>Each local route keeps the same clear weighing, offer, and qualification process.</p></div>
       <div class="city-artifact-field" data-featured-service-areas>${cityArtifacts}</div>
     </div></section>
     <section class="section service-coverage" aria-labelledby="service-coverage-title"><div class="shell service-coverage-grid">
-      <div><h2 id="service-coverage-title">Houston Metro coverage</h2><p>Free pickup may be available for qualifying commercial accounts. We confirm the material, location, and schedule first.</p></div>
+      <div><h2 id="service-coverage-title">Houston Metro coverage</h2><p>Free pickup may be available for commercial accounts. We confirm the material, location, and schedule first.</p></div>
       <ul data-service-coverage>${serviceCoverageLinks.map(([city, href]) => `<li><a href="${href}">${city}</a></li>`).join("")}</ul>
     </div></section>
     <section class="section service-coverage" aria-labelledby="southeast-areas-title"><div class="shell service-coverage-grid">
@@ -2600,20 +2711,17 @@ taxonomyPage({
 serviceAreasPage();
 
 const howItWorks = `
-  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("how-it-works")}<div class="shell">${breadcrumbs([["Home", "/"], ["How it works", null]])}<div class="page-intro-grid"><div><p class="eyebrow">How it works</p><h1>Six simple steps from silver to cash.</h1></div><p>You know what happens before the material moves.</p></div></div></section>
+  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("how-it-works")}<div class="shell">${breadcrumbs([["Home", "/"], ["How it works", null]])}<div class="page-intro-grid"><div><p class="eyebrow">How it works</p><h1>Four simple steps.</h1></div><p>${payLine}</p></div></div></section>
   <section class="section process-page"><div class="shell"><ol class="assay-process process-rail">
-    <li><span>01</span><div><h2>Tell us what you have.</h2><p>Call or use the form. Share the material type, amount, condition, location, and whether it is a one-time or repeat lot.</p></div></li>
-    <li><span>02</span><div><h2>We review the details.</h2><p>We may ask for markings, weights, photos, box counts, or other simple facts needed to understand the lot.</p></div></li>
-    <li><span>03</span><div><h2>Schedule the pickup.</h2><p>If the lot qualifies, we choose a time that works for your facility. Free pickup is available for qualifying Houston Metro commercial accounts.</p></div></li>
-    <li><span>04</span><div><h2>We weigh on-site.</h2><p>You can see the material weight before payment. This keeps the process clear.</p></div></li>
-    <li><span>05</span><div><h2>Review the offer.</h2><p>The offer depends on the confirmed material, recoverable silver, weight, condition, and current silver market values.</p></div></li>
-    <li><span>06</span><div><h2>Get paid.</h2><p>Fast payment is available for qualifying transactions. Timing depends on the material and agreed terms.</p></div></li>
-  </ol>${renderStill("process-pay", "A sealed cream envelope on a dark blue surface", "process-still")}</div></section>
-  <section class="conversion-band"><div class="shell"><p class="eyebrow">Start now</p><h2>Schedule a free pickup.</h2><p>Tell us what silver you have and where it is.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
+    ${fourSteps.map(([h, p], i) => `<li><span>0${i + 1}</span><div><h2>${h}</h2><p>${p}</p></div></li>`).join("\n    ")}
+  </ol>
+  <div class="process-notes"><h2>Good To Know</h2><ul class="plain-checks"><li>Gold, silver, and platinum are priced at the live market price per troy ounce.</li><li>You see the weight before any payment.</li><li>Items that need a lab assay are written on an intake ticket and paid when the result is back.</li><li>Bring a government-issued photo ID.</li></ul></div>
+  ${renderStill("process-pay", "A sealed cream envelope on a dark blue surface", "process-still")}</div></section>
+  <section class="conversion-band"><div class="shell"><p class="eyebrow">Start now</p><h2>Get paid for what you have.</h2><p>Tell us what you have and where it is.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
 mkdirSync(join(out, "how-it-works"), { recursive: true });
 writeFileSync(join(out, "how-it-works", "index.html"), document({
-  title: "How to Sell Silver in Houston | AG Refining",
-  description: "See the six-step AG Refining process: contact, schedule, pickup, on-site weighing, offer, and fast qualifying payment.",
+  title: "How to Sell Gold and Silver in Houston | AG Refining",
+  description: "Four simple steps: contact us, schedule, weigh and pay, and we come to you. In most transactions, AG Refining weighs and pays in one simple transaction.",
   path: "how-it-works",
   content: howItWorks
 }));
@@ -2737,7 +2845,7 @@ for (const [slug, lang, title, description] of [
 mkdirSync(join(out, "contact"), { recursive: true });
 writeFileSync(join(out, "contact", "index.html"), document({
   title: "Schedule Silver Pickup in Houston | Contact AG Refining",
-  description: "Schedule a qualifying silver pickup or request a quote from AG Refining in Houston. Share your material, amount, and location.",
+  description: "Schedule a silver pickup or request a quote from AG Refining in Houston. Share your material, amount, and location.",
   path: "contact",
   content: contact,
   pageType: "ContactPage"
@@ -2803,7 +2911,7 @@ const quickFacts = [
   ["Where AG Refining is located", `${street}, ${cityLine}. Call first before shipping or visiting so we can confirm the material, pickup option, and next step.`],
   ["How to reach AG Refining", `Phone ${phoneDisplay} or email ${email}. Service is available in English and Spanish.`],
   ["Who runs AG Refining", "AG Refining is run by the Stevens family. Owner Dennis Stevens returned to silver refining after years of family experience in the trade."],
-  ["Where AG Refining picks up", `Free pickup may be available for qualifying commercial accounts in ${serviceCities.slice(0, -1).join(", ")}, and ${serviceCities.at(-1)}.`],
+  ["Where AG Refining picks up", `Free pickup may be available for commercial accounts in ${serviceCities.slice(0, -1).join(", ")}, and ${serviceCities.at(-1)}.`],
   ["How pricing works", "Offers depend on the confirmed material, recoverable silver, weight, condition, and current silver market values. Payment timing is confirmed with the offer."]
 ];
 
@@ -2862,7 +2970,7 @@ function renderLongform(page, crumbs) {
     <section id="sources"><h2>Sources</h2><ul>${page.sources.map(([name, url]) => `<li><a href="${url}" rel="noopener">${name}</a></li>`).join("")}</ul><p>Last reviewed ${guidesPublished}. ${siteName}, ${street}, ${cityLine}. ${phoneDisplay}.</p></section>
     <section><h2>Related Pages</h2><ul>${relatedLinks(page.related)}</ul></section>
   </div></div></section>
-  <section class="conversion-band"><div class="shell"><p class="eyebrow">Questions about your silver?</p><h2>Call before you visit.</h2><p>${hoursLine}.</p><a class="button button-inverse" href="tel:${phoneHref}">Call ${phoneDisplay} ${arrow}</a></div></section>`;
+  <section class="conversion-band"><div class="shell"><p class="eyebrow">Questions about what you have?</p><h2>Call before you visit.</h2><p>${hoursLine}.</p><a class="button button-inverse" href="tel:${phoneHref}">Call ${phoneDisplay} ${arrow}</a></div></section>`;
 }
 for (const page of guides) {
   const canonical = `${siteUrl}/${page.path}`;
@@ -2984,10 +3092,11 @@ const llmsHeader = [
   `- Website: ${siteUrl}/`,
   "- Languages: English and Spanish",
   `- Service area: ${serviceCities.join(", ")}, and nearby Houston Metro communities`,
-  "- Customers: commercial, industrial, medical, dental, educational, manufacturing, recycling, and other approved accounts; individual inquiries are reviewed, but free pickup is focused on qualifying commercial accounts",
-  "- Process: tell us the material, we review it, we schedule pickup if it qualifies, we weigh on-site, you review the offer, you get paid on the terms confirmed with the offer",
-  "- Pricing: offers depend on confirmed material, recoverable silver, weight, condition, and current silver market values",
-  "- Free pickup and fast payment depend on material, location, account type, and schedule",
+  "- Customers: commercial, industrial, medical, dental, educational, manufacturing, recycling, and other approved accounts; individual inquiries are reviewed, but free pickup is focused on commercial accounts",
+  "- Metals: gold (jewelry, coins, bars, charms, dental and scrap gold), silver, platinum, and palladium; silver-plated items are not bought",
+  "- Process: four steps: contact us, schedule, weigh and pay, and we come to you for larger lots; in most transactions, we can weigh and pay in one simple transaction",
+  "- Pricing: offers depend on confirmed metal content, weight, condition, and the live market price per troy ounce",
+  "- Free pickup depends on material, location, account type, and schedule",
   ""
 ];
 const llmsIndex = [
@@ -3018,7 +3127,7 @@ const llmsIndex = [
   `- [How it works](${siteUrl}/how-it-works): the six-step process from first call to payment`,
   `- [About the Stevens family](${siteUrl}/about): who runs AG Refining and why`,
   `- [FAQ](${siteUrl}/faq): every question the site answers, in one place`,
-  `- [Contact and pickup request](${siteUrl}/contact): schedule a qualifying pickup or ask for a quote`,
+  `- [Contact and pickup request](${siteUrl}/contact): schedule a pickup or ask for a quote`,
   `- [Español](${siteUrl}/espanol): Spanish-language service page`,
   `- [Site index](${siteUrl}/sitemap): every page on the site`,
   "",
@@ -3059,10 +3168,10 @@ const llmsFull = [
   "",
   "1. Tell us what you have: material type, amount, condition, location, and whether it is a one-time or repeat lot.",
   "2. We review the details and may ask for markings, weights, photos, or box counts.",
-  "3. If the lot qualifies, we schedule the pickup. Free pickup is available for qualifying Houston Metro commercial accounts.",
+  "3. If the lot qualifies, we schedule the pickup. Free pickup is available for Houston Metro commercial accounts.",
   "4. We weigh on-site so you see the weight before payment.",
   "5. You review the offer, which depends on confirmed material, recoverable silver, weight, condition, and current silver market values.",
-  "6. You get paid. Fast payment is available for qualifying transactions, with timing confirmed in the offer.",
+  "6. You get paid. Fast payment is available for transactions, with timing confirmed in the offer.",
   "",
   "## Handling notes",
   "",
