@@ -89,14 +89,13 @@ test("the deployable homepage hero presents its single approved action", () => {
   assert.equal(anchors.filter((anchor) => anchor.classes.includes("button")).length, 1, "the minimal hero carries exactly one button");
 });
 
-// Light Atelier (Dec 2, 2026): the first screen is a bright, eager render of the metals, not a dark film.
-test("the deployable homepage hero shows the bright metals render as eager first-paint media", () => {
+// Jason, Dec 2, 2026: the original process film is back in the first screen, framed light, with an eager poster.
+test("the deployable homepage hero frames the film with an eager poster and two deferred video layers", () => {
   const { hero } = homepageHero();
-  assert.doesNotMatch(hero, /<video|cinematic-hero/, "no film in the first screen");
-  const art = hero.match(/<figure class="lux-hero-art">[\s\S]*?<\/figure>/)?.[0] || "";
-  assert.match(art, /<source media="\(max-width: 767px\)" srcset="\/assets\/v3\/hero-home-mobile-800\.webp 800w"/, "phones get the 4:3 render");
-  assert.match(art, /<img src="\/assets\/v3\/hero-home-1600\.webp"[^>]*width="1600" height="1000" fetchpriority="high"/);
-  assert.doesNotMatch(art, /loading="lazy"/);
+  assert.match(hero, /<div class="lux-film" data-lux-film>/);
+  assert.match(hero, /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="" width="1920" height="1080" fetchpriority="high">/);
+  assert.equal((hero.match(/<video class="cinematic-hero-video"[^>]*preload="none"/g) || []).length, 2);
+  assert.doesNotMatch(hero, /loading="lazy"/);
 });
 
 test("the deployable homepage keeps its supported proof points in the band below the hero", () => {
@@ -137,6 +136,16 @@ test("the shared site script does not boot the retired assay scene", () => {
 
   assert.doesNotMatch(site, /import\(\s*["']\/assay-scene\.js(?:[?"'])/);
   assert.doesNotMatch(site, /querySelector\(\s*["']\[data-assay-stage\]["']\s*\)/);
+});
+
+test("the permanent hero poster decodes at its first-paint dimensions within budget", async () => {
+  const name = "ag-refining-process-01-pile-poster.webp";
+  const path = join(root, "images", name);
+  assert.ok(existsSync(path), `${name} is missing`);
+  const metadata = await sharp(path).metadata();
+  assert.equal(metadata.width, 1920, `${name} width`);
+  assert.equal(metadata.height, 1080, `${name} height`);
+  assert.ok(statSync(path).size <= 300 * 1024, `${name} exceeds the 300 KiB first-paint budget`);
 });
 
 test("the first-paint hero render decodes at its dimensions within budget", async () => {

@@ -430,7 +430,7 @@ test("the sell portal is a standalone page with no site chrome", () => {
     assert.match(page, /<p class="flow-call"><a class="phone-link" href="tel:/, `${slug}: the call link stays`);
     assert.doesNotMatch(page, /portal-backdrop|portal-9x16/, `${slug}: no dark backdrop; the portal is light ivory (Light Atelier)`);
     assert.match(page, /<div class="portal-card">\s*<form id="review-form"/, `${slug}: the questions sit on a white card`);
-    assert.match(page, /<meta name="theme-color" content="#fbf8f1">/);
+    assert.match(page, /<meta name="theme-color" content="#f2f7fd">/);
     assert.match(page, /<meta name="robots" content="noindex,follow">/);
   }
   const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");

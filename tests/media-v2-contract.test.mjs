@@ -63,9 +63,11 @@ test("link previews use the 1200x630 section cards", () => {
   }
 });
 
-test("the home page is light: no film, the metals as bright renders, the facility as a render too", () => {
+// Jason, Dec 2: the original process film stays in the hero, framed light; the metals below are bright renders.
+test("the home page keeps the original film in the hero and shows the metals as bright renders below", () => {
   const home = page("");
-  assert.doesNotMatch(home, /cinematic-hero|<video/, "no dark film on the home page");
+  assert.equal((home.match(/<video class="cinematic-hero-video"/g) || []).length, 2, "the two film layers are back in the hero");
+  assert.doesNotMatch(home, /<img src="\/assets\/v3\/hero-home/, "the hero is the film, not a render");
   assert.doesNotMatch(home, /loop-flatware/);
   for (const base of ["metal-gold", "metal-silver", "metal-platinum", "metal-palladium", "metal-coins", "metal-industrial"]) {
     assert.match(home, new RegExp(`<img src="/assets/v3/${base}-1280\\.webp" srcset="/assets/v3/${base}-800\\.webp 800w, /assets/v3/${base}-1280\\.webp 1280w"[^>]*width="1280" height="960" loading="lazy"`), `${base} tile`);

@@ -112,9 +112,9 @@ async function verifyMobileChrome(browser, baseUrl) {
     position: getComputedStyle(document.querySelector("[data-site-header]")).position
   }));
   assert.deepEqual(homepageColors, {
-    root: "rgb(251, 248, 241)",
-    body: "rgb(251, 248, 241)",
-    header: "rgba(255, 253, 249, 0.97)",
+    root: "rgb(242, 247, 253)",
+    body: "rgb(242, 247, 253)",
+    header: "rgba(250, 252, 255, 0.97)",
     position: "sticky"
   });
 
@@ -129,25 +129,25 @@ async function verifyMobileChrome(browser, baseUrl) {
     ["footer", ".footer"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    tiles: "rgb(255, 253, 249)",
-    answer: "rgb(251, 248, 241)",
-    refining: "rgb(255, 253, 249)",
-    industries: "rgb(255, 253, 249)",
-    service: "rgb(237, 244, 251)",
-    story: "rgb(255, 253, 249)",
-    faq: "rgb(251, 248, 241)",
-    footer: "rgb(243, 236, 225)"
+    tiles: "rgb(250, 252, 255)",
+    answer: "rgb(242, 247, 253)",
+    refining: "rgb(250, 252, 255)",
+    industries: "rgb(250, 252, 255)",
+    service: "rgb(228, 239, 249)",
+    story: "rgb(250, 252, 255)",
+    faq: "rgb(242, 247, 253)",
+    footer: "rgb(228, 239, 249)"
   });
 
   // The first screen: prices under the header, then the headline, the gold button and the metals, no clipping.
   const fold = await page.evaluate(() => {
     const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-    return { header: box("[data-site-header]"), spot: box(".spot-bar"), h1: box(".lux-hero h1"), button: box(".lux-hero .button-primary"), art: box(".lux-hero-art img"), prices: [...document.querySelectorAll(".spot-list li")].map((li) => { const r = li.getBoundingClientRect(); return { left: r.left, right: r.right }; }) };
+    return { header: box("[data-site-header]"), spot: box(".spot-bar"), h1: box(".lux-hero h1"), button: box(".lux-hero .button-primary"), art: box(".lux-film"), prices: [...document.querySelectorAll(".spot-list li")].map((li) => { const r = li.getBoundingClientRect(); return { left: r.left, right: r.right }; }) };
   });
   assert.ok(fold.spot.top >= fold.header.bottom - 1 && fold.spot.top <= fold.header.bottom + 1, "the price bar sits right under the header");
   assert.ok(fold.h1.top > fold.spot.bottom, "the headline comes after the prices");
   assert.ok(fold.button.bottom <= 844, `the gold button is above the fold (bottom ${fold.button.bottom})`);
-  assert.ok(fold.art.bottom <= 844, `the metals render is fully above the fold (bottom ${fold.art.bottom})`);
+  assert.ok(fold.art.bottom <= 844, `the film window is fully above the fold (bottom ${fold.art.bottom})`);
   assert.ok(fold.prices.every((p) => p.left >= 0 && p.right <= 390), "all four prices fit across a phone");
 
   // The logo stays in the solid bar and takes the visitor back to the top.
@@ -285,8 +285,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     body: getComputedStyle(document.body).backgroundColor
   }));
   assert.deepEqual(internalCanvas, {
-    root: "rgb(251, 248, 241)",
-    body: "rgb(251, 248, 241)"
+    root: "rgb(242, 247, 253)",
+    body: "rgb(242, 247, 253)"
   });
 
   // The sell portal: no site chrome, locked to the screen, strict phone field.
@@ -368,11 +368,11 @@ async function verifyDesktopFirstScreen(browser, baseUrl) {
   const page = await homepage(context, baseUrl);
   const fold = await page.evaluate(() => {
     const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-    return { address: document.querySelector(".utility-address").textContent, header: box("[data-site-header]"), spot: box(".spot-bar"), h1: box(".lux-hero h1"), button: box(".lux-hero .button-primary"), art: box(".lux-hero-art img"), width: document.documentElement.scrollWidth };
+    return { address: document.querySelector(".utility-address").textContent, header: box("[data-site-header]"), spot: box(".spot-bar"), h1: box(".lux-hero h1"), button: box(".lux-hero .button-primary"), art: box(".lux-film"), width: document.documentElement.scrollWidth };
   });
   assert.match(fold.address, /9125 Airport Blvd\., Suite B-1, Houston, TX 77061/);
   assert.ok(Math.abs(fold.spot.top - fold.header.bottom) <= 1, "the price bar sits right under the header");
-  assert.ok(fold.art.left > fold.h1.right - 4, "the metals render sits beside the headline");
+  assert.ok(fold.art.left > fold.h1.right - 4, "the film window sits beside the headline");
   for (const [name, b] of Object.entries({ h1: fold.h1, button: fold.button, art: fold.art })) assert.ok(b.top >= fold.spot.bottom && b.bottom <= 900, `${name} sits inside the first screen (${b.top}-${b.bottom})`);
   assert.equal(fold.width, 1440, "nothing runs off the side");
   await context.close();

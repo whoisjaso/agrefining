@@ -42,7 +42,8 @@ const desktopClipKeys = [
 ];
 // Phones and portrait viewports play the 9:16 set, which omits the furnace and cooling shots.
 const phoneClipKeys = desktopClipKeys.filter((key) => !/-(?:06-furnace|08-cooling)$/.test(key));
-const isPhoneViewport = (viewport) => viewport.width < 768 || viewport.height > viewport.width;
+// CSS counts a square screen as portrait (height >= width), and so does the film script.
+const isPhoneViewport = (viewport) => viewport.width < 768 || viewport.height >= viewport.width;
 const clipKeysFor = (viewport) => (isPhoneViewport(viewport) ? phoneClipKeys : desktopClipKeys);
 const mimeTypes = new Map([
   [".css", "text/css; charset=utf-8"],
@@ -239,7 +240,7 @@ async function installEvidenceObservers(context) {
         for (const entry of list.getEntries()) {
           if (entry.hadRecentInput) continue;
           window.__releaseEvidence.totalLayoutShift += entry.value;
-          if (entry.sources?.some(({ node }) => node?.closest?.(".atelier-hero"))) {
+          if (entry.sources?.some(({ node }) => node?.closest?.(".lux-hero"))) {
             window.__releaseEvidence.heroLayoutShift += entry.value;
           }
         }
@@ -296,9 +297,9 @@ async function pageState(page) {
       clipSources,
       overlay: overlayStyle ? { background: overlayStyle.background, opacity: overlayStyle.opacity } : null,
       rects: {
-        hero: rect(".atelier-hero"),
-        h1: rect(".atelier-hero h1"),
-        ctaPrimary: rect(".atelier-hero .button-primary")
+        hero: rect(".lux-hero"),
+        h1: rect(".lux-hero h1"),
+        ctaPrimary: rect(".lux-hero .button-primary")
       },
       overflow: {
         scrollWidth: document.documentElement.scrollWidth,
@@ -472,7 +473,7 @@ async function runNormalCycle(browser, baseUrl, viewport) {
   if (isPhoneViewport(viewport)) {
     assert.ok(assignedSources.every((src) => src.includes("-mobile.")), `${viewport.name}: phone and portrait viewports must use the mobile hero encodes`);
   } else {
-    assert.ok(assignedSources.every((src) => !src.includes("-mobile.")), `${viewport.name}: landscape 768px and up must keep the desktop hero encodes`);
+    assert.ok(assignedSources.every((src) => !src.includes("-mobile.")), `${viewport.name}: landscape screens 768px and up must keep the desktop hero encodes`);
   }
   assert.equal(initial.overflow.scrollWidth, initial.overflow.clientWidth, `${viewport.name}: horizontal overflow`);
   const overlayBaseline = initial.overlay;
@@ -700,15 +701,15 @@ async function runInteractions(browser, baseUrl, viewport) {
   await probePage.goto(`${baseUrl}/`, { waitUntil: "load" });
   await probePage.waitForFunction(() => document.querySelector("[data-cinematic-hero-media]")?.cinematicHeroVideoController?.transitionPhase === "static", null, { timeout: 8000 });
   // Minimal hero: one action only.
-  const selectors = [".atelier-hero .button-primary"];
+  const selectors = [".lux-hero .button-primary"];
   const hitTargets = {};
   for (const selector of selectors) {
     const state = await topmostState(probePage, selector);
     hitTargets[selector] = state;
   }
-  const primaryTabs = await tabUntil(probePage, ".atelier-hero .button-primary");
-  const primaryHref = await probePage.locator(".atelier-hero .button-primary").getAttribute("href");
-  assert.equal(await probePage.locator(".atelier-hero a").count(), 1, `${viewport.name}: the hero must carry exactly one action`);
+  const primaryTabs = await tabUntil(probePage, ".lux-hero .button-primary");
+  const primaryHref = await probePage.locator(".lux-hero .button-primary").getAttribute("href");
+  assert.equal(await probePage.locator(".lux-hero .button").count(), 1, `${viewport.name}: the hero must carry exactly one button`);
   assert.equal(primaryHref, "/sell?intent=pickup", `${viewport.name}: primary CTA href changed`);
   await probeContext.close();
 
@@ -716,7 +717,7 @@ async function runInteractions(browser, baseUrl, viewport) {
   const contactPage = await navigationContext.newPage();
   await contactPage.goto(new URL(primaryHref, baseUrl).toString(), { waitUntil: "load" });
   const contactUrl = new URL(contactPage.url());
-  assert.match(contactUrl.pathname, /^\/contact\/?$/, `${viewport.name}: primary CTA did not resolve to the contact route`);
+  assert.match(contactUrl.pathname, /^\/sell\/?$/, `${viewport.name}: primary CTA did not resolve to the sell portal`);
   assert.equal(contactUrl.searchParams.get("intent"), "pickup", `${viewport.name}: primary CTA did not preserve the pickup intent`);
   await contactPage.close();
   await navigationContext.close();

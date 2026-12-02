@@ -78,7 +78,7 @@ for (const path of htmlFiles) {
   if (/\b(?:undefined|NaN)\b/.test(source)) failures.push(`${displayPath}: contains unresolved output`);
   if (!source.includes('data-design="silver-atelier"')) failures.push(`${displayPath}: missing Silver Atelier document marker`);
   // The home film is black, the sell portal sits on its dark backdrop, everything else is cream.
-  const expectedThemeColor = "#fbf8f1"; // Light Atelier: one warm ivory status bar on every page
+  const expectedThemeColor = "#f2f7fd"; // Light Atelier: one light blue status bar on every page
   if (!source.includes(`<meta name="theme-color" content="${expectedThemeColor}">`)) failures.push(`${displayPath}: missing expected browser chrome ${expectedThemeColor}`);
   // The standalone sell portal carries no site chrome at all.
   const portal = /class="portal-page"/.test(source);
@@ -119,11 +119,15 @@ const heroSection = outerSection(home, "lux-hero");
 if (!heroSection) failures.push("Homepage is missing the complete light hero");
 else {
   const hero = heroSection.html;
-  if (/<video|cinematic-hero/.test(hero)) failures.push("Homepage hero must not carry a film");
-  const art = hero.match(/<figure class="lux-hero-art">[\s\S]*?<\/figure>/)?.[0] || "";
-  if (!art.includes('src="/assets/v3/hero-home-1600.webp"') || !art.includes('width="1600" height="1000"')) failures.push("Homepage hero must show the dimensioned v3 metals render");
-  if (!art.includes('<source media="(max-width: 767px)" srcset="/assets/v3/hero-home-mobile-800.webp 800w"')) failures.push("Homepage hero must serve the 4:3 render on phones");
-  if (!art.includes('fetchpriority="high"') || art.includes('loading="lazy"')) failures.push("Homepage hero render must remain eager first-paint media");
+  // Jason, Dec 2: the original process film is back, framed in a light window beside the words.
+  const film = hero.match(/<div class="lux-film" data-lux-film>[\s\S]*<\/video>\s*<\/div>\s*<\/div>\s*<\/div>/)?.[0] || "";
+  if (!film) failures.push("Homepage hero must frame the original process film");
+  if ((film.match(/<video class="cinematic-hero-video"[^>]*data-video-layer="[01]"/g) || []).length !== 2) failures.push("Homepage hero film must carry exactly two deferred video layers");
+  if (/<video[^>]*\b(?:controls|loop)\b/.test(film) || /<source[^>]*\bsrc=/.test(film)) failures.push("Homepage hero film must stay inert with sources assigned by the script");
+  if (!film.includes('<source media="(max-width: 767px), (orientation: portrait)" srcset="/images/ag-refining-process-01-pile-poster-mobile.webp" width="540" height="960">')) failures.push("Homepage hero must serve the portrait poster on phones");
+  if (!film.includes('<img src="/images/ag-refining-process-01-pile-poster.webp" alt="" width="1920" height="1080" fetchpriority="high">')) failures.push("Homepage hero poster must remain eager first-paint media");
+  if ((home.match(/<script type="module" src="\/cinematic-hero-video\.js"><\/script>/g) || []).length !== 1) failures.push("Homepage must load the film module once");
+  if (/assets\/v3\/hero-home/.test(hero)) failures.push("Homepage hero must show the film, not a render");
   const heroAnchors = anchorsIn(hero);
   const primaryAction = heroAnchors.find((anchor) => anchor.href === "/sell?intent=pickup");
   if (!primaryAction) failures.push("Homepage hero must provide a primary pickup anchor that opens the sell portal (/sell?intent=pickup)");

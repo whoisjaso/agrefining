@@ -87,19 +87,20 @@ test("the home page opens straight to the light hero: no loader, no hidden heade
   assert.doesNotMatch(home, /class="home-document"/);
 });
 
-test("Light Atelier: ivory and light beige grounds, light blue bands, gold only for actions", () => {
-  for (const page of [home, contact, spanish]) assert.match(page, /<meta name="theme-color" content="#fbf8f1">/);
+test("Light Atelier: blue-dominant but much lighter, light beige as the warm second color, gold only for actions", () => {
+  for (const page of [home, contact, spanish]) assert.match(page, /<meta name="theme-color" content="#f2f7fd">/);
   const tokens = [...css.matchAll(/:root\s*\{([^}]*)\}/g)].map((m) => m[1]).pop();
-  for (const [name, value] of [["--canvas", "#fbf8f1"], ["--sand", "#f3ece1"], ["--sky", "#edf4fb"], ["--gold", "#c9a24c"]]) {
+  for (const [name, value] of [["--canvas", "#f2f7fd"], ["--sky", "#e4eff9"], ["--navy", "#1f4a78"], ["--sand", "#f6f0e6"], ["--gold", "#c9a24c"]]) {
     assert.match(tokens, new RegExp(`${name}:\\s*${value}`), `${name} is ${value}`);
   }
   assert.doesNotMatch(css, /\.home-page\s*\{[^}]*background:\s*#000/, "no black home page");
-  for (const [selector, ground] of [[".assay-process", "var\\(--sky\\)"], [".service-area-section", "var\\(--sky\\)"], [".trust-ledger", "var\\(--sand\\)"], [".footer", "var\\(--sand\\)"], [".metal-tile", "var\\(--sand\\)"]]) {
+  for (const [selector, ground] of [[".assay-process", "var\\(--sky\\)"], [".service-area-section", "var\\(--sky\\)"], [".trust-ledger", "var\\(--sky\\)"], [".footer", "var\\(--sky\\)"], [".metal-tile", "var\\(--sand\\)"]]) {
     const rules = [...css.matchAll(new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "gm"))].map((m) => m[1]);
     assert.match(rules[rules.length - 1] || "", new RegExp(`background:[^;]*${ground}`), `${selector} is light`);
   }
   const conversion = [...css.matchAll(/^\.conversion-band\s*\{([^}]*)\}/gm)].map((m) => m[1]).pop();
-  assert.match(conversion, /background:\s*linear-gradient\(135deg, #fbf2dc/, "the closing band is warm gold light");
+  assert.match(conversion, /background:\s*linear-gradient\(135deg, #e6f0fa/, "the closing band is light blue");
+  assert.doesNotMatch(tokens, /--navy:\s*#102a43/, "never the old heavy navy");
   const primary = [...css.matchAll(/^\.button-primary,\s*\.button-inverse\s*\{([^}]*)\}/gm)].map((m) => m[1]).pop();
   assert.match(primary, /linear-gradient\(180deg, #e3c06c/, "the one action color is gold");
 });

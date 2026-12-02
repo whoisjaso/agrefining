@@ -83,23 +83,58 @@ function homepageHero() {
   return { home, hero: hero.html, heroEnd: hero.end };
 }
 
-// Light Atelier (Dec 2, 2026): the home page opens light. No dark film over the first screen: the headline,
-// one line, one gold action, and a bright render of the metals beside it.
-test("the light hero holds one headline, one line, one gold action and the bright metals render", () => {
+// Jason, Dec 2, 2026: blue-dominant but light, and the original process film is back. It plays in a rounded
+// light window beside the words (below them on phones): one headline, one line, one gold action, no dark scrim.
+test("the light hero frames the original film beside one headline, one line and one gold action", () => {
   const { home, hero } = homepageHero();
   assert.equal((hero.match(/<h1(?:\s[^>]*)?>/g) || []).length, 1);
   assert.match(hero, /<h1 id="hero-title">Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
   assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
   assert.match(hero, /<a class="button button-primary" href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
   assert.equal((hero.match(/class="button/g) || []).length, 1, "the hero carries exactly one button");
-  assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
-  assert.doesNotMatch(hero, /<video|cinematic-hero/, "no film in the first screen");
-  const art = outerElement(hero, "lux-hero-art");
-  assert.ok(art, "the metals render sits beside the words");
-  assert.match(art.html, /<source media="\(max-width: 767px\)" srcset="\/assets\/v3\/hero-home-mobile-800\.webp 800w"/, "phones get the 4:3 render");
-  assert.match(art.html, /<img src="\/assets\/v3\/hero-home-1600\.webp" srcset="\/assets\/v3\/hero-home-1000\.webp 1000w, \/assets\/v3\/hero-home-1600\.webp 1600w"[^>]*width="1600" height="1000" fetchpriority="high"/);
-  assert.doesNotMatch(art.html, /loading="lazy"/, "the first image is never lazy");
-  assert.doesNotMatch(home, /cinematic-hero-video\.js|home-loader|home-header-reveal/, "the film, loader and hidden-header scripts are off the home page");
+  assert.doesNotMatch(hero, /cinematic-hero-overlay|assets\/v3\/hero-home/, "no dark scrim and no render in place of the film");
+  assert.equal((home.match(/<script type="module" src="\/cinematic-hero-video\.js"><\/script>/g) || []).length, 1, "the film module loads once");
+  assert.doesNotMatch(home, /home-loader|home-header-reveal/, "no loading screen and no hidden header");
+});
+
+test("the framed film directly nests the permanent poster and exactly two inert video layers", () => {
+  const { hero } = homepageHero();
+  const frames = outerElements(hero, "lux-film");
+  assert.equal(frames.length, 1, "one light window holds the film");
+  const media = outerElements(frames[0].inner, "cinematic-hero-media");
+  assert.equal(media.length, 1);
+  const [poster] = outerElements(media[0].inner, "cinematic-hero-poster");
+  const [stack] = outerElements(media[0].inner, "cinematic-hero-video-stack");
+  assert.ok(poster && stack);
+  assert.equal(media[0].inner.slice(0, poster.start).trim(), "", "the poster is the first child");
+  assert.equal(media[0].inner.slice(poster.end, stack.start).trim(), "", "the video stack follows the poster");
+  assert.match(poster.html, /<source media="\(max-width: 767px\), \(orientation: portrait\)" srcset="\/images\/ag-refining-process-01-pile-poster-mobile\.webp" width="540" height="960">/);
+  assert.match(poster.html, /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="" width="1920" height="1080" fetchpriority="high">/);
+  assert.doesNotMatch(poster.html, /loading="lazy"/);
+  const videos = outerElements(stack.inner, "cinematic-hero-video");
+  assert.equal(videos.length, 2, "a third video layer would be a bandwidth regression");
+  for (const [index, video] of videos.entries()) {
+    const videoAttributes = attributes(video);
+    assert.match(videoAttributes, new RegExp(`data-video-layer="${index}"`));
+    for (const required of ["autoplay", "muted", "playsinline", 'aria-hidden="true"', 'tabindex="-1"', 'preload="none"']) {
+      assert.match(videoAttributes, new RegExp(`\\b${required}`), `video ${index} must include ${required}`);
+    }
+    assert.doesNotMatch(videoAttributes, /\b(?:controls|loop)\b/);
+    const sources = [...video.inner.matchAll(/<source\b([^>]*)>/g)].map((match) => match[1]);
+    assert.equal(sources.length, 2);
+    assert.match(sources[0], /data-video-format="webm"/);
+    assert.match(sources[1], /data-video-format="mp4"/);
+    for (const source of sources) assert.doesNotMatch(source, /\bsrc=/, "sources load from the script, not the server HTML");
+  }
+});
+
+test("the film window is light: rounded, a light blue ground, a gold rule, portrait on portrait screens", () => {
+  const stylesheet = readFileSync(join(dist, "style.css"), "utf8");
+  const frame = cssRule(stylesheet, ".lux-film");
+  for (const expected of ["border-radius: 22px", "background: var(--sky)", "overflow: hidden", "position: relative"]) assert.match(frame, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.doesNotMatch(frame, /#000|rgba\(0, 0, 0/, "no black around the film");
+  assert.match(stylesheet, /@media \(min-width: 768px\) and \(orientation: portrait\)\s*\{\s*\.lux-film\s*\{\s*aspect-ratio:\s*4 \/ 5;/, "portrait screens get a portrait window for the 9:16 clips");
+  assert.match(stylesheet, /@media \(max-width: 767px\)\s*\{\s*\.lux-film\s*\{\s*aspect-ratio:\s*auto;\s*height:\s*clamp\(/, "on phones the window fills the rest of the first screen");
 });
 
 test("the live prices sit right under the header on the home page, then the hero and the proof points", () => {

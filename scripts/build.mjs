@@ -1531,7 +1531,7 @@ function document({
     bingSiteVerification ? `<meta name="msvalidate.01" content="${bingSiteVerification}">` : ""
   ].filter(Boolean).join("\n    ");
   const homepage = bodyClass.split(/\s+/).includes("home-page");
-  const themeColor = "#fbf8f1";
+  const themeColor = "#f2f7fd";
   return withFormAnchor(normalizeTitleCaseMarkup(`<!DOCTYPE html>
 <html lang="${lang}">
   <head>
@@ -1569,7 +1569,7 @@ function document({
     <link rel="preload" href="/assets/fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
-    <link rel="stylesheet" href="/style.css?v=20261202-light">
+    <link rel="stylesheet" href="/style.css?v=20261202-blue">
     ${schemaTag({ "@context": "https://schema.org", "@graph": schema })}
   </head>
   <body data-design="silver-atelier"${homepage ? ' id="top"' : ""}${bodyClass ? ` class="${bodyClass}"` : ""}>
@@ -1580,7 +1580,7 @@ function document({
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
-    <script src="/site.js?v=20261202-light" defer></script>
+    <script src="/site.js?v=20261202-blue" defer></script>
     ${chrome ? '<script type="module" src="/materials-disclosure.js?v=20260810-materials"></script>' : ""}
     ${moduleScripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n    ")}
   </body>
@@ -1756,9 +1756,24 @@ const home = `
         </div>
         <p class="lux-hero-call">Or call <a href="tel:${phoneHref}">${phoneDisplay}</a></p>
       </div>
-      <figure class="lux-hero-art">
-        ${v3("hero-home", [1000, 1600], "Gold bars, a silver bar, silver and platinum coins and a gold ring on an ivory surface", { eager: true, sizes: "(min-width: 768px) 56vw, 100vw", w: 1600, h: 1000, mobile: { base: "hero-home-mobile", widths: [800], w: 800, h: 600, sizes: "calc(100vw - 2rem)" } })}
-      </figure>
+      <div class="lux-film" data-lux-film>
+        <div class="cinematic-hero-media" aria-hidden="true" data-cinematic-hero-media>
+          <picture class="cinematic-hero-poster" data-cinematic-poster>
+            <source media="(max-width: 767px), (orientation: portrait)" srcset="/images/ag-refining-process-01-pile-poster-mobile.webp" width="540" height="960">
+            <img src="/images/ag-refining-process-01-pile-poster.webp" alt="" width="1920" height="1080" fetchpriority="high">
+          </picture>
+          <div class="cinematic-hero-video-stack" data-cinematic-video-stack>
+            <video class="cinematic-hero-video" autoplay muted playsinline aria-hidden="true" tabindex="-1" preload="none" data-video-layer="0">
+              <source data-video-format="webm" type='video/webm; codecs="vp9"'>
+              <source data-video-format="mp4" type='video/mp4; codecs="avc1.64001F"'>
+            </video>
+            <video class="cinematic-hero-video" autoplay muted playsinline aria-hidden="true" tabindex="-1" preload="none" data-video-layer="1">
+              <source data-video-format="webm" type='video/webm; codecs="vp9"'>
+              <source data-video-format="mp4" type='video/mp4; codecs="avc1.64001F"'>
+            </video>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1943,6 +1958,7 @@ writeFileSync(join(out, "index.html"), document({
   description: "Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.",
   content: home,
   bodyClass: "home-page",
+  moduleScripts: ["/cinematic-hero-video.js"],
   pageSchema: [faqSchema(homeFaqs)],
   materialGuide: false
 }));

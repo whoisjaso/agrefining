@@ -6,8 +6,8 @@
 @font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin-wght.woff2") format("woff2");font-display:swap;font-weight:200 800}
 @font-face{font-family:"Newsreader";src:url("/assets/fonts/newsreader-latin-opsz.woff2") format("woff2");font-display:swap;font-weight:200 800}
 :root{
-  --canvas:#fbf8f1;--paper:#fffdf9;--card:#ffffff;--navy:#1b3553;--navy-deep:#132a44;--ink:#2b4159;--muted:#566a7e;
-  --line:rgba(27,53,83,.1);--line-strong:rgba(27,53,83,.22);--sand:#f3ece1;--sky:#edf4fb;
+  --canvas:#f2f7fd;--paper:#fafcff;--card:#ffffff;--navy:#1f4a78;--navy-deep:#173a60;--ink:#2a4766;--muted:#536a83;
+  --line:rgba(31,74,120,.11);--line-strong:rgba(31,74,120,.23);--sand:#f6f0e6;--sky:#e4eff9;
   --gold:#c9a24c;--gold-soft:#f8efda;--gold-deep:#7f5c16;--green:#1f5d3a;--green-soft:#e6f1ea;--red:#a33b2e;--amber:#7a5210;--amber-soft:#f6ecd8;--focus:#1d5e96;
   --sans:"Manrope","Helvetica Neue",Arial,sans-serif;--serif:"Newsreader",Iowan Old Style,Georgia,serif;
   --r:14px;--r-sm:10px;--tap:4rem;--col:54rem;--gut:clamp(1.1rem,4vw,2.75rem);--ease:cubic-bezier(.22,1,.36,1);--safe-b:env(safe-area-inset-bottom,0px);

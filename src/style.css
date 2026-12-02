@@ -5827,32 +5827,34 @@ html.portal-locked .portal.is-typing .portal-body {
    (closing band, footer, inner heroes, sell portal, reviews page, mobile menu) is light.
    =================================================================================== */
 :root {
-  --canvas: #fbf8f1;
-  --paper: #fffdf9;
+  /* Blue-dominant, just much lighter than the old #102a43: airy blue grounds, white cards,
+     a soft beige as the warm second color, and gold as the one action color. */
+  --canvas: #f2f7fd;
+  --paper: #fafcff;
   --paper-strong: #ffffff;
-  --sand: #f3ece1;
-  --sand-deep: #e8dcc6;
-  --navy: #1b3553;
-  --ink: #2b4159;
-  --ink-soft: #485d73;
-  --muted: #5a6b7d;
-  --steel: #8b9aaa;
-  --steel-soft: #e1e7ee;
-  --mineral-blue: #3c6c9b;
-  --mineral-blue-soft: #e4eef8;
-  --sky: #edf4fb;
-  --sky-line: #cfe0f1;
-  --sky-deep: #a9c6e3;
+  --sand: #f6f0e6;
+  --sand-deep: #eadfcb;
+  --navy: #1f4a78;
+  --ink: #2a4766;
+  --ink-soft: #46607c;
+  --muted: #536a83;
+  --steel: #8aa0b8;
+  --steel-soft: #dfe8f2;
+  --mineral-blue: #3a74b0;
+  --mineral-blue-soft: #e1eefa;
+  --sky: #e4eff9;
+  --sky-line: #c6dbef;
+  --sky-deep: #9ebfe0;
   --focus: #2f6aa3;
   --focus-soft: #e1edf8;
   --gold: #c9a24c;
   --gold-bright: #dcb862;
   --gold-deep: #7f5c16;
   --gold-soft: #f8efda;
-  --line: rgba(27, 53, 83, 0.11);
-  --line-strong: rgba(27, 53, 83, 0.24);
-  --shadow-soft: 0 1px 2px rgba(27, 53, 83, 0.04), 0 16px 40px rgba(27, 53, 83, 0.07);
-  --shadow-float: 0 2px 4px rgba(27, 53, 83, 0.06), 0 24px 60px rgba(27, 53, 83, 0.1);
+  --line: rgba(31, 74, 120, 0.12);
+  --line-strong: rgba(31, 74, 120, 0.25);
+  --shadow-soft: 0 1px 2px rgba(31, 74, 120, 0.04), 0 16px 40px rgba(31, 74, 120, 0.08);
+  --shadow-float: 0 2px 4px rgba(31, 74, 120, 0.06), 0 24px 60px rgba(31, 74, 120, 0.12);
 }
 
 html,
@@ -5896,7 +5898,7 @@ body {
 .site-header[data-stuck="true"],
 .home-page .site-header,
 .home-page .site-header[data-stuck="true"] {
-  background: rgba(255, 253, 249, 0.97);
+  background: rgba(250, 252, 255, 0.97);
   border-bottom: 1px solid var(--line);
   box-shadow: 0 1px 0 rgba(201, 162, 76, 0.35);
 }
@@ -5951,7 +5953,7 @@ body {
 
 /* ---------- Home: a light hero, the headline beside the metals ---------- */
 .lux-hero {
-  background: linear-gradient(180deg, var(--canvas) 0%, #f7f1e6 100%);
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--sky) 100%);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
@@ -6020,19 +6022,56 @@ body {
   text-underline-offset: 0.25em;
 }
 
-.lux-hero-art {
-  margin: 0;
+/* The original process film, framed: a rounded window on a light blue ground, no dark scrim over it. */
+.lux-film {
+  aspect-ratio: 16 / 10;
+  background: var(--sky);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--sky-line), 0 34px 80px -34px rgba(31, 74, 120, 0.38), 0 2px 6px rgba(31, 74, 120, 0.06);
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
 }
 
-.lux-hero-art img {
-  aspect-ratio: 16 / 10;
-  background: var(--sand);
-  border-radius: 20px;
-  box-shadow: 0 30px 70px -30px rgba(120, 90, 30, 0.35), 0 2px 6px rgba(27, 53, 83, 0.06);
-  display: block;
-  height: auto;
-  object-fit: cover;
-  width: 100%;
+.lux-film .cinematic-hero-media {
+  border-radius: inherit;
+}
+
+.lux-film .cinematic-hero-poster img,
+.lux-film .cinematic-hero-video {
+  object-position: 50% center;
+}
+
+/* A thin gold rule along the bottom of the window, the one warm accent on the frame. */
+.lux-film::after {
+  background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-bright) 50%, var(--gold) 80%, transparent);
+  bottom: 0;
+  content: "";
+  height: 3px;
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
+/* Phones: the window fills the rest of the first screen under the words, never past it. */
+@media (max-width: 767px) {
+  .lux-film {
+    aspect-ratio: auto;
+    height: clamp(15rem, calc(100svh - 30.5rem), 26rem);
+  }
+}
+
+/* Portrait screens play the 9:16 clips, so the window turns portrait too and nothing is cropped away. */
+@media (min-width: 768px) and (orientation: portrait) {
+  .lux-film {
+    aspect-ratio: 4 / 5;
+    max-height: calc(100svh - 15rem);
+    margin-inline: auto;
+  }
 }
 
 /* ---------- What Are You Selling? Picture answers, each one opens the sell portal on that metal ---------- */
@@ -6119,8 +6158,8 @@ body {
 
 /* ---------- light bands down the page ---------- */
 .trust-ledger {
-  background: var(--sand);
-  border-bottom: 1px solid rgba(201, 162, 76, 0.25);
+  background: var(--sky);
+  border-bottom: 1px solid var(--sky-line);
 }
 
 .answer-home {
@@ -6137,7 +6176,7 @@ body {
 }
 
 .assay-process {
-  background: linear-gradient(180deg, var(--sky) 0%, #f5f9fd 100%);
+  background: linear-gradient(180deg, var(--sky) 0%, var(--canvas) 100%);
 }
 
 .facility-feature {
@@ -6213,7 +6252,7 @@ body {
 
 /* The closing band: warm gold light, never dark. */
 .conversion-band {
-  background: linear-gradient(135deg, #fbf2dc 0%, #f6ead0 55%, #f1e2c2 100%);
+  background: linear-gradient(135deg, #e6f0fa 0%, #d9e8f6 55%, #cfe1f3 100%);
   border-top: 1px solid rgba(201, 162, 76, 0.35);
   color: var(--ink);
 }
@@ -6232,7 +6271,7 @@ body {
 
 /* The footer: light beige with navy type. */
 .footer {
-  background: var(--sand);
+  background: var(--sky);
   border-top: 1px solid rgba(201, 162, 76, 0.35);
   color: var(--ink-soft);
 }
@@ -6262,7 +6301,7 @@ body {
 /* Inner page heroes (Our Story, How It Works, Contact, Espanol): ivory, the words on the left and the
    metal on the right, faded softly into the page. */
 .page-hero-art {
-  background: linear-gradient(180deg, var(--canvas) 0%, #f6f0e4 100%);
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--sky) 100%);
   border-bottom: 1px solid var(--line);
   color: var(--ink);
 }
@@ -6333,7 +6372,7 @@ body {
 /* ---------- The sell portal (/sell, /vender): light ivory, the questions on a white card ---------- */
 .portal-page,
 .portal {
-  background: linear-gradient(180deg, var(--canvas) 0%, var(--sand) 100%);
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--sky) 100%);
 }
 
 .portal-backdrop {
@@ -6359,7 +6398,7 @@ body {
 
 /* ---------- The Reviews page (/reviews, /resenas): light, the stars in gold ---------- */
 .thanks {
-  background: linear-gradient(180deg, var(--canvas) 0%, var(--sand) 100%);
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--sky) 100%);
   color: var(--ink);
 }
 
