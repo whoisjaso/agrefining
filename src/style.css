@@ -5966,3 +5966,206 @@ html.portal-locked .portal.is-typing .portal-body {
   color: var(--muted);
   margin: 0;
 }
+
+/* ===================================================================================
+   Dec 2, 2026: phone polish (mobile-polish). Desktop is unchanged: every rule below is
+   inside max-width: 767px. Jason: "phone should look way better."
+   1. The live prices are one slim row of four, not a 2x2 grid.
+   2. The hero fits the first screen under the header and prices: the same film fills
+      the top, framed on the metal, and the headline, the line and the gold button sit
+      on a dark band below it, so nothing important falls below the fold.
+   3. The header shows the Ag mark like desktop, with tidy spacing and the menu button.
+   =================================================================================== */
+@media (max-width: 767px) {
+  :root {
+    --phone-nav-height: 5rem;
+    --phone-spot-height: 3.6rem;
+  }
+
+  /* ---------- Header: the Ag mark, the word, the menu ---------- */
+  body:not(.nav-open) .site-header .brand img,
+  .site-header .brand img {
+    display: block;
+    height: 2.25rem;
+    width: 2.25rem;
+  }
+
+  .site-header .brand {
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  /* ---------- Live prices: one slim row ---------- */
+  .spot-inner {
+    min-height: var(--phone-spot-height);
+    padding-block: 0;
+    padding-inline: 0.5rem;
+  }
+
+  .spot-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .spot-list li,
+  .spot-list li:nth-child(odd),
+  .spot-list li:nth-child(even) {
+    align-content: center;
+    border-left: 1px solid var(--line);
+    border-right: 0;
+    column-gap: 0;
+    grid-template-areas: "name" "price" "change";
+    grid-template-columns: 1fr;
+    justify-items: center;
+    min-height: var(--phone-spot-height);
+    padding: 0.3rem 0.15rem 0.25rem;
+    row-gap: 0.05rem;
+    text-align: center;
+  }
+
+  .spot-list li:first-child {
+    border-left: 0;
+  }
+
+  .spot-name {
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+  }
+
+  .spot-price {
+    font-size: clamp(0.8rem, 3.45vw, 0.95rem);
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .spot-change {
+    font-size: 0.62rem;
+    justify-self: center;
+    line-height: 1.2;
+  }
+
+  .spot-list li[data-dir="up"] .spot-change::before,
+  .spot-list li[data-dir="down"] .spot-change::before {
+    border-width: 0.22rem;
+    margin-right: 0.2rem;
+  }
+
+  .spot-list li[data-dir="up"] .spot-change::before {
+    border-bottom-width: 0.3rem;
+  }
+
+  .spot-list li[data-dir="down"] .spot-change::before {
+    border-top-width: 0.3rem;
+  }
+
+  /* ---------- Hero: film on top, framed on the metal; words and the button below ---------- */
+  .atelier-hero,
+  .hero-commercial-grid {
+    height: auto;
+    min-height: calc(100svh - var(--phone-nav-height) - var(--phone-spot-height));
+  }
+
+  @supports (height: 100lvh) {
+    .atelier-hero {
+      min-height: calc(100svh - var(--phone-nav-height) - var(--phone-spot-height));
+    }
+  }
+
+  .atelier-hero {
+    background: #0b0d10;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cinematic-hero-media {
+    bottom: auto;
+    height: max(15rem, calc(100svh - var(--phone-nav-height) - var(--phone-spot-height) - 13.5rem));
+  }
+
+  .cinematic-hero-poster img,
+  .cinematic-hero-video {
+    object-position: 50% 62%;
+  }
+
+  /* A soft fade at the foot of the film into the dark band; nothing dark over the metal itself. */
+  .cinematic-hero-overlay {
+    background: linear-gradient(180deg, rgba(11, 13, 16, 0) 0%, rgba(11, 13, 16, 0) 52%, rgba(11, 13, 16, 0.55) 70%, #0b0d10 88%);
+    bottom: auto;
+    height: calc(max(15rem, calc(100svh - var(--phone-nav-height) - var(--phone-spot-height) - 13.5rem)) + 1px);
+  }
+
+  .hero-commercial-grid {
+    align-content: end;
+    display: grid;
+    flex: 1 1 auto;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hero-copy {
+    padding: 0;
+  }
+
+  .atelier-hero h1 {
+    font-size: clamp(1.85rem, 8.4vw, 2.35rem);
+    line-height: 1.08;
+    margin-bottom: 0.5rem;
+    max-width: none;
+  }
+
+  .atelier-hero .hero-lede {
+    font-size: 0.72rem;
+    margin-bottom: 1rem;
+  }
+
+  /* The one action on the first screen is the gold button, as on every other page. */
+  .atelier-hero .button-primary {
+    background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+    border-color: var(--gold);
+    color: var(--ink);
+  }
+
+  .atelier-hero .button-primary:hover {
+    background: linear-gradient(180deg, var(--gold) 0%, #b8963d 100%);
+  }
+
+  .atelier-hero .hero-actions .button {
+    min-height: 3.25rem;
+  }
+
+  /* ---------- Down the page ---------- */
+  /* Industry cards: one even inset with the rest of the page, the arrow beside the title
+     instead of on its own row. */
+  .related-card,
+  .related-card:nth-child(odd) {
+    border-right: 0;
+    min-height: 0;
+    padding: 1.35rem 2.5rem 1.35rem 0;
+  }
+
+  .related-card b {
+    bottom: auto;
+    position: absolute;
+    right: 0.25rem;
+    top: 1.3rem;
+  }
+
+  .related-card h3 {
+    margin-bottom: 0.4rem;
+  }
+
+  .related-card p {
+    margin: 0;
+  }
+
+  /* Headings never sit on the paragraph under them. */
+  .service-area-layout h2 {
+    margin-bottom: 1rem;
+  }
+
+  /* A page intro runs straight into its first section, without a screen of empty space. */
+  .page-intro + .section {
+    padding-top: 1.75rem;
+  }
+}

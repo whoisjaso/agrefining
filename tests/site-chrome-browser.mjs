@@ -139,8 +139,16 @@ async function verifyMobileChrome(browser, baseUrl) {
     faq: "rgb(251, 248, 241)"
   });
 
-  const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
-  assert.ok(heroHeight >= 844, `mobile hero must fill the 844px viewport, received ${heroHeight}px`);
+  // Phone polish (Dec 2): the hero fills the rest of the first screen under the header and prices, and the
+  // whole headline and the gold button sit inside it, above the fold.
+  const heroFold = await page.evaluate(() => {
+    const box = (s) => document.querySelector(s).getBoundingClientRect();
+    return { hero: box(".atelier-hero"), h1: box(".atelier-hero h1"), button: box(".atelier-hero .button-primary"), spot: box(".spot-bar") };
+  });
+  const heroHeight = heroFold.hero.height;
+  assert.ok(Math.abs(heroFold.hero.bottom - 844) <= 4, `mobile hero must end at the bottom of the first screen, ends at ${heroFold.hero.bottom}px`);
+  assert.ok(heroFold.spot.height <= 64, `the phone price bar is one slim row, received ${heroFold.spot.height}px`);
+  assert.ok(heroFold.h1.top >= heroFold.hero.top && heroFold.button.bottom <= 844, "the whole headline and the gold button fit the first screen");
 
   // The light chrome shows from the first viewport: a warm-white header with the logo and MENU,
   // the live spot ledger beneath it, and the film hero sitting below both (not under a hidden floater).
@@ -385,7 +393,7 @@ async function verifyReducedMotion(browser, baseUrl) {
   assert.equal(state.headerOpacity, "1");
   assert.equal(state.headerPosition, "sticky");
   assert.ok(state.hero.top > 0, "the film hero sits below the light chrome under reduced motion");
-  assert.ok(state.hero.height >= 844, `reduced-motion hero must fill the 844px viewport, received ${state.hero.height}px`);
+  assert.ok(Math.abs(state.hero.top + state.hero.height - 844) <= 4, `reduced-motion hero must end at the bottom of the first screen, received ${state.hero.top + state.hero.height}px`);
   await context.close();
 }
 
