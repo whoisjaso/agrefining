@@ -76,7 +76,7 @@ function syncNavState({ open = false, restoreFocus = false, resetMaterials = tru
   setNavControlsEnabled(interactive);
   setNavBackgroundInert(menuOpen);
   if (wasOpen && !menuOpen && resetMaterials) resetMaterialsDisclosure();
-  if (wasOpen && !menuOpen && restoreFocus) (navReturnFocus || toggle).focus?.();
+  if (wasOpen && !menuOpen && restoreFocus) (navReturnFocus || toggle).focus?.({ preventScroll: true });
   if (!menuOpen) navReturnFocus = null;
 }
 
@@ -84,7 +84,7 @@ function openNav() {
   if (!navEnhanced || !toggle || !nav || navMedia.matches) return;
   navReturnFocus = document.activeElement;
   syncNavState({ open: true });
-  window.requestAnimationFrame(() => nav.querySelector("a[href]")?.focus());
+  window.requestAnimationFrame(() => nav.querySelector("a[href]")?.focus({ preventScroll: true }));
 }
 
 function initializeNav() {

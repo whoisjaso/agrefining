@@ -20,26 +20,58 @@
 }
 
 :root {
-  --canvas: #f1ede4;
-  --paper: #faf8f2;
-  --paper-strong: #fffdf8;
-  --navy: #102a43;
-  --ink: #20354c;
-  --ink-soft: #40566d;
-  --muted: #586b7e;
-  --steel: #8796a5;
-  --steel-soft: #d6dde3;
-  --mineral-blue: #416b94;
-  --mineral-blue-soft: #dce7f0;
-  --focus: #1d5e96;
-  --focus-soft: #d9e8f3;
+  /* Ground: luminous linen / ivory / champagne, not dingy beige. */
+  --canvas: #F7F3EA;
+  --paper: #FBF8F1;
+  --paper-strong: #FFFEF8;
+  --linen: #EFE8DA;
+  --champagne: #F4EBD6;
+
+  /* Ink: deep and crisp, slightly less blue, so the site does not feel navy. */
+  --ink: #1B2430;
+  --ink-soft: #3A4656;
+  --muted: #5B6A79;
+  --steel: #8A96A3;
+  --steel-soft: #D8DEE5;
+
+  /* Blue: airy coastal, never a large dark surface. */
+  --blue: #4E7FA8;
+  --blue-soft: #E6EEF5;
+  --blue-mist: #F2F6F9;
+  --focus: #2B6A97;
+  --focus-soft: #D9E8F3;
+
+  /* --navy is retired as a surface color; it is kept only as a type alias of --ink
+     for a short compatibility window. No background should paint it. */
+  --navy: var(--ink);
+  /* --mineral-blue is kept as the accent-text blue. It is a touch deeper than --blue so small
+     eyebrow and label text clears WCAG AA on canvas, paper, linen, champagne and blue-mist. */
+  --mineral-blue: #2B6A97;
+  --mineral-blue-soft: #E6EEF5;
+
+  /* Metals: the stars. */
+  --gold: #C4A246;
+  --gold-deep: #8A6714;
+  --gold-bright: #E3C56A;
+  --gold-soft: #F6EED4;
+  --silver: #C5CDD6;
+  --silver-deep: #6D7A88;
+  --platinum: #B7C3CF;
+  --platinum-deep: #5A6E80;
+  --palladium: #C6BDB2;
+  --palladium-deep: #6E665C;
+
+  --spot-up: #1E6B40;
+  --spot-down: #9A3428;
   --danger: #984b3e;
   --success: #476653;
-  --line: rgba(16, 42, 67, 0.14);
-  --line-strong: rgba(16, 42, 67, 0.27);
+
+  /* Lines and shadows stay soft and warm, not navy-tinted slabs. */
+  --line: rgba(27, 36, 48, 0.10);
+  --line-strong: rgba(27, 36, 48, 0.20);
   --line-inverse: rgba(250, 248, 242, 0.22);
-  --shadow-soft: 0 1px 2px rgba(16, 42, 67, 0.05), 0 18px 48px rgba(16, 42, 67, 0.08);
-  --shadow-float: 0 2px 4px rgba(16, 42, 67, 0.08), 0 28px 70px rgba(16, 42, 67, 0.13);
+  --shadow-soft: 0 1px 2px rgba(27, 36, 48, 0.05), 0 18px 48px rgba(27, 36, 48, 0.08);
+  --shadow-float: 0 2px 4px rgba(27, 36, 48, 0.08), 0 28px 70px rgba(27, 36, 48, 0.12);
   --sans: "Manrope", "Helvetica Neue", Arial, sans-serif;
   --serif: "Newsreader", Iowan Old Style, Baskerville, Georgia, serif;
   --display-weight: 360;
@@ -98,7 +130,7 @@ body {
 
 .home-document,
 .home-page {
-  background: #000;
+  background: var(--canvas);
 }
 
 body.nav-open {
@@ -330,12 +362,12 @@ blockquote {
 }
 
 .button-primary {
-  background: var(--navy);
-  color: var(--paper);
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  color: var(--ink);
 }
 
 .button-primary:hover {
-  background: var(--ink-soft);
+  background: linear-gradient(180deg, var(--gold) 0%, #b8963d 100%);
 }
 
 .button-secondary {
@@ -499,7 +531,7 @@ blockquote {
 
 .home-loader {
   align-content: center;
-  background: #000;
+  background: var(--ink);
   color: #faf8f2;
   display: none;
   gap: 1rem;
@@ -616,29 +648,6 @@ html[data-loader-state="ready"] .home-loader {
     background-color var(--medium) ease,
     box-shadow var(--medium) ease;
   z-index: 100;
-}
-
-.home-header-pending .site-header {
-  inset-inline: 0;
-  opacity: 0;
-  pointer-events: none;
-  position: fixed;
-  transform: translateY(calc(-100% - 1px));
-  width: 100%;
-}
-
-.home-header-pending.home-header-ready .site-header {
-  transition:
-    background-color var(--medium) ease,
-    box-shadow var(--medium) ease,
-    opacity 420ms var(--ease),
-    transform 420ms var(--ease);
-}
-
-.home-header-pending.home-header-revealed .site-header {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
 }
 
 .site-header[data-stuck="true"] {
@@ -1010,9 +1019,21 @@ html[data-loader-state="ready"] .home-loader {
 /* Footer */
 
 .footer {
-  background: var(--navy);
-  color: rgba(250, 248, 242, 0.72);
+  background: var(--linen);
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
   padding: clamp(4.5rem, 8vw, 8rem) 0 calc(2rem + var(--safe-bottom));
+}
+
+.footer::before {
+  background: var(--gold);
+  content: "";
+  display: block;
+  height: 1px;
+  margin: 0 auto clamp(3rem, 6vw, 5rem);
+  max-width: calc(var(--max) - (var(--gutter) * 2));
+  opacity: 0.55;
+  width: calc(100% - (var(--gutter) * 2));
 }
 
 .footer-grid {
@@ -1022,7 +1043,7 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .footer .brand-word {
-  color: var(--paper);
+  color: var(--ink);
 }
 
 .footer-grid > div p {
@@ -1043,7 +1064,7 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .footer-group > summary {
-  color: var(--paper);
+  color: var(--ink);
   font-size: 0.78rem;
   font-weight: 720;
   letter-spacing: 0.04em;
@@ -1060,6 +1081,15 @@ html[data-loader-state="ready"] .home-loader {
   min-width: 0;
 }
 
+/* Chromium hides a closed <details>'s content through ::details-content, so the desktop footer
+   columns came up empty. Reveal the content box at desktop widths only; phones keep the native
+   accordion, where a closed group stays collapsed. */
+@media (min-width: 701px) {
+  .footer-group::details-content {
+    content-visibility: visible;
+  }
+}
+
 .footer nav {
   align-content: start;
   display: grid;
@@ -1072,12 +1102,12 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .footer nav a:hover {
-  color: var(--paper);
+  color: var(--focus);
 }
 
 .footer-bottom {
   align-items: start;
-  border-top: 1px solid var(--line-inverse);
+  border-top: 1px solid var(--line);
   display: flex;
   font-size: 0.7rem;
   gap: 2rem;
@@ -1093,7 +1123,7 @@ html[data-loader-state="ready"] .home-loader {
 /* Homepage hero */
 
 .atelier-hero {
-  background: #000;
+  background: var(--ink);
   color: var(--paper);
   isolation: isolate;
   min-height: max(44rem, 100svh);
@@ -1121,6 +1151,8 @@ html[data-loader-state="ready"] .home-loader {
 
 .cinematic-hero-poster img,
 .cinematic-hero-video {
+  /* Lift the film so the silver and gold in the frame read as bright metal, not dim shadow. */
+  filter: brightness(1.3) contrast(1.05) saturate(1.05);
   height: 100%;
   max-width: none;
   object-fit: cover;
@@ -1138,8 +1170,8 @@ html[data-loader-state="ready"] .home-loader {
 
 .cinematic-hero-overlay {
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.5) 26%, rgba(0, 0, 0, 0.32) 44%, rgba(0, 0, 0, 0.12) 66%, rgba(0, 0, 0, 0.04) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, transparent 30%, rgba(0, 0, 0, 0.2) 100%);
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.2) 26%, rgba(0, 0, 0, 0.1) 44%, rgba(0, 0, 0, 0.04) 66%, rgba(0, 0, 0, 0) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, transparent 34%, rgba(0, 0, 0, 0.32) 100%);
   inset: 0;
   pointer-events: none;
   position: absolute;
@@ -1163,7 +1195,7 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .home-page .assay-process {
-  background: #102a43;
+  background: var(--champagne);
 }
 
 .home-page .industry-index {
@@ -1171,7 +1203,7 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .home-page .service-area-section {
-  background: #102a43;
+  background: var(--blue-mist);
 }
 
 .home-page .provenance-story {
@@ -1188,58 +1220,41 @@ html[data-loader-state="ready"] .home-loader {
 
 .home-page .assay-process,
 .home-page .service-area-section {
-  color: rgba(250, 248, 242, 0.86);
+  color: var(--ink-soft);
 }
 
 .home-page .assay-process h2,
 .home-page .service-area-section h2,
 .home-page .assay-process h3 {
-  color: var(--paper);
+  color: var(--ink);
 }
 
 .home-page .assay-process .eyebrow,
 .home-page .service-area-section .eyebrow {
-  color: var(--mineral-blue-soft);
+  color: var(--mineral-blue);
 }
 
 .home-page .assay-process .section-intro-small,
 .home-page .assay-process .process article p,
 .home-page .service-area-section .service-area-layout > div:first-child > p:not(.eyebrow) {
-  color: rgba(250, 248, 242, 0.78);
+  color: var(--ink-soft);
 }
 
 .home-page .assay-process .process article,
 .home-page .assay-process .process article:last-child,
 .home-page .service-area-section .service-area-links,
 .home-page .service-area-section .service-area-links a {
-  border-color: rgba(250, 248, 242, 0.22);
+  border-color: var(--line-strong);
 }
 
 .home-page .assay-process .process::before {
-  background: rgba(250, 248, 242, 0.22);
+  background: var(--line-strong);
 }
 
 .home-page .assay-process .process article > span {
-  background: var(--navy);
-  border-color: var(--mineral-blue-soft);
-  color: var(--paper);
-}
-
-.home-page .assay-process .button-secondary,
-.home-page .service-area-section .button-secondary {
-  border-color: rgba(250, 248, 242, 0.52);
-  color: var(--paper);
-}
-
-.home-page .assay-process .button-secondary:hover,
-.home-page .service-area-section .button-secondary:hover {
-  background: rgba(250, 248, 242, 0.1);
-  border-color: var(--paper);
-}
-
-.home-page .assay-process + .section,
-.home-page .service-area-section + .section {
-  border-top-color: rgba(250, 248, 242, 0.16);
+  background: var(--gold-deep);
+  border-color: var(--gold-deep);
+  color: var(--paper-strong);
 }
 
 .hero-commercial-grid {
@@ -1277,7 +1292,7 @@ html[data-loader-state="ready"] .home-loader {
 
 .atelier-hero .button-primary {
   background: var(--paper);
-  color: #071827;
+  color: var(--ink);
 }
 
 .atelier-hero .button-primary:hover {
@@ -1595,7 +1610,7 @@ html[data-loader-state="ready"] .home-loader {
 /* Facility feature */
 
 .facility-feature {
-  background: #e8e2d7;
+  background: var(--linen);
   border-block: 1px solid var(--line);
   padding: var(--gutter);
 }
@@ -1666,9 +1681,13 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .facility-feature .button-inverse {
-  background: var(--navy);
-  color: var(--paper);
+  background: var(--gold-deep);
+  color: var(--paper-strong);
   justify-self: start;
+}
+
+.facility-feature .button-inverse:hover {
+  background: #74550f;
 }
 
 /* Editorial indexes and related links */
@@ -2036,8 +2055,9 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .conversion-band {
-  background: var(--navy);
-  color: rgba(250, 248, 242, 0.75);
+  background: var(--champagne);
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
   padding-block: clamp(5rem, 10vw, 10rem);
 }
 
@@ -2049,17 +2069,17 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .conversion-band .eyebrow {
-  color: #8aaccd;
+  color: var(--mineral-blue);
   grid-column: 1 / -1;
 }
 
 .conversion-band h2 {
-  color: var(--paper);
+  color: var(--ink);
   margin: 0;
 }
 
 .conversion-band > .shell > p:not(.eyebrow) {
-  color: rgba(250, 248, 242, 0.68);
+  color: var(--ink-soft);
   grid-column: 1;
   margin: 0;
 }
@@ -2072,6 +2092,16 @@ html[data-loader-state="ready"] .home-loader {
 
 .conversion-band .hero-actions {
   align-self: center;
+}
+
+/* The closing CTA is the gold Get Paid action on a light champagne field. */
+.conversion-band .button-inverse {
+  background: var(--gold-deep);
+  color: var(--paper-strong);
+}
+
+.conversion-band .button-inverse:hover {
+  background: #74550f;
 }
 
 /* Shared page heroes */
@@ -2673,8 +2703,7 @@ html[data-loader-state="ready"] .home-loader {
 .handling-inset,
 .coin-value-section,
 .houston-area-section {
-  --muted: #4d6074;
-  background: #e6dfd3;
+  background: var(--linen);
   border-block: 1px solid var(--line);
   padding-block: var(--section-tight);
 }
@@ -2682,7 +2711,7 @@ html[data-loader-state="ready"] .home-loader {
 .handling-inset .eyebrow,
 .coin-value-section .eyebrow,
 .houston-area-section .eyebrow {
-  color: #375d82;
+  color: var(--mineral-blue);
 }
 
 .material-guardrail-grid,
@@ -3257,18 +3286,23 @@ html[data-loader-state="ready"] .home-loader {
   width: 100%;
 }
 
+/* The decorative photograph sits as a faint texture behind a light cream ground, so every
+   field reads on paper, not over a dark slab. */
 .portal-backdrop {
+  opacity: 0.09;
   pointer-events: none;
   z-index: -1;
 }
 
 .portal .portal-close {
-  color: rgba(250, 248, 242, 0.86);
+  color: var(--ink-soft);
 }
 
 .portal-card {
-  background: var(--canvas);
-  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.35);
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-float);
   padding: clamp(1.25rem, 4vw, 2.25rem) clamp(1.1rem, 4vw, 2.25rem);
 }
 
@@ -3396,11 +3430,11 @@ html[data-loader-state="ready"] .home-loader {
 
 /* Standalone sell portal: only the questions, a Close link and a slim map strip at the bottom. */
 .portal-page {
-  background: #060d1c;
+  background: var(--canvas);
 }
 
 .portal {
-  background: #060d1c;
+  background: var(--canvas);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   isolation: isolate;
@@ -3807,13 +3841,6 @@ html.portal-locked .portal.is-typing .portal-body {
     position: relative;
   }
 
-  /* The homepage hides the header until scroll (home-header-pending, set by an inline script),
-     so the no-JS fallback above must not put the open link list in flow there: it pushed the hero
-     down until site.js enhanced the nav, a 0.55 layout shift on phones. */
-  .home-header-pending .site-header:not([data-nav-enhanced="true"]) {
-    position: fixed;
-  }
-
   .site-header:not([data-nav-enhanced="true"]) .nav {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -3961,21 +3988,12 @@ html.portal-locked .portal.is-typing .portal-body {
   /* Full-screen menu. The overlay fades in over the whole screen, then the links and actions
      rise in one by one. Closing fades everything out together. No logo inside the menu. */
   .site-header[data-nav-enhanced="true"] .nav-links {
-    --navy: #f6f3ec;
-    --ink: #f6f3ec;
-    --ink-soft: #f6f3ec;
-    --muted: rgba(246, 243, 236, 0.74);
-    --mineral-blue: rgba(246, 243, 236, 0.7);
-    --paper: #0b0b0b;
-    --line: rgba(250, 248, 242, 0.14);
-    --line-strong: rgba(250, 248, 242, 0.32);
-    --focus: #ffffff;
     align-content: start;
-    background: #0b0b0b;
+    background: var(--canvas);
     border: 0;
     bottom: auto;
     box-shadow: none;
-    color: #f6f3ec;
+    color: var(--ink);
     display: grid;
     gap: 0;
     height: 100vh;
@@ -4028,7 +4046,7 @@ html.portal-locked .portal.is-typing .portal-body {
   .nav-links > a:not(.button):not(.nav-call),
   .nav-links .materials-link {
     border-top: 1px solid var(--line);
-    color: #f6f3ec;
+    color: var(--ink);
     font-size: clamp(1.45rem, 6.2vw, 1.9rem);
     font-weight: 380;
     letter-spacing: -0.015em;
@@ -4059,7 +4077,7 @@ html.portal-locked .portal.is-typing .portal-body {
 
   .nav-links > .nav-call {
     align-items: center;
-    color: #f6f3ec;
+    color: var(--ink);
     display: flex;
     font-size: 1.05rem;
     font-weight: 650;
@@ -4076,12 +4094,12 @@ html.portal-locked .portal.is-typing .portal-body {
   .nav-open .site-header[data-nav-enhanced="true"] .nav-toggle {
     background: transparent;
     border-color: transparent;
-    color: #fff;
+    color: var(--ink);
     padding-right: 0;
   }
 
   .nav-open .site-header[data-nav-enhanced="true"] .nav-toggle-glyph i {
-    background: #fff;
+    background: var(--ink);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -4273,7 +4291,7 @@ html.portal-locked .portal.is-typing .portal-body {
   }
 
   .atelier-hero {
-    background: #000;
+    background: var(--ink);
   }
 
   .cinematic-hero-poster img,
@@ -4293,7 +4311,7 @@ html.portal-locked .portal.is-typing .portal-body {
 
   .cinematic-hero-overlay {
     background:
-      linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.06) 14%, rgba(0, 0, 0, 0) 44%, rgba(0, 0, 0, 0.28) 56%, rgba(0, 0, 0, 0.7) 70%, rgba(0, 0, 0, 0.88) 84%, rgba(0, 0, 0, 0.94) 100%);
+      linear-gradient(180deg, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.03) 14%, rgba(0, 0, 0, 0) 42%, rgba(0, 0, 0, 0.22) 56%, rgba(0, 0, 0, 0.62) 70%, rgba(0, 0, 0, 0.82) 84%, rgba(0, 0, 0, 0.9) 100%);
   }
 
   /* The copy sits on a deep black gradient so it reads over every clip, busy ones included. */
@@ -4302,49 +4320,6 @@ html.portal-locked .portal.is-typing .portal-body {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 18px rgba(0, 0, 0, 0.55);
   }
 
-  html:not(.home-header-solid) .home-page .site-header,
-  html:not(.home-header-solid) .home-page .site-header[data-stuck="true"],
-  html:not(.home-header-solid).home-header-pending .site-header,
-  html:not(.home-header-solid).home-header-pending.home-header-revealed .site-header {
-    background: transparent;
-    border-bottom-color: transparent;
-    box-shadow: none;
-    opacity: 1;
-    padding-top: var(--safe-top);
-    pointer-events: auto;
-    position: fixed;
-    transform: none;
-  }
-
-  html:not(.home-header-solid) .home-page .site-header .brand-word,
-  html:not(.home-header-solid) .home-page .site-header .brand-word strong {
-    color: var(--paper);
-  }
-
-  /* Over the film the header is only a floating MENU control: no logo, no box. The logo and the
-     boxed button come back with the solid bar, and whenever the menu is open. */
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header .brand {
-    visibility: hidden;
-  }
-
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header[data-nav-enhanced="true"] .nav-toggle {
-    background: transparent;
-    border-color: transparent;
-    color: #fff;
-    min-height: 44px;
-    min-width: 44px;
-    padding-right: 0;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 12px rgba(0, 0, 0, 0.5);
-  }
-
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header[data-nav-enhanced="true"] .nav-toggle-glyph i {
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-    height: 1.5px;
-  }
-
-  html.home-header-solid .site-header,
-  html.home-header-solid .site-header[data-stuck="true"],
   .nav-open .site-header {
     background: #faf8f2;
     border-bottom: 1px solid var(--line);
@@ -4364,8 +4339,6 @@ html.portal-locked .portal.is-typing .portal-body {
     padding-right: 0;
   }
 
-  html.home-header-solid .site-header .brand-word,
-  html.home-header-solid .site-header .brand-word strong,
   .nav-open .site-header .brand-word,
   .nav-open .site-header .brand-word strong {
     color: var(--navy);
@@ -4720,15 +4693,6 @@ html.portal-locked .portal.is-typing .portal-body {
     display: none;
   }
 
-  .home-page .site-header,
-  .home-header-pending .site-header {
-    inset-inline: 0;
-    opacity: 1;
-    pointer-events: auto;
-    position: fixed;
-    transform: none;
-    width: 100%;
-  }
   html {
     scroll-behavior: auto;
   }
@@ -4805,12 +4769,12 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .get-paid-pill {
   align-items: center;
-  background: linear-gradient(135deg, #17375a 0%, var(--navy) 55%, #0b1f33 100%);
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
   border-radius: 999px;
   box-shadow:
-    0 10px 30px rgba(6, 23, 36, 0.35),
-    0 2px 6px rgba(6, 23, 36, 0.25);
-  color: var(--paper);
+    0 10px 30px rgba(80, 58, 10, 0.26),
+    0 2px 6px rgba(80, 58, 10, 0.18);
+  color: var(--ink);
   display: inline-flex;
   font-size: 1.02rem;
   font-weight: 700;
@@ -4828,10 +4792,10 @@ html.portal-locked .portal.is-typing .portal-body {
   white-space: nowrap;
 }
 
-/* Orbiting light: a bright silver head with a fading tail, running around the edge. */
+/* A quiet champagne sheen traces the edge, like light on polished gold. No bright comet. */
 .get-paid-pill::before {
   animation: get-paid-orbit 2.6s linear infinite;
-  background: conic-gradient(from var(--get-paid-angle), transparent 0deg, transparent 250deg, rgba(201, 206, 214, 0.25) 300deg, #ffffff 352deg, transparent 360deg);
+  background: conic-gradient(from var(--get-paid-angle), transparent 0deg, transparent 262deg, rgba(246, 238, 212, 0.14) 304deg, rgba(255, 250, 235, 0.55) 352deg, transparent 360deg);
   border-radius: inherit;
   content: "";
   inset: 0;
@@ -4844,9 +4808,9 @@ html.portal-locked .portal.is-typing .portal-body {
   z-index: 2;
 }
 
-/* Quiet resting edge so the pill reads on navy and cream sections alike. */
+/* Quiet metallic highlight edge so the pill reads on canvas, paper, linen and the photograph alike. */
 .get-paid-pill::after {
-  border: 1px solid rgba(250, 248, 242, 0.28);
+  border: 1px solid rgba(255, 250, 235, 0.38);
   border-radius: inherit;
   content: "";
   inset: 0;
@@ -5019,9 +4983,9 @@ html.portal-locked .portal.is-typing .portal-body {
    scrim so the words stay readable at every width. */
 .page-hero-art {
   align-content: end;
-  background: #060d1c;
-  border-bottom: 0;
-  color: #faf8f2;
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
   display: grid;
   isolation: isolate;
   min-height: clamp(21rem, 46vh, 30rem);
@@ -5045,7 +5009,7 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .page-hero-art::before {
-  background: linear-gradient(90deg, rgba(4, 10, 22, 0.9) 0%, rgba(4, 10, 22, 0.66) 46%, rgba(4, 10, 22, 0.16) 100%);
+  background: linear-gradient(90deg, var(--canvas) 0%, rgba(247, 243, 234, 0.92) 42%, rgba(247, 243, 234, 0.55) 72%, rgba(247, 243, 234, 0.2) 100%);
   content: "";
   inset: 0;
   position: absolute;
@@ -5053,16 +5017,16 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .page-hero-art .breadcrumbs {
-  color: rgba(250, 248, 242, 0.8);
+  color: var(--muted);
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .page-hero-art .breadcrumbs li + li::before {
-  color: rgba(250, 248, 242, 0.55);
+  color: var(--steel);
 }
 
 .page-hero-art .eyebrow {
-  color: rgba(250, 248, 242, 0.86);
+  color: var(--mineral-blue);
 }
 
 /* One column on the dark side of the still, so no line of text ever crosses the lit subject. */
@@ -5072,13 +5036,13 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .page-hero-art .page-intro-grid h1 {
-  color: #faf8f2;
+  color: var(--ink);
   font-size: clamp(2.4rem, 4.6vw, 4.2rem);
 }
 
 .page-hero-art .page-intro-grid > p {
-  border-top-color: rgba(250, 248, 242, 0.4);
-  color: rgba(250, 248, 242, 0.92);
+  border-top-color: var(--line-strong);
+  color: var(--ink-soft);
 }
 
 /* One 16:9 still under a page intro (guides, FAQ) and at the pay step. Width and height are set on
@@ -5089,7 +5053,8 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .page-header-art,
 .process-still {
-  background: #0b1730;
+  background: var(--linen);
+  border: 1px solid var(--line);
   margin: 0;
   overflow: hidden;
 }
@@ -5120,7 +5085,7 @@ html.portal-locked .portal.is-typing .portal-body {
   }
 
   .page-hero-art::before {
-    background: linear-gradient(180deg, rgba(4, 10, 22, 0.72) 0%, rgba(4, 10, 22, 0.62) 45%, rgba(4, 10, 22, 0.86) 100%);
+    background: linear-gradient(180deg, rgba(247, 243, 234, 0.55) 0%, rgba(247, 243, 234, 0.78) 45%, var(--canvas) 100%);
   }
 
   .industrial-feature-media {
@@ -5138,8 +5103,8 @@ html.portal-locked .portal.is-typing .portal-body {
 /* Reviews page (/reviews, /resenas): a thank-you and one button, on the same quiet dark backdrop as
    the sell portal. */
 .thanks {
-  background: #060d1c;
-  color: #faf8f2;
+  background: var(--canvas);
+  color: var(--ink-soft);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   isolation: isolate;
@@ -5148,7 +5113,7 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks .portal-close {
-  color: rgba(250, 248, 242, 0.86);
+  color: var(--ink-soft);
 }
 
 .thanks-body {
@@ -5168,7 +5133,7 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks-name {
-  color: rgba(250, 248, 242, 0.78);
+  color: var(--muted);
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.18em;
@@ -5177,7 +5142,7 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks h1 {
-  color: #faf8f2;
+  color: var(--ink);
   font-size: clamp(2.3rem, 7.5vw, 3.6rem);
   font-weight: 340;
   margin: 0;
@@ -5185,7 +5150,7 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks-lede {
-  color: rgba(250, 248, 242, 0.88);
+  color: var(--ink-soft);
   font-size: 1.02rem;
   line-height: 1.6;
   margin: 1.1rem 0 0;
@@ -5193,8 +5158,8 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks-button {
-  background: var(--paper);
-  color: #071827;
+  background: var(--gold-deep);
+  color: var(--paper-strong);
   justify-content: center;
   margin-top: 1.1rem;
   min-height: 4rem;
@@ -5202,12 +5167,12 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks-button:hover {
-  background: var(--paper-strong);
+  background: #74550f;
 }
 
 .thanks-contact,
 .thanks-language {
-  color: rgba(250, 248, 242, 0.82);
+  color: var(--ink-soft);
   font-size: 0.86rem;
 }
 
@@ -5223,11 +5188,11 @@ html.portal-locked .portal.is-typing .portal-body {
 .thanks-contact a,
 .thanks-language {
   align-items: center;
-  color: #faf8f2;
+  color: var(--focus);
   display: inline-flex;
   min-height: 44px;
   text-decoration: underline;
-  text-decoration-color: rgba(250, 248, 242, 0.45);
+  text-decoration-color: rgba(43, 106, 151, 0.45);
   text-underline-offset: 0.3rem;
 }
 
@@ -5235,7 +5200,7 @@ html.portal-locked .portal.is-typing .portal-body {
   margin-top: 0.25rem;
 }
 
-/* Stars on the Reviews page: outlines that fill warm white (not gold) up to the star under the
+/* Stars on the Reviews page: outlines that fill warm gold up to the star under the
    pointer or the one chosen. */
 .thanks-stars {
   border: 0;
@@ -5250,11 +5215,11 @@ html.portal-locked .portal.is-typing .portal-body {
 
 /* One soft, pale pill around the chosen stars. It grows and shrinks with the choice. */
 .thanks-stars-pill {
-  background: rgba(250, 248, 242, 0.07);
-  border: 1px solid rgba(250, 248, 242, 0.42);
+  background: rgba(196, 162, 70, 0.1);
+  border: 1px solid rgba(196, 162, 70, 0.5);
   border-radius: 999px;
   bottom: 0.2rem;
-  box-shadow: 0 0 1.4rem rgba(250, 248, 242, 0.16);
+  box-shadow: 0 0 1.4rem rgba(196, 162, 70, 0.18);
   left: 0;
   opacity: 0;
   pointer-events: none;
@@ -5288,15 +5253,15 @@ html.portal-locked .portal.is-typing .portal-body {
 .thanks-star svg {
   fill: transparent;
   overflow: visible;
-  stroke: rgba(250, 248, 242, 0.78);
+  stroke: var(--steel-deep, #8a7a4e);
   stroke-linejoin: round;
   stroke-width: 1.2;
   transition: fill 180ms ease, stroke 180ms ease, transform 220ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
 .thanks-star[data-on] svg {
-  fill: #faf8f2;
-  stroke: #faf8f2;
+  fill: var(--gold);
+  stroke: var(--gold-deep);
 }
 
 .thanks-star:active svg {
@@ -5310,15 +5275,15 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .thanks-star input:focus-visible + svg {
   border-radius: 50%;
-  filter: drop-shadow(0 0 0.35rem rgba(250, 248, 242, 0.75));
-  outline: 1px solid rgba(250, 248, 242, 0.6);
+  filter: drop-shadow(0 0 0.35rem rgba(196, 162, 70, 0.7));
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
 /* The speech bubble keeps its space when empty, so nothing below it moves when it appears. */
 .thanks-bubble {
   align-items: center;
-  color: #faf8f2;
+  color: var(--ink);
   display: flex;
   font-size: 0.95rem;
   justify-content: center;
@@ -5333,16 +5298,16 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .thanks-bubble.is-shown {
-  background: rgba(250, 248, 242, 0.1);
-  border: 1px solid rgba(250, 248, 242, 0.32);
+  background: var(--paper-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 1rem;
   opacity: 1;
 }
 
 .thanks-bubble.is-shown::before {
-  background: #111a2d;
-  border-left: 1px solid rgba(250, 248, 242, 0.32);
-  border-top: 1px solid rgba(250, 248, 242, 0.32);
+  background: var(--paper-strong);
+  border-left: 1px solid var(--line-strong);
+  border-top: 1px solid var(--line-strong);
   content: "";
   height: 0.7rem;
   left: var(--tail-x, 50%);
@@ -5470,14 +5435,9 @@ html.portal-locked .portal.is-typing .portal-body {
    Nov 30, 2026 review: gold, silver and platinum featured; a gold-and-white header
    with the address and phone; a large live spot price bar; refining and an accepted
    metals yes/no table; four simple steps.
+   The gold, silver, platinum, palladium and spot tokens now live in the single source of
+   truth in the main :root at the top of this file (the Dec 1 lighter-palette pass).
    =================================================================================== */
-:root {
-  --gold: #b8913f;
-  --gold-deep: #7d5f1c;
-  --gold-soft: #f6efdc;
-  --spot-up: #1e7a45;
-  --spot-down: #b03a2e;
-}
 
 /* The header: quiet and editorial. A warm white bar, one hairline, the address and phone set small above the nav,
    and nothing heavy. The gold is a single thread, never a bar. */
@@ -5579,13 +5539,20 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .spot-list li {
   align-items: baseline;
-  border-left: 1px solid rgba(16, 42, 67, 0.08);
+  border-left: 1px solid var(--line);
   column-gap: 0.6rem;
   display: grid;
   grid-template-areas: "name change" "price price";
   grid-template-columns: auto 1fr;
   padding: 0.5rem 1.1rem;
 }
+
+/* Each metal reads as itself: a visible top rule in that metal's tone, no rainbow. The rules are
+   decorative, so they carry the metal identity without pushing the small label text below AA. */
+.spot-list li[data-metal="gold"] { box-shadow: inset 0 3px 0 var(--gold); }
+.spot-list li[data-metal="silver"] { box-shadow: inset 0 3px 0 var(--silver-deep); }
+.spot-list li[data-metal="platinum"] { box-shadow: inset 0 3px 0 var(--platinum-deep); }
+.spot-list li[data-metal="palladium"] { box-shadow: inset 0 3px 0 var(--palladium-deep); }
 
 .spot-name {
   color: var(--muted);
@@ -5617,12 +5584,12 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .spot-list li[data-dir="up"] .spot-price,
 .spot-list li[data-dir="up"] .spot-change {
-  color: #1e6b40;
+  color: var(--spot-up);
 }
 
 .spot-list li[data-dir="down"] .spot-price,
 .spot-list li[data-dir="down"] .spot-change {
-  color: #9a3428;
+  color: var(--spot-down);
 }
 
 .spot-list li[data-dir="up"] .spot-change::before {
@@ -5653,16 +5620,32 @@ html.portal-locked .portal.is-typing .portal-body {
 .metal-card {
   background: var(--paper-strong);
   border: 1px solid var(--line);
-  border-top: 4px solid var(--steel, #8796a5);
+  border-top: 4px solid var(--steel);
   border-radius: 12px;
   display: flex;
   flex-direction: column;
   padding: 1.6rem 1.6rem 1.4rem;
+  position: relative;
 }
 
-.metal-gold { border-top-color: var(--gold); }
-.metal-silver { border-top-color: #9aa8b6; }
-.metal-platinum { border-top-color: #5f7387; }
+/* A quiet 1px bright edge under the top rule reads as a metallic highlight. */
+.metal-card::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  content: "";
+  height: 1px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 4px;
+}
+
+.metal-gold {
+  background: linear-gradient(180deg, var(--champagne) 0%, var(--paper-strong) 38%);
+  border-top-color: var(--gold);
+}
+.metal-silver { border-top-color: var(--silver); }
+.metal-platinum { border-top-color: var(--platinum); }
+.metal-palladium { border-top-color: var(--palladium); }
 
 .metal-symbol {
   color: var(--gold-deep);
@@ -5672,8 +5655,9 @@ html.portal-locked .portal.is-typing .portal-body {
   margin: 0 0 0.5rem;
 }
 
-.metal-silver .metal-symbol { color: #6c7b8a; }
-.metal-platinum .metal-symbol { color: #3f5266; }
+.metal-silver .metal-symbol { color: var(--silver-deep); }
+.metal-platinum .metal-symbol { color: var(--platinum-deep); }
+.metal-palladium .metal-symbol { color: var(--palladium-deep); }
 
 .metal-card h3 {
   font-size: 1.45rem;
@@ -5794,8 +5778,9 @@ html.portal-locked .portal.is-typing .portal-body {
 }
 
 .accepted-matrix thead th {
-  background: var(--navy);
-  color: #fff;
+  background: var(--champagne);
+  border-bottom: 1px solid var(--gold);
+  color: var(--ink);
   font-size: 0.82rem;
   letter-spacing: 0.04em;
 }

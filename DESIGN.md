@@ -1,8 +1,8 @@
 # AG Refining design system
 
-## The Silver Atelier: Creme and Blue
+## The Lit Atelier: Ivory, Ink, and Metals
 
-The site presents a Houston silver buyer with the composure of a premium industrial manufacturer. The system is warm, exact, tactile, and restrained. It uses real material photography, clear process language, mineral surfaces, and calibrated rules instead of generic luxury effects.
+The site presents a Houston gold and silver buyer with the composure of a quiet private dealer in late-morning daylight. The system is warm, exact, tactile, and restrained. It uses real material photography, clear process language, luminous ivory surfaces, and calibrated rules instead of generic luxury effects. The feel in the first two seconds is warm daylight and high-trust luxury, with the metals themselves (gold, silver, platinum, palladium) catching natural light. It is not a dark navy vault.
 
 The design has one commercial job: help a qualified visitor schedule a pickup with confidence.
 
@@ -16,32 +16,48 @@ The design has one commercial job: help a qualified visitor schedule a pickup wi
 
 ## Color system
 
-The shared site is intentionally light. The homepage alone opens with a controlled deep-navy photographic hero; this is a bounded composition, not an automatic dark theme. The warm surface hierarchy remains stable across devices and routes.
+The whole site is light. Large surfaces are ivory, linen, champagne, or a barely-there coastal mist. There is no navy, near-black, or `#060d1c` page field anywhere. The one dark element is the homepage hero film itself (a photograph), and even there the scrim is light enough that the metal in the frame reads. Ink is for words and small accents, never for walls of color. Gold is the accent that means "act" and "this is the metal." Blue appears only as an airy section wash or a clear mid-blue for links and focus.
+
+The single source of truth for these tokens is the main `:root` in `src/style.css`. The owner dashboard (`src/owner/app.css`) aligns `--canvas` / `--paper` / `--gold` / `--ink` with the same values so the two surfaces feel like one house.
 
 | Token | Value | Role |
 |---|---:|---|
-| `--canvas` | `#f1ede4` | Creme page ground and browser chrome |
-| `--paper` | `#faf8f2` | Forms, image mats, and quiet inset surfaces |
-| `--paper-strong` | `#fffdf8` | Form controls and the brightest local surface |
-| `--navy` | `#102a43` | Headings, primary actions, footer, conversion band |
-| `--ink` | `#20354c` | Primary body copy |
-| `--ink-soft` | `#40566d` | Lead copy and secondary text |
-| `--muted` | `#586b7e` | Captions, qualifications, and metadata |
-| `--steel` | `#8796a5` | Secondary rules and material metadata |
-| `--steel-soft` | `#d6dde3` | Quiet media fallback surface |
-| `--mineral-blue` | `#416b94` | Assay, provenance, and editorial accent |
-| `--mineral-blue-soft` | `#dce7f0` | Selection and cool inset support |
-| `--focus` | `#1d5e96` | Links, focus, and functional interaction state |
+| `--canvas` | `#F7F3EA` | Luminous linen page ground and light browser chrome |
+| `--paper` | `#FBF8F1` | Forms, image mats, and quiet inset surfaces |
+| `--paper-strong` | `#FFFEF8` | Form controls and the brightest local surface |
+| `--linen` | `#EFE8DA` | Tone-step sections, insets, and the footer |
+| `--champagne` | `#F4EBD6` | Gold-adjacent wash, assay band, closing CTA field |
+| `--ink` | `#1B2430` | Headings and primary body copy (deep, almost charcoal) |
+| `--ink-soft` | `#3A4656` | Lead copy and secondary text |
+| `--muted` | `#5B6A79` | Captions, qualifications, and metadata |
+| `--steel` | `#8A96A3` | Secondary rules and material metadata |
+| `--steel-soft` | `#D8DEE5` | Quiet media fallback surface |
+| `--navy` | `var(--ink)` | Retired as a surface; kept only as a type alias of `--ink` |
+| `--blue` | `#4E7FA8` | Airy coastal blue for section tints and washes |
+| `--blue-soft` | `#E6EEF5` | Section wash and selection |
+| `--blue-mist` | `#F2F6F9` | Barely-there coastal ground (service-area band) |
+| `--mineral-blue` | `#2B6A97` | Accent-text blue for eyebrows and labels (AA on light grounds) |
+| `--focus` | `#2B6A97` | Links and focus; passes AA on every light ground |
+| `--gold` | `#C4A246` | Metal rules, sheen edges, and gold identity |
+| `--gold-deep` | `#8A6714` | Filled CTAs, the Get Paid pill, and gold-colored type |
+| `--gold-bright` | `#E3C56A` | Highlight and sheen only, never body text |
+| `--gold-soft` | `#F6EED4` | Karat strip and gold-adjacent inset |
+| `--silver` / `--silver-deep` | `#C5CDD6` / `#6D7A88` | Silver card rule and `Ag` symbol |
+| `--platinum` / `--platinum-deep` | `#B7C3CF` / `#5A6E80` | Platinum card rule and `Pt` symbol |
+| `--palladium` / `--palladium-deep` | `#C6BDB2` / `#6E665C` | Palladium rule and symbol |
+| `--spot-up` / `--spot-down` | `#1E6B40` / `#9A3428` | Live spot ledger up and down |
 | `--danger` | `#984b3e` | Validation errors only |
 | `--success` | `#476653` | Confirmed operational state only |
 
 ### Color rules
 
-- Creme remains the dominant field and carries most page surfaces.
-- Ink blue appears as type, controls, the footer, and one final conversion composition.
-- Mineral blue stays below roughly 8 percent of a normal viewport and marks assay, provenance, and interaction details.
-- Pure black, pure white, neon accents, gold glows, and gradient-filled text are prohibited.
-- Internal route introductions remain light. The homepage V2 hero is the sole dark opening exception.
+- Large surfaces are light. Cream, ivory, linen, champagne, or coastal mist. No navy, near-black, or `#060d1c` page fields; no `background` paints `#102a43` on page chrome.
+- Ink is for type and small accents, not for walls of color. The footer, conversion band, section bands, and page heroes are all light.
+- Gold is the one action and the metal signal. White or cream type sits only on `--gold-deep` or `--ink`, never on `--gold` or `--gold-bright`. Gold-colored type on a light ground uses `--gold-deep`.
+- Blue may tint a section; blue may not coat a footer, a hero, a menu, or a button. Accent-text and links use `--mineral-blue` / `--focus`, which pass WCAG AA on canvas, paper, linen, champagne, and blue-mist.
+- Gold, silver, platinum, and palladium each carry their own crisp metallic identity (card rule, symbol color, a thin spot-ledger rule, and a 1px bright edge). No interchangeable grey, no emoji, no gold glow.
+- Pure black, neon accents, gold glows, and gradient-filled text are prohibited. The only dark element is the homepage hero photograph; its overlay is a lightened black scrim (cut roughly in half), never navy, and its fallback behind the media is `--ink`.
+- Internal route introductions are light editorial intros in the same family as `/gold-buyer-houston`.
 
 ## Typography
 
@@ -107,12 +123,12 @@ Photography is operational evidence.
 - Slim information rail for Houston, phone, email, and Spanish.
 - Cream navigation surface with one compact mark and wordmark.
 - Five stable destinations: Materials, Industries, Service areas, How it works, Our story.
-- One ink-blue `Schedule a Free Pickup` action.
+- One gold `Get Paid for Gold and Silver` action.
 - Accessible mobile sheet with focus management and Escape handling.
 
 ### Footer
 
-- One ink-blue footer composition.
+- One light linen footer composition with a gold thread.
 - Contact details, high-intent material links, service qualification, privacy, and legal copy remain visible.
 - No separate collection of competing dark promotional bands.
 
@@ -128,9 +144,9 @@ Only three button variants are allowed:
 
 | Class | Use |
 |---|---|
-| `.button-primary` | Main pickup action; paper-on-navy in the homepage hero |
+| `.button-primary` | Main pickup action; gold-deep fill with cream type (paper fill with ink type in the homepage hero over the film) |
 | `.button-secondary` | Lower-priority navigation, with contrast adapted to its surface |
-| `.button-inverse` | Pickup action on ink-blue surfaces |
+| `.button-inverse` | Closing pickup action; restyled to the gold primary on light champagne bands |
 
 Text and phone links use a restrained underline expansion. The primary action label is `Schedule a Free Pickup`; the phone number is the fallback. The homepage may also use `See what we buy` as a clearly subordinate material path. Route heroes do not introduce competing quote language.
 
@@ -140,7 +156,7 @@ Text and phone links use a restrained underline expansion. The primary action la
 
 The approved order is:
 
-1. cinematic deep-navy refining hero with responsive imagery and an in-hero proof rail;
+1. cinematic refining hero (a real photograph under a lightened scrim, ink fallback), with responsive imagery;
 2. porcelain material intake panel;
 3. four operational trust facts;
 4. six image-led material rows;
@@ -150,7 +166,7 @@ The approved order is:
 8. Houston service area;
 9. family provenance;
 10. location and FAQ;
-11. one ink-blue conversion band.
+11. one light champagne conversion band with a gold action.
 
 The hero has one dominant pickup action, one subordinate `See what we buy` path, and one phone fallback. The hero uses a dedicated portrait source on mobile, contains no WebGL or canvas dependency, and ends before the intake section begins. The intake controls are nested inside their labels so grid placement remains stable at every width.
 
