@@ -130,7 +130,7 @@ body {
 
 .home-document,
 .home-page {
-  background: var(--ink);
+  background: var(--canvas);
 }
 
 body.nav-open {
@@ -362,12 +362,12 @@ blockquote {
 }
 
 .button-primary {
-  background: var(--gold-deep);
-  color: var(--paper-strong);
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+  color: var(--ink);
 }
 
 .button-primary:hover {
-  background: #74550f;
+  background: linear-gradient(180deg, var(--gold) 0%, #b8963d 100%);
 }
 
 .button-secondary {
@@ -648,29 +648,6 @@ html[data-loader-state="ready"] .home-loader {
     background-color var(--medium) ease,
     box-shadow var(--medium) ease;
   z-index: 100;
-}
-
-.home-header-pending .site-header {
-  inset-inline: 0;
-  opacity: 0;
-  pointer-events: none;
-  position: fixed;
-  transform: translateY(calc(-100% - 1px));
-  width: 100%;
-}
-
-.home-header-pending.home-header-ready .site-header {
-  transition:
-    background-color var(--medium) ease,
-    box-shadow var(--medium) ease,
-    opacity 420ms var(--ease),
-    transform 420ms var(--ease);
-}
-
-.home-header-pending.home-header-revealed .site-header {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(0);
 }
 
 .site-header[data-stuck="true"] {
@@ -1104,6 +1081,15 @@ html[data-loader-state="ready"] .home-loader {
   min-width: 0;
 }
 
+/* Chromium hides a closed <details>'s content through ::details-content, so the desktop footer
+   columns came up empty. Reveal the content box at desktop widths only; phones keep the native
+   accordion, where a closed group stays collapsed. */
+@media (min-width: 701px) {
+  .footer-group::details-content {
+    content-visibility: visible;
+  }
+}
+
 .footer nav {
   align-content: start;
   display: grid;
@@ -1165,6 +1151,8 @@ html[data-loader-state="ready"] .home-loader {
 
 .cinematic-hero-poster img,
 .cinematic-hero-video {
+  /* Lift the film so the silver and gold in the frame read as bright metal, not dim shadow. */
+  filter: brightness(1.3) contrast(1.05) saturate(1.05);
   height: 100%;
   max-width: none;
   object-fit: cover;
@@ -1182,8 +1170,8 @@ html[data-loader-state="ready"] .home-loader {
 
 .cinematic-hero-overlay {
   background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.34) 0%, rgba(0, 0, 0, 0.27) 26%, rgba(0, 0, 0, 0.16) 44%, rgba(0, 0, 0, 0.06) 66%, rgba(0, 0, 0, 0.02) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0%, transparent 30%, rgba(0, 0, 0, 0.1) 100%);
+    linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(0, 0, 0, 0.2) 26%, rgba(0, 0, 0, 0.1) 44%, rgba(0, 0, 0, 0.04) 66%, rgba(0, 0, 0, 0) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.04) 0%, transparent 34%, rgba(0, 0, 0, 0.32) 100%);
   inset: 0;
   pointer-events: none;
   position: absolute;
@@ -3853,13 +3841,6 @@ html.portal-locked .portal.is-typing .portal-body {
     position: relative;
   }
 
-  /* The homepage hides the header until scroll (home-header-pending, set by an inline script),
-     so the no-JS fallback above must not put the open link list in flow there: it pushed the hero
-     down until site.js enhanced the nav, a 0.55 layout shift on phones. */
-  .home-header-pending .site-header:not([data-nav-enhanced="true"]) {
-    position: fixed;
-  }
-
   .site-header:not([data-nav-enhanced="true"]) .nav {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -4339,49 +4320,6 @@ html.portal-locked .portal.is-typing .portal-body {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 18px rgba(0, 0, 0, 0.55);
   }
 
-  html:not(.home-header-solid) .home-page .site-header,
-  html:not(.home-header-solid) .home-page .site-header[data-stuck="true"],
-  html:not(.home-header-solid).home-header-pending .site-header,
-  html:not(.home-header-solid).home-header-pending.home-header-revealed .site-header {
-    background: transparent;
-    border-bottom-color: transparent;
-    box-shadow: none;
-    opacity: 1;
-    padding-top: var(--safe-top);
-    pointer-events: auto;
-    position: fixed;
-    transform: none;
-  }
-
-  html:not(.home-header-solid) .home-page .site-header .brand-word,
-  html:not(.home-header-solid) .home-page .site-header .brand-word strong {
-    color: var(--paper);
-  }
-
-  /* Over the film the header is only a floating MENU control: no logo, no box. The logo and the
-     boxed button come back with the solid bar, and whenever the menu is open. */
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header .brand {
-    visibility: hidden;
-  }
-
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header[data-nav-enhanced="true"] .nav-toggle {
-    background: transparent;
-    border-color: transparent;
-    color: #fff;
-    min-height: 44px;
-    min-width: 44px;
-    padding-right: 0;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 12px rgba(0, 0, 0, 0.5);
-  }
-
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header[data-nav-enhanced="true"] .nav-toggle-glyph i {
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-    height: 1.5px;
-  }
-
-  html.home-header-solid .site-header,
-  html.home-header-solid .site-header[data-stuck="true"],
   .nav-open .site-header {
     background: #faf8f2;
     border-bottom: 1px solid var(--line);
@@ -4401,8 +4339,6 @@ html.portal-locked .portal.is-typing .portal-body {
     padding-right: 0;
   }
 
-  html.home-header-solid .site-header .brand-word,
-  html.home-header-solid .site-header .brand-word strong,
   .nav-open .site-header .brand-word,
   .nav-open .site-header .brand-word strong {
     color: var(--navy);
@@ -4757,15 +4693,6 @@ html.portal-locked .portal.is-typing .portal-body {
     display: none;
   }
 
-  .home-page .site-header,
-  .home-header-pending .site-header {
-    inset-inline: 0;
-    opacity: 1;
-    pointer-events: auto;
-    position: fixed;
-    transform: none;
-    width: 100%;
-  }
   html {
     scroll-behavior: auto;
   }
@@ -4842,12 +4769,12 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .get-paid-pill {
   align-items: center;
-  background: var(--gold-deep);
+  background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
   border-radius: 999px;
   box-shadow:
-    0 10px 30px rgba(80, 58, 10, 0.32),
-    0 2px 6px rgba(80, 58, 10, 0.22);
-  color: var(--paper-strong);
+    0 10px 30px rgba(80, 58, 10, 0.26),
+    0 2px 6px rgba(80, 58, 10, 0.18);
+  color: var(--ink);
   display: inline-flex;
   font-size: 1.02rem;
   font-weight: 700;
@@ -5620,11 +5547,12 @@ html.portal-locked .portal.is-typing .portal-body {
   padding: 0.5rem 1.1rem;
 }
 
-/* Each metal reads as itself: a thin top rule in that metal's token, no rainbow. */
-.spot-list li[data-metal="gold"] { box-shadow: inset 0 2px 0 var(--gold); }
-.spot-list li[data-metal="silver"] { box-shadow: inset 0 2px 0 var(--silver); }
-.spot-list li[data-metal="platinum"] { box-shadow: inset 0 2px 0 var(--platinum); }
-.spot-list li[data-metal="palladium"] { box-shadow: inset 0 2px 0 var(--palladium); }
+/* Each metal reads as itself: a visible top rule in that metal's tone, no rainbow. The rules are
+   decorative, so they carry the metal identity without pushing the small label text below AA. */
+.spot-list li[data-metal="gold"] { box-shadow: inset 0 3px 0 var(--gold); }
+.spot-list li[data-metal="silver"] { box-shadow: inset 0 3px 0 var(--silver-deep); }
+.spot-list li[data-metal="platinum"] { box-shadow: inset 0 3px 0 var(--platinum-deep); }
+.spot-list li[data-metal="palladium"] { box-shadow: inset 0 3px 0 var(--palladium-deep); }
 
 .spot-name {
   color: var(--muted);

@@ -21,7 +21,6 @@ mkdirSync(join(out, "images"), { recursive: true });
 cpSync(join(root, "images"), join(out, "images"), { recursive: true });
 cpSync(join(root, "src", "style.css"), join(out, "style.css"));
 cpSync(join(root, "src", "site.js"), join(out, "site.js"));
-cpSync(join(root, "src", "home-header-reveal.js"), join(out, "home-header-reveal.js"));
 cpSync(join(root, "src", "home-loader.js"), join(out, "home-loader.js"));
 cpSync(join(root, "src", "materials-disclosure.js"), join(out, "materials-disclosure.js"));
 cpSync(join(root, "src", "cinematic-hero-video.js"), join(out, "cinematic-hero-video.js"));
@@ -1520,7 +1519,7 @@ function document({
     bingSiteVerification ? `<meta name="msvalidate.01" content="${bingSiteVerification}">` : ""
   ].filter(Boolean).join("\n    ");
   const homepage = bodyClass.split(/\s+/).includes("home-page");
-  const themeColor = homepage ? "#1B2430" : portalPage ? "#F7F3EA" : "#F7F3EA";
+  const themeColor = "#F7F3EA";
   return withFormAnchor(normalizeTitleCaseMarkup(`<!DOCTYPE html>
 <html lang="${lang}"${homepage ? ' class="home-document"' : ""}>
   <head>
@@ -1559,20 +1558,19 @@ function document({
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
     <link rel="stylesheet" href="/style.css?v=20261128-media-v2">
-    ${homepage ? '<script>document.documentElement.classList.add("home-header-pending");window.__agHeaderFailOpen=setTimeout(function(){document.documentElement.classList.remove("home-header-pending","home-header-ready","home-header-revealed");document.documentElement.classList.add("home-header-solid")},1500);if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
+    ${homepage ? '<script>if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
     ${schemaTag({ "@context": "https://schema.org", "@graph": schema })}
   </head>
   <body data-design="silver-atelier"${homepage ? ' id="top"' : ""}${bodyClass ? ` class="${bodyClass}"` : ""}>
     ${chrome ? `<a class="skip" href="#main">${locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>` : ""}
     ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
-    ${chrome && !homepage ? renderSpotBar(locale) : ""}
+    ${chrome ? renderSpotBar(locale) : ""}
     <main id="main">${content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
     <script src="/site.js?v=20261128-media-v2" defer></script>
-    ${homepage ? '<script src="/home-header-reveal.js?v=20261126-header" defer></script>' : ""}
     ${homepage ? '<script type="module" src="/home-loader.js?v=20260813-loader"></script>' : ""}
     ${chrome ? '<script type="module" src="/materials-disclosure.js?v=20260810-materials"></script>' : ""}
     ${moduleScripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n    ")}
@@ -1748,8 +1746,6 @@ const home = `
       </div>
     </div>
   </section>
-
-  ${renderSpotBar("en")}
 
   <section class="hero-intake-section" aria-labelledby="hero-intake-title">
     <div class="shell">

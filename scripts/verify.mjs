@@ -77,8 +77,8 @@ for (const path of htmlFiles) {
   if (h1s.length !== 1) failures.push(`${displayPath}: expected one h1`);
   if (/\b(?:undefined|NaN)\b/.test(source)) failures.push(`${displayPath}: contains unresolved output`);
   if (!source.includes('data-design="silver-atelier"')) failures.push(`${displayPath}: missing Silver Atelier document marker`);
-  // The home film keeps a deep-ink status bar; every other surface is light ivory.
-  const expectedThemeColor = displayPath === "index.html" ? "#1B2430" : /class="portal-page"/.test(source) ? "#F7F3EA" : "#F7F3EA";
+  // Every surface, the homepage included, now wears the light ivory status bar above the film.
+  const expectedThemeColor = "#F7F3EA";
   if (!source.includes(`<meta name="theme-color" content="${expectedThemeColor}">`)) failures.push(`${displayPath}: missing expected browser chrome ${expectedThemeColor}`);
   // The standalone sell portal carries no site chrome at all.
   const portal = /class="portal-page"/.test(source);

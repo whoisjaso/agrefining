@@ -158,11 +158,12 @@ test("the built stylesheet isolates layered hero media with stationary overlay a
   assert.match(videoRule, /inset:\s*0/);
   assert.match(videoRule, /position:\s*absolute/);
   assert.match(videoRule, /transition:\s*opacity 800ms cubic-bezier\(0\.4, 0, 0\.2, 1\)/, "a 300ms cinematic fade would be too abrupt");
-  assert.match(overlayRule, /linear-gradient\(90deg, rgba\(0, 0, 0, 0\.34\) 0%, rgba\(0, 0, 0, 0\.27\) 26%, rgba\(0, 0, 0, 0\.16\) 44%, rgba\(0, 0, 0, 0\.06\) 66%, rgba\(0, 0, 0, 0\.02\) 100%\)/, "the lightened stationary gradient belongs on the overlay and is black, never navy");
-  assert.match(overlayRule, /linear-gradient\(180deg, rgba\(0, 0, 0, 0\.08\) 0%, transparent 30%, rgba\(0, 0, 0, 0\.1\) 100%\)/);
+  assert.match(overlayRule, /linear-gradient\(90deg, rgba\(0, 0, 0, 0\.28\) 0%, rgba\(0, 0, 0, 0\.2\) 26%, rgba\(0, 0, 0, 0\.1\) 44%, rgba\(0, 0, 0, 0\.04\) 66%, rgba\(0, 0, 0, 0\) 100%\)/, "the lightened stationary gradient belongs on the overlay and is black, never navy");
+  assert.match(overlayRule, /linear-gradient\(180deg, rgba\(0, 0, 0, 0\.04\) 0%, transparent 34%, rgba\(0, 0, 0, 0\.32\) 100%\)/);
   assert.doesNotMatch(overlayRule, /rgba\(3, 22, 36|#102a43|#071827/, "no navy tint over the film");
   assert.doesNotMatch(overlayRule, /transition:/, "the stationary overlay must not animate");
-  assert.doesNotMatch(coverRule, /filter:|backdrop-filter:/, "hero media must not use CSS filters");
+  // The film is brightened so the metal reads, but it is never blurred.
+  assert.doesNotMatch(coverRule, /backdrop-filter:|blur\(/, "hero media must not be blurred");
   assert.doesNotMatch(videoRule, /filter:|backdrop-filter:/, "hero videos must not use CSS filters");
   assert.doesNotMatch(overlayRule, /filter:|backdrop-filter:/, "the hero overlay must not use CSS filters");
   assert.doesNotMatch(videoRule, /linear-gradient/, "moving the stable overlay gradient onto a video layer would cause visual flashes");
