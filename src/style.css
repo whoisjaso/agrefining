@@ -96,11 +96,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.home-document,
-.home-page {
-  background: #000;
-}
-
 body.nav-open {
   overflow: hidden;
 }
@@ -1146,102 +1141,6 @@ html[data-loader-state="ready"] .home-loader {
   z-index: 1;
 }
 
-.home-page main {
-  background: var(--canvas);
-}
-
-.home-page .hero-intake-section {
-  background: var(--canvas);
-}
-
-.home-page .answer-home {
-  background: var(--canvas);
-}
-
-.home-page .material-editorial {
-  background: var(--paper);
-}
-
-.home-page .assay-process {
-  background: #102a43;
-}
-
-.home-page .industry-index {
-  background: var(--paper);
-}
-
-.home-page .service-area-section {
-  background: #102a43;
-}
-
-.home-page .provenance-story {
-  background: var(--paper);
-}
-
-.home-page .location-section {
-  background: var(--canvas);
-}
-
-.home-page .faq-section {
-  background: var(--paper);
-}
-
-.home-page .assay-process,
-.home-page .service-area-section {
-  color: rgba(250, 248, 242, 0.86);
-}
-
-.home-page .assay-process h2,
-.home-page .service-area-section h2,
-.home-page .assay-process h3 {
-  color: var(--paper);
-}
-
-.home-page .assay-process .eyebrow,
-.home-page .service-area-section .eyebrow {
-  color: var(--mineral-blue-soft);
-}
-
-.home-page .assay-process .section-intro-small,
-.home-page .assay-process .process article p,
-.home-page .service-area-section .service-area-layout > div:first-child > p:not(.eyebrow) {
-  color: rgba(250, 248, 242, 0.78);
-}
-
-.home-page .assay-process .process article,
-.home-page .assay-process .process article:last-child,
-.home-page .service-area-section .service-area-links,
-.home-page .service-area-section .service-area-links a {
-  border-color: rgba(250, 248, 242, 0.22);
-}
-
-.home-page .assay-process .process::before {
-  background: rgba(250, 248, 242, 0.22);
-}
-
-.home-page .assay-process .process article > span {
-  background: var(--navy);
-  border-color: var(--mineral-blue-soft);
-  color: var(--paper);
-}
-
-.home-page .assay-process .button-secondary,
-.home-page .service-area-section .button-secondary {
-  border-color: rgba(250, 248, 242, 0.52);
-  color: var(--paper);
-}
-
-.home-page .assay-process .button-secondary:hover,
-.home-page .service-area-section .button-secondary:hover {
-  background: rgba(250, 248, 242, 0.1);
-  border-color: var(--paper);
-}
-
-.home-page .assay-process + .section,
-.home-page .service-area-section + .section {
-  border-top-color: rgba(250, 248, 242, 0.16);
-}
-
 .hero-commercial-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1818,10 +1717,6 @@ html[data-loader-state="ready"] .home-loader {
       transform var(--medium) var(--ease);
   }
 
-  html.at-footer body:not(.nav-open) .site-header {
-    pointer-events: none;
-    transform: translateY(-101%);
-  }
 }
 
 @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
@@ -4302,55 +4197,6 @@ html.portal-locked .portal.is-typing .portal-body {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75), 0 0 18px rgba(0, 0, 0, 0.55);
   }
 
-  html:not(.home-header-solid) .home-page .site-header,
-  html:not(.home-header-solid) .home-page .site-header[data-stuck="true"],
-  html:not(.home-header-solid).home-header-pending .site-header,
-  html:not(.home-header-solid).home-header-pending.home-header-revealed .site-header {
-    background: transparent;
-    border-bottom-color: transparent;
-    box-shadow: none;
-    opacity: 1;
-    padding-top: var(--safe-top);
-    pointer-events: auto;
-    position: fixed;
-    transform: none;
-  }
-
-  html:not(.home-header-solid) .home-page .site-header .brand-word,
-  html:not(.home-header-solid) .home-page .site-header .brand-word strong {
-    color: var(--paper);
-  }
-
-  /* Over the film the header is only a floating MENU control: no logo, no box. The logo and the
-     boxed button come back with the solid bar, and whenever the menu is open. */
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header .brand {
-    visibility: hidden;
-  }
-
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header[data-nav-enhanced="true"] .nav-toggle {
-    background: transparent;
-    border-color: transparent;
-    color: #fff;
-    min-height: 44px;
-    min-width: 44px;
-    padding-right: 0;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 12px rgba(0, 0, 0, 0.5);
-  }
-
-  html:not(.home-header-solid) body.home-page:not(.nav-open) .site-header[data-nav-enhanced="true"] .nav-toggle-glyph i {
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-    height: 1.5px;
-  }
-
-  html.home-header-solid .site-header,
-  html.home-header-solid .site-header[data-stuck="true"],
-  .nav-open .site-header {
-    background: #faf8f2;
-    border-bottom: 1px solid var(--line);
-    box-shadow: 0 8px 30px rgba(16, 42, 67, 0.07);
-  }
-
   /* Solid cream bar on phones: wordmark only and a plain MENU control, no tile and no box. */
   body:not(.nav-open) .site-header .brand img {
     display: none;
@@ -4720,15 +4566,6 @@ html.portal-locked .portal.is-typing .portal-body {
     display: none;
   }
 
-  .home-page .site-header,
-  .home-header-pending .site-header {
-    inset-inline: 0;
-    opacity: 1;
-    pointer-events: auto;
-    position: fixed;
-    transform: none;
-    width: 100%;
-  }
   html {
     scroll-behavior: auto;
   }
@@ -5980,4 +5817,844 @@ html.portal-locked .portal.is-typing .portal-body {
 .metal-cards-compact .metal-card p:last-child {
   color: var(--muted);
   margin: 0;
+}
+
+/* ===================================================================================
+   Dec 2, 2026: the Light Atelier. Dennis asked for a lighter, airier site so gold and
+   the precious metals pop: warm ivory and light beige grounds, light blue accents,
+   and gold as the one action color. Kitco-style live prices sit right under the header
+   on every page, the home page opens light (no dark film), and every dark band below
+   (closing band, footer, inner heroes, sell portal, reviews page, mobile menu) is light.
+   =================================================================================== */
+:root {
+  --canvas: #fbf8f1;
+  --paper: #fffdf9;
+  --paper-strong: #ffffff;
+  --sand: #f3ece1;
+  --sand-deep: #e8dcc6;
+  --navy: #1b3553;
+  --ink: #2b4159;
+  --ink-soft: #485d73;
+  --muted: #5a6b7d;
+  --steel: #8b9aaa;
+  --steel-soft: #e1e7ee;
+  --mineral-blue: #3c6c9b;
+  --mineral-blue-soft: #e4eef8;
+  --sky: #edf4fb;
+  --sky-line: #cfe0f1;
+  --sky-deep: #a9c6e3;
+  --focus: #2f6aa3;
+  --focus-soft: #e1edf8;
+  --gold: #c9a24c;
+  --gold-bright: #dcb862;
+  --gold-deep: #7f5c16;
+  --gold-soft: #f8efda;
+  --line: rgba(27, 53, 83, 0.11);
+  --line-strong: rgba(27, 53, 83, 0.24);
+  --shadow-soft: 0 1px 2px rgba(27, 53, 83, 0.04), 0 16px 40px rgba(27, 53, 83, 0.07);
+  --shadow-float: 0 2px 4px rgba(27, 53, 83, 0.06), 0 24px 60px rgba(27, 53, 83, 0.1);
+}
+
+html,
+body {
+  background: var(--canvas);
+}
+
+/* One action color: gold. Dark ink on gold reads at a glance and feels like the metal itself. */
+.button-primary,
+.button-inverse {
+  background: linear-gradient(180deg, #e3c06c 0%, #cfa64d 55%, #c29842 100%);
+  border-color: #b98f3a;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 8px 22px rgba(185, 143, 58, 0.26);
+  color: #1d2a39;
+}
+
+.button-primary:hover,
+.button-inverse:hover {
+  background: linear-gradient(180deg, #e8c879 0%, #d6ae55 55%, #c69c45 100%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.55) inset, 0 12px 28px rgba(185, 143, 58, 0.32);
+  color: #1d2a39;
+}
+
+.button-secondary {
+  background: var(--paper-strong);
+  border-color: var(--sky-deep);
+  color: var(--navy);
+}
+
+.button-secondary:hover {
+  background: var(--sky);
+  border-color: var(--mineral-blue);
+}
+
+.eyebrow {
+  color: var(--gold-deep);
+}
+
+/* The header: white and gold, the Houston address and phone on a light blue line above (uscoinandjewelry). */
+.site-header,
+.site-header[data-stuck="true"],
+.home-page .site-header,
+.home-page .site-header[data-stuck="true"] {
+  background: rgba(255, 253, 249, 0.97);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 1px 0 rgba(201, 162, 76, 0.35);
+}
+
+.utility-bar {
+  background: var(--sky);
+  border-bottom: 1px solid var(--sky-line);
+}
+
+.utility-inner a {
+  color: var(--ink);
+}
+
+.utility-inner .utility-phone {
+  color: var(--navy);
+}
+
+.brand-word {
+  color: var(--navy);
+}
+
+/* Live spot prices right under the header, every page (Kitco): white, one light blue hairline, green up, red down. */
+.spot-bar {
+  background: var(--paper-strong);
+  border-bottom: 1px solid var(--sky-line);
+}
+
+.spot-title {
+  color: var(--navy);
+}
+
+.spot-title::before {
+  animation: spot-live 2.4s ease-in-out infinite;
+  background: #2f8a55;
+  border-radius: 50%;
+  content: "";
+  display: inline-block;
+  height: 0.45rem;
+  margin: 0 0.4rem 0.12rem 0;
+  vertical-align: middle;
+  width: 0.45rem;
+}
+
+@keyframes spot-live {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+.spot-list li {
+  border-left-color: var(--line);
+}
+
+/* ---------- Home: a light hero, the headline beside the metals ---------- */
+.lux-hero {
+  background: linear-gradient(180deg, var(--canvas) 0%, #f7f1e6 100%);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.lux-hero-grid {
+  align-items: center;
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 4.5rem);
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  padding-block: clamp(2rem, 4.5vw, 4rem);
+}
+
+.lux-hero-kicker {
+  align-items: center;
+  color: var(--gold-deep);
+  display: flex;
+  font-size: 0.82rem;
+  font-weight: 700;
+  gap: 0.75rem;
+  letter-spacing: 0.06em;
+  margin: 0 0 1.1rem;
+}
+
+.lux-hero-kicker::before {
+  background: var(--gold);
+  content: "";
+  height: 1px;
+  width: 2rem;
+}
+
+.lux-hero h1 {
+  color: var(--navy);
+  font-size: clamp(2.35rem, 4.3vw, 4.3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  margin: 0 0 1rem;
+  max-width: 13ch;
+}
+
+.lux-hero .hero-lede {
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+  font-style: italic;
+  margin: 0 0 1.75rem;
+}
+
+.lux-hero .hero-actions .button {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  min-height: 3.6rem;
+  padding-inline: 1.75rem;
+}
+
+.lux-hero-call {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 1rem 0 0;
+}
+
+.lux-hero-call a {
+  color: var(--navy);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 0.25em;
+}
+
+.lux-hero-art {
+  margin: 0;
+}
+
+.lux-hero-art img {
+  aspect-ratio: 16 / 10;
+  background: var(--sand);
+  border-radius: 20px;
+  box-shadow: 0 30px 70px -30px rgba(120, 90, 30, 0.35), 0 2px 6px rgba(27, 53, 83, 0.06);
+  display: block;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
+
+/* ---------- What Are You Selling? Picture answers, each one opens the sell portal on that metal ---------- */
+.metal-select {
+  background: var(--paper);
+}
+
+.metal-select-head {
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  text-align: center;
+}
+
+.metal-select-head h2 {
+  font-size: clamp(2rem, 3.6vw, 3.2rem);
+  margin: 0.4rem 0 0;
+}
+
+.metal-tiles {
+  display: grid;
+  gap: clamp(0.75rem, 1.6vw, 1.4rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.metal-tile {
+  background: var(--sand);
+  border: 1px solid rgba(201, 162, 76, 0.22);
+  border-radius: 18px;
+  color: var(--navy);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  overflow: hidden;
+  text-decoration: none;
+  transition: box-shadow var(--medium) var(--ease), transform var(--medium) var(--ease), border-color var(--medium) ease;
+}
+
+.metal-tile:hover {
+  border-color: rgba(201, 162, 76, 0.6);
+  box-shadow: 0 22px 50px -24px rgba(120, 90, 30, 0.4);
+  transform: translateY(-3px);
+}
+
+.metal-tile-art {
+  display: block;
+  grid-column: 1 / -1;
+}
+
+.metal-tile-art img {
+  aspect-ratio: 4 / 3;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  transition: transform 700ms var(--ease);
+  width: 100%;
+}
+
+.metal-tile:hover .metal-tile-art img {
+  transform: scale(1.035);
+}
+
+.metal-tile-copy {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 0 1.15rem 1.25rem;
+}
+
+.metal-tile-copy b {
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 1.8vw, 1.6rem);
+  font-weight: 450;
+  letter-spacing: -0.015em;
+}
+
+.metal-tile-copy small {
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.metal-tile-go {
+  align-self: center;
+  color: var(--gold-deep);
+  padding-right: 1.25rem;
+}
+
+/* ---------- light bands down the page ---------- */
+.trust-ledger {
+  background: var(--sand);
+  border-bottom: 1px solid rgba(201, 162, 76, 0.25);
+}
+
+.answer-home {
+  background: var(--canvas);
+}
+
+.metals-featured {
+  background: var(--canvas);
+  padding-top: 0;
+}
+
+.refining-section {
+  background: var(--paper);
+}
+
+.assay-process {
+  background: linear-gradient(180deg, var(--sky) 0%, #f5f9fd 100%);
+}
+
+.facility-feature {
+  background: var(--canvas);
+  padding-block: var(--section-tight);
+}
+
+.facility-feature .industrial-feature-grid {
+  align-items: center;
+  background: var(--sand);
+  border-radius: 22px;
+  gap: 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.facility-feature .industrial-feature-media {
+  min-height: 0;
+}
+
+.facility-feature .industrial-feature-picture,
+.facility-feature .industrial-feature-picture img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  position: static;
+  width: 100%;
+}
+
+.facility-feature .industrial-feature-copy {
+  background: transparent;
+  color: var(--ink);
+  padding: clamp(1.75rem, 4vw, 3.5rem);
+}
+
+.facility-feature .industrial-feature-copy h2 {
+  color: var(--navy);
+}
+
+.facility-feature .plain-checks li {
+  color: var(--ink);
+}
+
+.industry-index {
+  background: var(--paper);
+}
+
+.service-area-section {
+  background: var(--sky);
+}
+
+.provenance-story {
+  background: var(--paper);
+}
+
+.faq-section {
+  background: var(--canvas);
+}
+
+.accepted-matrix thead th {
+  background: var(--sky);
+  color: var(--navy);
+}
+
+.refining-columns article {
+  border-left-color: var(--gold);
+}
+
+.karat-strip {
+  background: var(--gold-soft);
+}
+
+/* The closing band: warm gold light, never dark. */
+.conversion-band {
+  background: linear-gradient(135deg, #fbf2dc 0%, #f6ead0 55%, #f1e2c2 100%);
+  border-top: 1px solid rgba(201, 162, 76, 0.35);
+  color: var(--ink);
+}
+
+.conversion-band .eyebrow {
+  color: var(--gold-deep);
+}
+
+.conversion-band h2 {
+  color: var(--navy);
+}
+
+.conversion-band > .shell > p:not(.eyebrow) {
+  color: var(--ink);
+}
+
+/* The footer: light beige with navy type. */
+.footer {
+  background: var(--sand);
+  border-top: 1px solid rgba(201, 162, 76, 0.35);
+  color: var(--ink-soft);
+}
+
+.footer .brand-word,
+.footer h2,
+.footer h3,
+.footer-group > summary {
+  color: var(--navy);
+}
+
+.footer nav a,
+.footer a {
+  color: var(--ink);
+}
+
+.footer nav a:hover,
+.footer a:hover {
+  color: var(--gold-deep);
+}
+
+.footer-bottom {
+  border-top-color: var(--line-strong);
+  color: var(--muted);
+}
+
+/* Inner page heroes (Our Story, How It Works, Contact, Espanol): ivory, the words on the left and the
+   metal on the right, faded softly into the page. */
+.page-hero-art {
+  background: linear-gradient(180deg, var(--canvas) 0%, #f6f0e4 100%);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.page-hero-art::before {
+  display: none;
+}
+
+.page-hero-art .page-hero-backdrop {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+  inset: 0 0 0 auto;
+  width: 58%;
+}
+
+.page-hero-art .breadcrumbs,
+.page-hero-art .breadcrumbs a {
+  color: var(--muted);
+}
+
+.page-hero-art .breadcrumbs li + li::before {
+  color: var(--steel);
+}
+
+.page-hero-art .eyebrow {
+  color: var(--gold-deep);
+}
+
+.page-hero-art .page-intro-grid h1 {
+  color: var(--navy);
+}
+
+.page-hero-art .page-intro-grid > p {
+  border-top-color: var(--gold);
+  color: var(--ink);
+}
+
+.page-header-art,
+.process-still {
+  background: var(--sand);
+  border-radius: 18px;
+}
+
+/* Photographs on inner pages sit in light frames. */
+.featured-material-image img,
+.service-visual img,
+.material-hero-image img {
+  border-radius: 14px;
+}
+
+/* The floating Get Paid pill: gold. */
+.get-paid-pill {
+  background: linear-gradient(180deg, #e3c06c 0%, #cfa64d 55%, #c29842 100%);
+  box-shadow: 0 10px 28px rgba(150, 110, 35, 0.32), 0 2px 6px rgba(27, 53, 83, 0.12);
+  color: #1d2a39;
+}
+
+.get-paid-pill::before,
+.get-paid-pill::after {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Forms: the chosen tile and the progress line in navy and gold on light ground. */
+.flow-progress span {
+  background: linear-gradient(90deg, var(--gold), var(--gold-bright));
+}
+
+/* ---------- The sell portal (/sell, /vender): light ivory, the questions on a white card ---------- */
+.portal-page,
+.portal {
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--sand) 100%);
+}
+
+.portal-backdrop {
+  display: none;
+}
+
+.portal-card {
+  background: var(--paper-strong);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow-float);
+}
+
+.portal-close,
+.portal .portal-close {
+  color: var(--navy);
+}
+
+.portal-close span::before,
+.portal-close span::after {
+  background: var(--navy);
+}
+
+/* ---------- The Reviews page (/reviews, /resenas): light, the stars in gold ---------- */
+.thanks {
+  background: linear-gradient(180deg, var(--canvas) 0%, var(--sand) 100%);
+  color: var(--ink);
+}
+
+.thanks::after,
+.thanks .portal-backdrop {
+  display: none;
+}
+
+.thanks .portal-close,
+.thanks-name,
+.thanks-lede,
+.thanks-contact,
+.thanks-language {
+  color: var(--ink);
+}
+
+.thanks h1 {
+  color: var(--navy);
+}
+
+.thanks-contact a,
+.thanks-language {
+  color: var(--navy);
+  text-decoration-color: var(--gold);
+}
+
+.thanks-button {
+  background: linear-gradient(180deg, #e3c06c 0%, #cfa64d 55%, #c29842 100%);
+  color: #1d2a39;
+}
+
+.thanks-stars-pill {
+  background: var(--gold-soft);
+  border-color: rgba(201, 162, 76, 0.55);
+  box-shadow: none;
+}
+
+.thanks-star svg {
+  stroke: var(--gold);
+}
+
+.thanks-star[data-on] svg {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+
+.thanks-star input:focus-visible + svg {
+  filter: drop-shadow(0 0 0.35rem rgba(201, 162, 76, 0.7));
+  outline-color: var(--gold);
+}
+
+.thanks-bubble {
+  color: var(--navy);
+}
+
+.thanks-bubble.is-shown {
+  background: var(--paper-strong);
+  border-color: rgba(201, 162, 76, 0.5);
+}
+
+.thanks-bubble.is-shown::before {
+  background: var(--paper-strong);
+  border-left-color: rgba(201, 162, 76, 0.5);
+  border-top-color: rgba(201, 162, 76, 0.5);
+}
+
+/* ---------- phones and tablets ---------- */
+@media (max-width: 900px) {
+  /* The mobile menu: a full light screen with navy words and the gold button. */
+  .site-header[data-nav-enhanced="true"] .nav-links {
+    --navy: #1b3553;
+    --ink: #2b4159;
+    --ink-soft: #485d73;
+    --muted: #5a6b7d;
+    --mineral-blue: #3c6c9b;
+    --paper: #fffdf9;
+    --line: rgba(27, 53, 83, 0.11);
+    --line-strong: rgba(27, 53, 83, 0.24);
+    --focus: #2f6aa3;
+    background: var(--canvas);
+    color: var(--navy);
+  }
+
+  .nav-links > a:not(.button):not(.nav-call),
+  .nav-links .materials-link,
+  .nav-links > .nav-call {
+    color: var(--navy);
+  }
+
+  .nav-open .site-header[data-nav-enhanced="true"] .nav-toggle {
+    color: var(--navy);
+  }
+
+  .nav-open .site-header[data-nav-enhanced="true"] .nav-toggle-glyph i {
+    background: var(--navy);
+  }
+
+  /* Prices on a phone: all four metals in one calm row of four, nothing to swipe. */
+  .spot-inner {
+    padding-block: 0;
+  }
+
+  .spot-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .spot-list li,
+  .spot-list li:nth-child(odd),
+  .spot-list li:nth-child(even) {
+    border-left: 1px solid var(--line);
+    border-right: 0;
+    column-gap: 0.25rem;
+    grid-template-areas: "name" "price" "change";
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.45rem 0.4rem 0.5rem;
+    text-align: center;
+  }
+
+  .spot-list li:first-child {
+    border-left: 0;
+  }
+
+  .spot-name {
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+  }
+
+  .spot-price {
+    font-size: clamp(0.82rem, 3.6vw, 1.15rem);
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .spot-change {
+    font-size: 0.66rem;
+    justify-self: center;
+  }
+
+  .lux-hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .metal-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .facility-feature .industrial-feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .facility-feature .industrial-feature-picture img {
+    aspect-ratio: 4 / 3;
+    height: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .lux-hero-grid {
+    gap: 1.1rem;
+    padding-block: 1.25rem 1.5rem;
+  }
+
+  .lux-hero-kicker {
+    font-size: 0.72rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .lux-hero h1 {
+    font-size: clamp(2.05rem, 9.2vw, 2.6rem);
+    margin-bottom: 0.55rem;
+    max-width: none;
+  }
+
+  .lux-hero .hero-lede {
+    font-size: 1.12rem;
+    margin-bottom: 1rem;
+  }
+
+  .lux-hero .hero-actions .button {
+    width: 100%;
+  }
+
+  .lux-hero-call {
+    font-size: 0.88rem;
+    margin-top: 0.6rem;
+    text-align: center;
+  }
+
+  .lux-hero-art img {
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+  }
+
+  .metal-tile-copy {
+    padding: 0.7rem 0 0.85rem 0.85rem;
+  }
+
+  .metal-tile-copy b {
+    font-size: 1.12rem;
+  }
+
+  .metal-tile-copy small {
+    font-size: 0.76rem;
+  }
+
+  .metal-tile-go {
+    padding-right: 0.75rem;
+  }
+
+  /* Inner heroes on a phone: the metal across the top, the words below it on ivory. */
+  .page-hero-art {
+    align-content: start;
+    min-height: 0;
+    padding-top: 0;
+  }
+
+  .page-hero-art .page-hero-backdrop {
+    aspect-ratio: 4 / 3;
+    height: auto;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 70%, transparent 100%);
+    position: relative;
+    width: 100%;
+  }
+
+  .page-hero-art .page-hero-backdrop img {
+    position: absolute;
+  }
+}
+
+/* More materials on the home page: light text cards, no photographs. */
+.material-links-section {
+  background: var(--paper);
+  padding-top: 0;
+}
+
+.material-links-title {
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 1rem;
+  text-transform: none;
+}
+
+.material-links {
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.material-link {
+  border-bottom: 1px solid var(--line);
+  color: var(--navy);
+  display: grid;
+  gap: 0.2rem 1rem;
+  grid-template-columns: 1fr auto;
+  padding: 1.1rem 1.25rem 1.1rem 0;
+  text-decoration: none;
+}
+
+.material-link h3 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+
+.material-link span {
+  color: var(--muted);
+  font-size: 0.88rem;
+  grid-column: 1;
+}
+
+.material-link b {
+  align-self: center;
+  color: var(--gold-deep);
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.material-link:hover h3 {
+  color: var(--gold-deep);
+}
+
+@media (max-width: 900px) {
+  .material-links {
+    grid-template-columns: 1fr;
+  }
+}
+
+.metal-select-head .eyebrow {
+  justify-content: center;
+}
+
+/* The gold page opens on the gold render: wide and low on desktop so the gold sits in the band. */
+.page-header-render img {
+  object-position: 50% 68%;
 }

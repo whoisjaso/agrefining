@@ -973,7 +973,8 @@ test("kills mutation: remount initialization duplicates a live controller or ret
   second.destroy();
 });
 
-test("kills mutation: the cinematic module is loaded globally instead of only by the homepage document", () => {
+// Light Atelier (Dec 2, 2026): the film left the home page. The module stays in the build, unchanged, but no page loads it.
+test("kills mutation: the cinematic module is loaded on a page that has no film", () => {
   const build = spawnSync(process.execPath, ["scripts/build.mjs"], { cwd: rootDir, encoding: "utf8" });
   assert.equal(build.status, 0, build.stderr || build.stdout);
 
@@ -981,7 +982,7 @@ test("kills mutation: the cinematic module is loaded globally instead of only by
   const contact = readFileSync(join(rootDir, "dist", "contact", "index.html"), "utf8");
   const deployedModule = readFileSync(join(rootDir, "dist", "cinematic-hero-video.js"), "utf8");
   const sourceModule = readFileSync(join(rootDir, "src", "cinematic-hero-video.js"), "utf8");
-  assert.equal((homepage.match(/<script type="module" src="\/cinematic-hero-video\.js"><\/script>/g) || []).length, 1);
+  assert.doesNotMatch(homepage, /cinematic-hero-video\.js/);
   assert.doesNotMatch(contact, /cinematic-hero-video\.js/);
   assert.equal(deployedModule, sourceModule, "the deployed module must execute the reviewed source artifact");
 });

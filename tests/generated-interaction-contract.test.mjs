@@ -409,7 +409,8 @@ test("every pickup call to action opens the standalone sell portal", () => {
   }
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
   assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
-  assert.match(homePage, /<form class="intake-panel" action="\/sell" method="get"/);
+  // "What Are You Selling?" is answered with pictures; each one opens the portal already on that metal.
+  for (const material of ["gold", "scrap_silver", "platinum", "silver_coins", "industrial_silver"]) assert.match(homePage, new RegExp(`<a class="metal-tile" href="/sell\\?intent=pickup&material=${material}">`));
   const coins = readFileSync(join(dist, "sell-silver-coins-houston", "index.html"), "utf8");
   assert.match(coins, /href="\/sell\?intent=pickup&(?:amp;)?material=silver_coins"/, "material pages carry their material into the portal");
 });
@@ -427,9 +428,9 @@ test("the sell portal is a standalone page with no site chrome", () => {
     assert.match(page, /<a class="portal-close" href="\/(?:espanol)?"/, `${slug}: one way back to the site`);
     assert.doesNotMatch(page, /portal-map|data-directions|map-band|OpenStreetMap/, `${slug}: no map, address chip or directions link`);
     assert.match(page, /<p class="flow-call"><a class="phone-link" href="tel:/, `${slug}: the call link stays`);
-    assert.match(page, /<picture class="portal-backdrop"><source media="\(min-aspect-ratio: 3\/4\)" srcset="\/assets\/v2\/portal-4x5\.webp" width="1080" height="1350"><img src="\/assets\/v2\/portal-9x16\.webp" alt="" width="1080" height="1920"/, `${slug}: a decorative dark backdrop with explicit sizes`);
-    assert.match(page, /<div class="portal-card">\s*<form id="review-form"/, `${slug}: the questions sit on a cream card over the backdrop`);
-    assert.match(page, /<meta name="theme-color" content="#060d1c">/);
+    assert.doesNotMatch(page, /portal-backdrop|portal-9x16/, `${slug}: no dark backdrop; the portal is light ivory (Light Atelier)`);
+    assert.match(page, /<div class="portal-card">\s*<form id="review-form"/, `${slug}: the questions sit on a white card`);
+    assert.match(page, /<meta name="theme-color" content="#fbf8f1">/);
     assert.match(page, /<meta name="robots" content="noindex,follow">/);
   }
   const sitemap = readFileSync(join(dist, "sitemap.xml"), "utf8");

@@ -58,8 +58,8 @@ function heroAnchors(hero) {
 
 function homepageHero() {
   const home = readFileSync(deployed("index.html"), "utf8");
-  const hero = outerSection(home, "atelier-hero");
-  assert.ok(hero, "the generated homepage must contain the complete outer atelier hero");
+  const hero = outerSection(home, "lux-hero");
+  assert.ok(hero, "the generated homepage must contain the complete light hero");
   return { home, hero: hero.html, heroEnd: hero.end };
 }
 
@@ -74,7 +74,7 @@ test("the hero boundary includes nested sections before locating the following i
 test("the deployable homepage hero states the approved V2 value proposition", () => {
   const { hero } = homepageHero();
 
-  assert.match(hero, /<h1>Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
+  assert.match(hero, /<h1 id="hero-title">Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
 });
 
 test("the deployable homepage hero presents its single approved action", () => {
@@ -86,27 +86,17 @@ test("the deployable homepage hero presents its single approved action", () => {
   assert.ok(primary.classes.includes("button"), "the primary pickup CTA must use the shared button class");
   assert.ok(primary.classes.includes("button-primary"), "the primary pickup CTA must use the primary button class");
   assert.equal(primary.text, "Get Paid for Gold and Silver");
-  assert.equal(anchors.length, 1, "the minimal hero carries exactly one action");
+  assert.equal(anchors.filter((anchor) => anchor.classes.includes("button")).length, 1, "the minimal hero carries exactly one button");
 });
 
-test("the deployable homepage hero uses a permanent cinematic poster and two deferred video layers", () => {
+// Light Atelier (Dec 2, 2026): the first screen is a bright, eager render of the metals, not a dark film.
+test("the deployable homepage hero shows the bright metals render as eager first-paint media", () => {
   const { hero } = homepageHero();
-  const posters = hero.match(/<picture class="cinematic-hero-poster"[\s\S]*?<\/picture>/g) || [];
-  const stacks = hero.match(/<div class="cinematic-hero-video-stack"[\s\S]*?<\/div>/g) || [];
-
-  assert.equal(posters.length, 1, "the hero must contain exactly one cinematic poster");
-  assert.match(posters[0], /<source media="\(max-width: 767px\), \(orientation: portrait\)" srcset="\/images\/ag-refining-process-01-pile-poster-mobile\.webp" width="540" height="960">/, "phones and portrait viewports must get the 540x960 portrait poster, not the desktop asset");
-  assert.match(posters[0], /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="" width="1920" height="1080" fetchpriority="high">/);
-  assert.equal(stacks.length, 1, "the hero must contain one cinematic video stack");
-  const videos = stacks[0].match(/<video class="cinematic-hero-video"[\s\S]*?<\/video>/g) || [];
-  assert.equal(videos.length, 2, "the hero must contain exactly two video layers");
-  for (const video of videos) {
-    // Exact codecs let a browser that cannot decode VP9 (older iPhones) skip straight to the H.264 MP4.
-    assert.match(video, /<source data-video-format="webm" type='video\/webm; codecs="vp9"'>/);
-    assert.match(video, /<source data-video-format="mp4" type='video\/mp4; codecs="avc1\.64001F"'>/);
-    assert.doesNotMatch(video, /<source[^>]*\bsrc=/);
-  }
-  assert.doesNotMatch(hero, /\/assets\/ag-refining-hero-v2-[^"']+\.webp/);
+  assert.doesNotMatch(hero, /<video|cinematic-hero/, "no film in the first screen");
+  const art = hero.match(/<figure class="lux-hero-art">[\s\S]*?<\/figure>/)?.[0] || "";
+  assert.match(art, /<source media="\(max-width: 767px\)" srcset="\/assets\/v3\/hero-home-mobile-800\.webp 800w"/, "phones get the 4:3 render");
+  assert.match(art, /<img src="\/assets\/v3\/hero-home-1600\.webp"[^>]*width="1600" height="1000" fetchpriority="high"/);
+  assert.doesNotMatch(art, /loading="lazy"/);
 });
 
 test("the deployable homepage keeps its supported proof points in the band below the hero", () => {
@@ -120,11 +110,10 @@ test("the deployable homepage keeps its supported proof points in the band below
   }
 });
 
-test("the material intake form begins after the closing homepage hero", () => {
+test("the What Are You Selling? picture answers begin after the closing homepage hero", () => {
   const { home, heroEnd } = homepageHero();
-  const intakeStart = home.indexOf('<form class="intake-panel"');
-
-  assert.ok(intakeStart > heroEnd, "the intake form must follow the closing hero section");
+  const tilesStart = home.indexOf('<section class="section metal-select"');
+  assert.ok(tilesStart > heroEnd, "the picture answers follow the closing hero section");
 });
 
 test("the generated homepage removes all assay-stage enhancement markup", () => {
@@ -150,15 +139,15 @@ test("the shared site script does not boot the retired assay scene", () => {
   assert.doesNotMatch(site, /querySelector\(\s*["']\[data-assay-stage\]["']\s*\)/);
 });
 
-test("the permanent hero poster decodes at its first-paint dimensions within budget", async () => {
-  const name = "ag-refining-process-01-pile-poster.webp";
-  const path = join(root, "images", name);
-
-  assert.ok(existsSync(path), `${name} is missing`);
-  const metadata = await sharp(path).metadata();
-  assert.equal(metadata.width, 1920, `${name} width`);
-  assert.equal(metadata.height, 1080, `${name} height`);
-  assert.ok(statSync(path).size <= 300 * 1024, `${name} exceeds the 300 KiB first-paint budget`);
+test("the first-paint hero render decodes at its dimensions within budget", async () => {
+  for (const [name, width, height, budget] of [["hero-home-1600.webp", 1600, 1000, 300], ["hero-home-mobile-800.webp", 800, 600, 120]]) {
+    const path = join(root, "assets", "v3", name);
+    assert.ok(existsSync(path), `${name} is missing`);
+    const metadata = await sharp(path).metadata();
+    assert.equal(metadata.width, width, `${name} width`);
+    assert.equal(metadata.height, height, `${name} height`);
+    assert.ok(statSync(path).size <= budget * 1024, `${name} exceeds the ${budget} KiB first-paint budget`);
+  }
 });
 
 test("build output keeps authoring state private and retains the 60-document route contract", () => {

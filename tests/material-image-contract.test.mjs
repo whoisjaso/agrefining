@@ -79,20 +79,16 @@ test("the material taxonomy renders 16 lazy responsive cards with route-specific
   }
 });
 
-test("homepage material cards are separated boxes with lazy 4:3 responsive imagery", () => {
+// Light Atelier: the home page shows the metals as bright renders ("What Are You Selling?"). The six material
+// pages stay one tap away as light text links, with no dark photographs on the home page.
+test("homepage material links are light text cards that open each material page", () => {
   const home = readFileSync(join(dist, "index.html"), "utf8");
-  assert.equal((home.match(/class="material-row"/g) || []).length, 6);
-  for (const [route, basename] of homeMaterials) {
-    assertResponsiveImage(cardForRoute(home, route), basename, { lazy: true });
-  }
-
-  const gridRule = css.match(/\.featured-materials-grid\s*\{([^}]*)\}/)?.[1] || "";
-  const cardRule = css.match(/\.material-row\s*\{([^}]*)\}/)?.[1] || "";
-  assert.match(gridRule, /gap:\s*(?:clamp\(|[1-9])/);
-  assert.doesNotMatch(gridRule, /border-(?:top|bottom|left|right):/);
-  assert.match(cardRule, /background:\s*var\(--paper\)/);
-  assert.match(cardRule, /border:\s*1px solid var\(--line\)/);
-  assert.match(css, /\.featured-material-image\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*3/s);
+  const section = home.match(/<section class="section material-links-section"[\s\S]*?<\/section>/)?.[0] || "";
+  assert.equal((section.match(/class="material-link"/g) || []).length, 6);
+  for (const [route] of homeMaterials) assert.match(section, new RegExp(`<a class="material-link" href="/${route}">`));
+  assert.doesNotMatch(section, /<img|<picture/, "no photographs in the material links");
+  assert.doesNotMatch(home, /\/assets\/v2\/material-/, "the home page carries no dark material stills");
+  assert.match(css, /\.material-links\s*\{[^}]*display:\s*grid/s);
 });
 
 test("every consumed material derivative is a nonempty exact 4:3 WebP", async () => {

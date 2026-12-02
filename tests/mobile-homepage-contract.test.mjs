@@ -49,13 +49,12 @@ test("the pill is centered, hidden on the first screen, safe-area aware, and sup
   assert.match(site, /actionDock\.inert\s*=\s*!visible/);
 });
 
-test("the hero fills the initial viewport without reserving header height", () => {
-  for (const selector of [".atelier-hero", ".hero-commercial-grid"]) {
-    const rule = cssRule(selector);
-    assert.match(rule, /min-height:\s*max\(44rem,\s*100svh\)/, `${selector} must cover the full small viewport`);
-    assert.doesNotMatch(rule, /100svh\s*-\s*var\(--header-height\)/);
-  }
-  assert.doesNotMatch(css, /(?:\.atelier-hero|\.hero-commercial-grid)\s*\{[^}]*calc\(100svh\s*-\s*var\(--header-height\)\)/s);
+test("the light hero sits in the page flow: words beside the metals, one column on phones", () => {
+  const grid = cssRule(".lux-hero-grid");
+  assert.match(grid, /display:\s*grid/);
+  assert.match(grid, /grid-template-columns:\s*minmax\(0, 0\.92fr\) minmax\(0, 1\.08fr\)/);
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.lux-hero-grid \{\s*grid-template-columns:\s*1fr;/);
+  assert.doesNotMatch(cssRule(".lux-hero"), /min-height:\s*(?:max\()?.*100svh/, "the hero is as tall as its content, never a full black screen");
 });
 
 test("enhanced mobile navigation is a full-screen overlay that fades in with staggered items", () => {
@@ -81,66 +80,28 @@ test("the mobile navigation scrim stays transparent and unfiltered", () => {
   assert.doesNotMatch(scrimRules, /(?:backdrop-)?filter\s*:/);
 });
 
-test("the homepage loader is semantic, homepage-only, and fails open after 1.2 seconds", () => {
-  assert.match(home, /<div class="home-loader" data-home-loader data-loader-state="loading" role="status" aria-live="polite" aria-atomic="true"/);
-  assert.match(home, /<span class="home-loader-assay" data-loader-assay aria-hidden="true">\s*<span class="home-loader-symbol" data-loader-symbol>Ag<\/span>\s*<span class="home-loader-atomic-number" data-loader-atomic-number>47<\/span>\s*<span class="home-loader-purity" data-loader-purity>99\.9<\/span>\s*<\/span>/);
-  assert.match(home, /<span class="visually-hidden">Loading AG Refining<\/span>/);
-  assert.match(home, /document\.documentElement\.dataset\.loaderState\s*=\s*"loading"/);
-  assert.match(home, /__agLoaderFailOpen\s*=\s*setTimeout\([^]*?,\s*1200\)/);
-  assert.match(home, /<script type="module" src="\/home-loader\.js\?v=20260813-loader"><\/script>/);
-  assert.doesNotMatch(spanish, /data-home-loader|home-loader\.js|data-loader-state/);
-
-  const loader = readFileSync(join(dist, "home-loader.js"), "utf8");
-  assert.match(loader, /data-loader-state/);
-  assert.match(loader, /prefers-reduced-motion:\s*reduce/);
-  assert.match(loader, /clearTimeout\(window\.__agLoaderFailOpen\)/);
-
-  const baseLoaderRule = cssRule(".home-loader");
-  assert.match(baseLoaderRule, /display:\s*none/, "without JavaScript the loader must not cover the homepage");
-  assert.match(css, /html\[data-loader-state="loading"\]\s+\.home-loader\s*\{[^}]*display:\s*grid/s);
-  assert.match(css, /html\[data-loader-state="ready"\]\s+\.home-loader\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none/s);
-  assert.match(css, /\.home-loader-symbol\s*\{[^}]*animation:/s);
-  assert.match(css, /\.home-loader-atomic-number\s*\{[^}]*animation:/s);
-  assert.match(css, /\.home-loader-purity\s*\{[^}]*animation:/s);
-  assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[^]*?\.home-loader\s*\{[^}]*display:\s*none/s);
+test("the home page opens straight to the light hero: no loader, no hidden header", () => {
+  assert.doesNotMatch(home, /data-home-loader|home-loader\.js|data-loader-state/, "no loading screen in front of the page");
+  assert.doesNotMatch(home, /home-header-pending|home-header-reveal\.js/, "the header is solid and in place from the first frame");
+  assert.match(home, /<html lang="en">/);
+  assert.doesNotMatch(home, /class="home-document"/);
 });
 
-test("homepage keeps a cream-dominant editorial rhythm with blue carried through key bands", () => {
-  assert.match(home, /<meta name="theme-color" content="#000000">/);
-  assert.match(home, /<html lang="en" class="home-document">/);
-  assert.doesNotMatch(contact, /class="home-document"/);
-  // Black, never navy: iPhone Safari tints the status bar area from the page background.
-  assert.match(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*#000/s);
-  assert.match(css, /\.home-loader\s*\{[^}]*background:\s*#000/s);
-  assert.match(css, /\.home-page\s+\.site-header,\s*\.home-page\s+\.site-header\[data-stuck="true"\]\s*\{[^}]*background:\s*#faf8f2/s);
-  for (const selector of [
-    ".home-page .assay-process",
-    ".home-page .service-area-section"
-  ]) {
-    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*#102a43`, "s"), `${selector} must carry the homepage blue`);
+test("Light Atelier: ivory and light beige grounds, light blue bands, gold only for actions", () => {
+  for (const page of [home, contact, spanish]) assert.match(page, /<meta name="theme-color" content="#fbf8f1">/);
+  const tokens = [...css.matchAll(/:root\s*\{([^}]*)\}/g)].map((m) => m[1]).pop();
+  for (const [name, value] of [["--canvas", "#fbf8f1"], ["--sand", "#f3ece1"], ["--sky", "#edf4fb"], ["--gold", "#c9a24c"]]) {
+    assert.match(tokens, new RegExp(`${name}:\\s*${value}`), `${name} is ${value}`);
   }
-  for (const selector of [
-    ".home-page main",
-    ".home-page .hero-intake-section",
-    ".home-page .answer-home",
-    ".home-page .material-editorial",
-    ".home-page .industry-index",
-    ".home-page .provenance-story",
-    ".home-page .location-section",
-    ".home-page .faq-section"
-  ]) {
-    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--(?:canvas|paper)\\)`, "s"), `${selector} must restore the cream editorial field`);
+  assert.doesNotMatch(css, /\.home-page\s*\{[^}]*background:\s*#000/, "no black home page");
+  for (const [selector, ground] of [[".assay-process", "var\\(--sky\\)"], [".service-area-section", "var\\(--sky\\)"], [".trust-ledger", "var\\(--sand\\)"], [".footer", "var\\(--sand\\)"], [".metal-tile", "var\\(--sand\\)"]]) {
+    const rules = [...css.matchAll(new RegExp(`^${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`, "gm"))].map((m) => m[1]);
+    assert.match(rules[rules.length - 1] || "", new RegExp(`background:[^;]*${ground}`), `${selector} is light`);
   }
-});
-
-test("reduced motion keeps the homepage header visible without returning it to layout flow", () => {
-  const reducedMotionRules = [...css.matchAll(/@media \(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)]
-    .map((match) => match[1])
-    .join("\n");
-  assert.match(reducedMotionRules, /\.home-page\s+\.site-header,\s*\.home-header-pending\s+\.site-header\s*\{[^}]*position:\s*fixed/s);
-  assert.doesNotMatch(reducedMotionRules, /\.home-header-pending\s+\.site-header\s*\{[^}]*position:\s*sticky/s);
+  const conversion = [...css.matchAll(/^\.conversion-band\s*\{([^}]*)\}/gm)].map((m) => m[1]).pop();
+  assert.match(conversion, /background:\s*linear-gradient\(135deg, #fbf2dc/, "the closing band is warm gold light");
+  const primary = [...css.matchAll(/^\.button-primary,\s*\.button-inverse\s*\{([^}]*)\}/gm)].map((m) => m[1]).pop();
+  assert.match(primary, /linear-gradient\(180deg, #e3c06c/, "the one action color is gold");
 });
 
 test("the cinematic layers remain unfiltered behind a materially lighter overlay", () => {
@@ -150,33 +111,32 @@ test("the cinematic layers remain unfiltered behind a materially lighter overlay
   assert.doesNotMatch(css, /rgba\(3, 22, 36/);
 });
 
-test("the production-only hidden header behavior is now part of the repository build", () => {
-  assert.match(home, /document\.documentElement\.classList\.add\("home-header-pending"\)/);
-  assert.match(home, /<script src="\/home-header-reveal\.js/);
-  assert.match(css, /\.home-header-pending\s+\.site-header\s*\{[^}]*opacity:\s*0;[^}]*transform:\s*translateY\(calc\(-100% - 1px\)\)/s);
-  const headerController = readFileSync(join(dist, "home-header-reveal.js"), "utf8");
-  assert.match(headerController, /const threshold = 96/);
-  assert.match(headerController, /window\.scrollY >= threshold/);
+test("live prices sit right under the header on every page, home and Spanish included", () => {
+  for (const page of [home, contact, spanish]) {
+    const header = page.indexOf('<header class="site-header"');
+    const spot = page.indexOf('<section class="spot-bar"');
+    const main = page.indexOf('<main id="main">');
+    assert.ok(header > 0 && spot > header && spot < main, "header, then the price bar, then the page");
+  }
+  assert.match(css, /@media \(max-width: 900px\)[\s\S]*?\.spot-list \{\s*grid-template-columns:\s*repeat\(4, minmax\(0, 1fr\)\);/, "on a phone the four prices are one calm row of four");
 });
 
-test("on phones the cream header steps aside when the dark footer comes into view", () => {
+test("the Get Paid pill still steps aside over the trust ledger and the closing band", () => {
   const script = readFileSync(join(dist, "site.js"), "utf8");
-  assert.match(script, /const darkCloseTop = Math\.min\(footerTop, closingBand \? /, "the closing band counts as the dark close of the page");
-  assert.match(script, /classList\.toggle\("at-footer", darkCloseTop < /);
+  assert.match(script, /const darkCloseTop = Math\.min\(footerTop, closingBand \? /, "the closing band still counts as the close of the page");
   assert.match(script, /&& !overLedger &&/, "the Get Paid pill steps aside over the trust ledger");
-  assert.doesNotMatch(css.match(/\.atelier-hero \.hero-actions \.button \{[^}]*\}/)[0], /text-transform/, "the hero button is Title Case like every other button");
-  assert.match(css, /html\.at-footer body:not\(\.nav-open\) \.site-header \{[^}]*transform:\s*translateY\(-101%\);/);
+  assert.doesNotMatch(css, /html\.at-footer body:not\(\.nav-open\) \.site-header \{[^}]*translateY\(-101%\)/, "the close is light now, so the header stays put");
 });
 
-test("the homepage hero is the film, the headline, one short line and one button", () => {
-  const hero = home.match(/<section class="atelier-hero">[\s\S]*?<\/section>/)?.[0] || "";
-  assert.match(hero, /<h1>Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
+test("the homepage hero is the headline, one short line and one gold button", () => {
+  const hero = home.match(/<section class="lux-hero"[\s\S]*?<\/section>/)?.[0] || "";
+  assert.match(hero, /<h1 id="hero-title">Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
   assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
-  assert.equal((hero.match(/<a\b/g) || []).length, 1);
+  assert.equal((hero.match(/class="button/g) || []).length, 1);
   assert.match(hero, />Get Paid for Gold and Silver<\/a>/);
 });
 
-test("every closing band carries exactly one white button and no second action", () => {
+test("every closing band carries exactly one gold button and no second action", () => {
   for (const page of [home, contact, spanish]) {
     for (const band of page.match(/<section class="conversion-band[^"]*">[\s\S]*?<\/section>/g) || []) {
       assert.equal((band.match(/<a\b/g) || []).length, 1);

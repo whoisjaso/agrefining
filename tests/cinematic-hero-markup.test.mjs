@@ -78,68 +78,37 @@ function directCssRules(stylesheet, selector) {
 
 function homepageHero() {
   const home = readFileSync(join(dist, "index.html"), "utf8");
-  const hero = outerElement(home, "atelier-hero");
-  assert.ok(hero, "the generated homepage must contain the complete atelier hero");
+  const hero = outerElement(home, "lux-hero");
+  assert.ok(hero, "the generated homepage must contain the complete light hero");
   return { home, hero: hero.html, heroEnd: hero.end };
 }
 
-test("the generated hero directly nests the permanent poster and exactly two inert video layers", () => {
-  const { hero } = homepageHero();
-  const media = outerElements(hero, "cinematic-hero-media");
-
-  assert.equal(media.length, 1, "the static V2 picture must be replaced by one cinematic media shell");
-  const posters = outerElements(media[0].inner, "cinematic-hero-poster");
-  const stacks = outerElements(media[0].inner, "cinematic-hero-video-stack");
-  assert.equal(posters.length, 1, "the cinematic shell must retain one permanent poster");
-  assert.equal(stacks.length, 1, "the cinematic shell must contain one video stack");
-  const [poster] = posters;
-  const [stack] = stacks;
-  assert.equal(media[0].inner.slice(0, poster.start).trim(), "", "the poster must be a direct first child of the media shell");
-  assert.equal(media[0].inner.slice(poster.end, stack.start).trim(), "", "the video stack must directly follow the poster");
-  assert.equal(media[0].inner.slice(stack.end).trim(), "", "the video stack must be the final direct child of the media shell");
-  assert.match(poster.html, /<source media="\(max-width: 767px\), \(orientation: portrait\)" srcset="\/images\/ag-refining-process-01-pile-poster-mobile\.webp" width="540" height="960">/, "phones and portrait viewports must get the 540x960 portrait poster, not the desktop asset");
-  assert.match(poster.html, /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="" width="1920" height="1080" fetchpriority="high">/);
-  assert.doesNotMatch(poster.html, /loading="lazy"/);
-
-  const videos = outerElements(stack.inner, "cinematic-hero-video");
-  assert.equal(videos.length, 2, "an added third cinematic video layer would be a visual and bandwidth regression");
-  for (const [index, video] of videos.entries()) {
-    const videoAttributes = attributes(video);
-    assert.match(videoAttributes, new RegExp(`data-video-layer="${index}"`));
-    for (const required of ["autoplay", "muted", "playsinline", 'aria-hidden="true"', 'tabindex="-1"', 'preload="none"']) {
-      assert.match(videoAttributes, new RegExp(`\\b${required}`), `video ${index} must include ${required}`);
-    }
-    assert.doesNotMatch(videoAttributes, /\b(?:controls|loop)\b/, `video ${index} must stay inert`);
-    const sources = [...video.inner.matchAll(/<source\b([^>]*)>/g)].map((match) => match[1]);
-    assert.equal(sources.length, 2, `video ${index} must defer exactly two source formats`);
-    assert.match(sources[0], /data-video-format="webm"/);
-    assert.match(sources[0], /type='video\/webm; codecs="vp9"'/);
-    assert.match(sources[1], /data-video-format="mp4"/);
-    assert.match(sources[1], /type='video\/mp4; codecs="avc1\.64001F"'/);
-    for (const source of sources) assert.doesNotMatch(source, /\bsrc=/, `video ${index} sources must not load in server HTML`);
-  }
-  assert.doesNotMatch(hero, /\/assets\/ag-refining-hero-v2-[^"']+\.webp/);
+// Light Atelier (Dec 2, 2026): the home page opens light. No dark film over the first screen: the headline,
+// one line, one gold action, and a bright render of the metals beside it.
+test("the light hero holds one headline, one line, one gold action and the bright metals render", () => {
+  const { home, hero } = homepageHero();
+  assert.equal((hero.match(/<h1(?:\s[^>]*)?>/g) || []).length, 1);
+  assert.match(hero, /<h1 id="hero-title">Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
+  assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
+  assert.match(hero, /<a class="button button-primary" href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
+  assert.equal((hero.match(/class="button/g) || []).length, 1, "the hero carries exactly one button");
+  assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
+  assert.doesNotMatch(hero, /<video|cinematic-hero/, "no film in the first screen");
+  const art = outerElement(hero, "lux-hero-art");
+  assert.ok(art, "the metals render sits beside the words");
+  assert.match(art.html, /<source media="\(max-width: 767px\)" srcset="\/assets\/v3\/hero-home-mobile-800\.webp 800w"/, "phones get the 4:3 render");
+  assert.match(art.html, /<img src="\/assets\/v3\/hero-home-1600\.webp" srcset="\/assets\/v3\/hero-home-1000\.webp 1000w, \/assets\/v3\/hero-home-1600\.webp 1600w"[^>]*width="1600" height="1000" fetchpriority="high"/);
+  assert.doesNotMatch(art.html, /loading="lazy"/, "the first image is never lazy");
+  assert.doesNotMatch(home, /cinematic-hero-video\.js|home-loader|home-header-reveal/, "the film, loader and hidden-header scripts are off the home page");
 });
 
-test("the generated hero keeps the stable overlay behind the streamlined commercial content", () => {
+test("the live prices sit right under the header on the home page, then the hero and the proof points", () => {
   const { home, hero, heroEnd } = homepageHero();
-  const overlay = outerElements(hero, "cinematic-hero-overlay");
-  assert.equal(overlay.length, 1, "the poster and video layers need one stable overlay");
-  assert.ok(hero.indexOf('class="cinematic-hero-media"') < hero.indexOf('class="cinematic-hero-overlay"'));
-  assert.ok(hero.indexOf('class="cinematic-hero-overlay"') < hero.indexOf('class="shell hero-commercial-grid"'));
-  assert.equal((hero.match(/<h1(?:\s[^>]*)?>/g) || []).length, 1);
-  assert.match(hero, /<h1>Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
-  assert.doesNotMatch(hero, /class="hero-kicker"/, "the hero kicker should be removed to keep the first screen quieter");
-  // The film and one button. The headline is kept for search and screen readers only.
-  // Minimal hero: one headline, one short line, one button. Nothing else competes with the film.
-  assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
-  assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
-  assert.match(hero, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
-  assert.equal((hero.match(/<a\b/g) || []).length, 1, "the hero must carry exactly one action");
-  assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
-  assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");
-  assert.match(home.slice(heroEnd), /class="trust-ledger"[\s\S]*?Houston-Based[\s\S]*?Free Pickup[\s\S]*?On-Site Weighing[\s\S]*?Weigh and Pay in One Visit/, "the four proof points must stay on the page below the hero");
-  assert.ok(home.indexOf('<form class="intake-panel"') > heroEnd, "the material intake form must begin after the closing hero");
+  const header = home.indexOf('<header class="site-header"');
+  const spot = home.indexOf('class="spot-bar"');
+  assert.ok(header > 0 && spot > header && spot < home.indexOf('class="lux-hero"'), "header, then prices, then the hero");
+  assert.match(home.slice(heroEnd), /class="trust-ledger"[\s\S]*?Houston-Based[\s\S]*?Free Pickup[\s\S]*?On-Site Weighing[\s\S]*?Weigh and Pay in One Visit/, "the four proof points stay right below the hero");
+  assert.match(hero, /href="tel:/, "a quiet call line sits under the one button");
 });
 
 test("the built stylesheet isolates layered hero media with stationary overlay and responsive framing", () => {

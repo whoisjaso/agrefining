@@ -76,7 +76,9 @@ function syncNavState({ open = false, restoreFocus = false, resetMaterials = tru
   setNavControlsEnabled(interactive);
   setNavBackgroundInert(menuOpen);
   if (wasOpen && !menuOpen && resetMaterials) resetMaterialsDisclosure();
-  if (wasOpen && !menuOpen && restoreFocus) (navReturnFocus || toggle).focus?.();
+  // preventScroll: focus goes back to the Menu control, which sits in the sticky header; without it the browser
+  // scrolls the page to the header's place in the flow and the reader loses their spot.
+  if (wasOpen && !menuOpen && restoreFocus) (navReturnFocus || toggle).focus?.({ preventScroll: true });
   if (!menuOpen) navReturnFocus = null;
 }
 
@@ -84,7 +86,7 @@ function openNav() {
   if (!navEnhanced || !toggle || !nav || navMedia.matches) return;
   navReturnFocus = document.activeElement;
   syncNavState({ open: true });
-  window.requestAnimationFrame(() => nav.querySelector("a[href]")?.focus());
+  window.requestAnimationFrame(() => nav.querySelector("a[href]")?.focus({ preventScroll: true }));
 }
 
 function initializeNav() {
@@ -1268,4 +1270,14 @@ document.addEventListener("click", (event) => {
   const material = url.searchParams.get("material");
   const field = target.querySelector("select[name='material']");
   if (material && field && Array.from(field.options).some((option) => option.value === material)) field.value = material;
+});
+
+// The home page logo (href="#top") glides back to the top. The fragment is the body itself, which the browser
+// will not scroll to on its own now that the header sits in the page flow.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest?.('a[href="#top"]');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
 });

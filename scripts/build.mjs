@@ -247,6 +247,8 @@ const pageArt = {
   "how-it-works": { kind: "hero", base: "hero-how-it-works" },
   contact: { kind: "hero", base: "hero-contact" },
   espanol: { kind: "hero", base: "hero-espanol" },
+  // Light Atelier: the gold page opens on the gold render (assets/v3), lazy, under the intro.
+  "gold-buyer-houston": { kind: "render", base: "metal-gold", alt: "A gold bar, gold coins and a gold ring on a light ivory surface" },
   faq: { kind: "header", base: "faq", alt: "A silver spoon and a loupe resting on an open blank notebook" },
   "guides/sterling-vs-silver-plate": { kind: "header", base: "guide-sterling-vs-plate", alt: "Two ornate silver spoons and a jeweler's loupe on dark blue cloth" },
   "guides/how-silver-is-valued": { kind: "header", base: "guide-how-valued", alt: "A silver bowl on a digital scale beside a loupe and a notebook" },
@@ -260,16 +262,24 @@ const pageArt = {
   "guides/selling-silver-refiner-vs-pawn-shop-vs-online": { kind: "header", base: "guide-refiner-vs-pawn", alt: "A silver bar on a digital scale beside a touchstone and a loupe" }
 };
 
-// The dark backdrop for a page hero. Decorative (the words carry the page), so the alt is empty.
+// The metal beside a page hero (Light Atelier): a bright render from assets/v3, faded into the ivory page on
+// desktop and set across the top on phones. Decorative (the words carry the page), so the alt is empty.
+const heroRenders = {
+  about: ["metal-jewelry", [800, 1280], 1280, 960],
+  "how-it-works": ["metal-bars", [800, 1280], 1280, 960],
+  contact: ["hero-home", [1000, 1600], 1600, 1000],
+  espanol: ["metal-silver", [800, 1280], 1280, 960]
+};
 function pageHeroBackdrop(path) {
-  const { base } = pageArt[path];
-  return `<picture class="page-hero-backdrop"><source media="(max-width: 700px)" srcset="/assets/v2/${base}-mobile-720.webp 720w, /assets/v2/${base}-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/${base}-1600.webp" srcset="/assets/v2/${base}-1600.webp 1600w, /assets/v2/${base}-2400.webp 2400w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" decoding="async"></picture>`;
+  const [base, widths, w, h] = heroRenders[path];
+  const set = widths.map((x) => `/assets/v3/${base}-${x}.webp ${x}w`).join(", ");
+  return `<picture class="page-hero-backdrop"><img src="/assets/v3/${base}-${widths[widths.length - 1]}.webp" srcset="${set}" sizes="(max-width: 700px) 100vw, 58vw" alt="" width="${w}" height="${h}" fetchpriority="high" decoding="async"></picture>`;
 }
 
 function pageHeroPreload(path) {
-  const { base } = pageArt[path];
-  return `<link rel="preload" as="image" href="/assets/v2/${base}-mobile.webp" imagesrcset="/assets/v2/${base}-mobile-720.webp 720w, /assets/v2/${base}-mobile.webp 1080w" imagesizes="100vw" media="(max-width: 700px)" fetchpriority="high">
-    <link rel="preload" as="image" href="/assets/v2/${base}-1600.webp" imagesrcset="/assets/v2/${base}-1600.webp 1600w, /assets/v2/${base}-2400.webp 2400w" imagesizes="100vw" media="(min-width: 701px)" fetchpriority="high">`;
+  const [base, widths] = heroRenders[path];
+  const set = widths.map((x) => `/assets/v3/${base}-${x}.webp ${x}w`).join(", ");
+  return `<link rel="preload" as="image" href="/assets/v3/${base}-${widths[widths.length - 1]}.webp" imagesrcset="${set}" imagesizes="(max-width: 700px) 100vw, 58vw" fetchpriority="high">`;
 }
 
 // One lazy 16:9 still under a page intro (guides, FAQ) or inside a section (the pay step).
@@ -279,6 +289,7 @@ function renderStill(base, alt, className = "page-header-art") {
 
 function pageHeaderArt(path) {
   const art = pageArt[path];
+  if (art?.kind === "render") return `<div class="shell page-header-art-shell"><figure class="page-header-art page-header-render"><img src="/assets/v3/${art.base}-1280.webp" srcset="/assets/v3/${art.base}-800.webp 800w, /assets/v3/${art.base}-1280.webp 1280w" sizes="(max-width: 700px) calc(100vw - 2rem), min(72rem, calc(100vw - 4rem))" alt="${art.alt}" width="1280" height="960" loading="lazy" decoding="async"></figure></div>`;
   return art?.kind === "header" ? `<div class="shell page-header-art-shell">${renderStill(art.base, art.alt)}</div>` : "";
 }
 
@@ -1320,7 +1331,7 @@ const organizationSchema = {
   slogan: "Houston Gold and Silver Buyer, Valued Precisely.",
   url: `${siteUrl}/`,
   logo: { "@type": "ImageObject", url: `${siteUrl}/assets/ag-mark-path.svg` },
-  image: [`${siteUrl}/assets/v2/og-default-1200x630.jpg`, `${siteUrl}/assets/v2/hero-home-1600.webp`],
+  image: [`${siteUrl}/assets/v2/og-default-1200x630.jpg`, `${siteUrl}/assets/v3/hero-home-1600.webp`],
   telephone: phoneHref,
   email,
   address: {
@@ -1495,7 +1506,7 @@ function document({
   const canonical = path ? `${siteUrl}/${path}` : `${siteUrl}/`;
   const art = pageArt[path];
   social ||= sectionSocialImage(path);
-  image ||= art ? `v2/${art.base}-1600.webp` : social;
+  image ||= art ? (art.kind === "render" ? `v3/${art.base}-1280.webp` : `v2/${art.base}-1600.webp`) : social;
   const portalPage = bodyClass.split(/\s+/).includes("portal-page");
   const indexable = !robots.includes("noindex");
   const breadcrumb = indexable ? breadcrumbSchema(content, canonical) : null;
@@ -1520,9 +1531,9 @@ function document({
     bingSiteVerification ? `<meta name="msvalidate.01" content="${bingSiteVerification}">` : ""
   ].filter(Boolean).join("\n    ");
   const homepage = bodyClass.split(/\s+/).includes("home-page");
-  const themeColor = homepage ? "#000000" : portalPage ? "#060d1c" : "#f1ede4";
+  const themeColor = "#fbf8f1";
   return withFormAnchor(normalizeTitleCaseMarkup(`<!DOCTYPE html>
-<html lang="${lang}"${homepage ? ' class="home-document"' : ""}>
+<html lang="${lang}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1558,22 +1569,18 @@ function document({
     <link rel="preload" href="/assets/fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
-    <link rel="stylesheet" href="/style.css?v=20261128-media-v2">
-    ${homepage ? '<script>document.documentElement.classList.add("home-header-pending");window.__agHeaderFailOpen=setTimeout(function(){document.documentElement.classList.remove("home-header-pending","home-header-ready","home-header-revealed");document.documentElement.classList.add("home-header-solid")},1500);if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
+    <link rel="stylesheet" href="/style.css?v=20261202-light">
     ${schemaTag({ "@context": "https://schema.org", "@graph": schema })}
   </head>
   <body data-design="silver-atelier"${homepage ? ' id="top"' : ""}${bodyClass ? ` class="${bodyClass}"` : ""}>
     ${chrome ? `<a class="skip" href="#main">${locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>` : ""}
-    ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
-    ${chrome && !homepage ? renderSpotBar(locale) : ""}
+    ${chrome ? renderSpotBar(locale) : ""}
     <main id="main">${content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
-    <script src="/site.js?v=20261128-media-v2" defer></script>
-    ${homepage ? '<script src="/home-header-reveal.js?v=20261126-header" defer></script>' : ""}
-    ${homepage ? '<script type="module" src="/home-loader.js?v=20260813-loader"></script>' : ""}
+    <script src="/site.js?v=20261202-light" defer></script>
     ${chrome ? '<script type="module" src="/materials-disclosure.js?v=20260810-materials"></script>' : ""}
     ${moduleScripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n    ")}
   </body>
@@ -1621,7 +1628,6 @@ function renderMapBand() {
 function renderPortal(locale = "en") {
   const es = locale === "es";
   return `<section class="portal" data-portal>
-    <picture class="portal-backdrop"><source media="(min-aspect-ratio: 3/4)" srcset="/assets/v2/portal-4x5.webp" width="1080" height="1350"><img src="/assets/v2/portal-9x16.webp" alt="" width="1080" height="1920" decoding="async"></picture>
     <a class="portal-close" href="${es ? "/espanol" : "/"}"${es ? "" : ""} aria-label="${es ? "Cerrar y volver al sitio" : "Close and go back to the site"}">${es ? "Cerrar" : "Close"}<span aria-hidden="true"></span></a>
     <div id="${es ? "solicitud" : "get-paid"}" class="portal-body">
       <h1 class="visually-hidden">${es ? "Venda Su Plata a AG Refining" : "Sell Your Silver to AG Refining"}</h1>
@@ -1719,61 +1725,40 @@ const homeFaqs = [
   ["Why choose AG Refining?", "Customers choose AG Refining for honest pricing at the live market price, professional service, free pickup, on-site weighing, and direct Houston-based support."]
 ];
 
+// The home page, light and airy: the live spot bar sits right under the header (from document()), then one
+// headline, one line, one gold action and the metals themselves. Below, one question ("What Are You Selling?")
+// answered with pictures, each answer opening the sell portal already on that metal.
+const v3 = (base, widths, alt, { sizes = "100vw", eager = false, cls = "", w, h, mobile } = {}) => {
+  const src = widths.map((x) => `/assets/v3/${base}-${x}.webp ${x}w`).join(", ");
+  const largest = widths[widths.length - 1];
+  const m = mobile ? `<source media="(max-width: 767px)" srcset="${mobile.widths.map((x) => `/assets/v3/${mobile.base}-${x}.webp ${x}w`).join(", ")}" sizes="${mobile.sizes || "100vw"}" width="${mobile.w}" height="${mobile.h}">` : "";
+  return `<picture${cls ? ` class="${cls}"` : ""}>${m}<img src="/assets/v3/${base}-${largest}.webp" srcset="${src}" sizes="${sizes}" alt="${alt}" width="${w}" height="${h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async"></picture>`;
+};
+
+const metalShowcase = [
+  ["Gold", "metal-gold", "gold", "Jewelry, coins, bars, dental gold", "Gold bar, gold coins and a gold ring", "/gold-buyer-houston"],
+  ["Silver", "metal-silver", "scrap_silver", "Sterling, coins, bars, scrap", "A silver bar and a stack of silver coins", "/houston-silver-buyer"],
+  ["Platinum", "metal-platinum", "platinum", "Jewelry, bars, coins, lab alloys", "A platinum bar, ring and coin", "#refining"],
+  ["Palladium", "metal-palladium", "platinum", "Bars, coins, dental and industrial", "Two palladium bars and a palladium coin", "#refining"],
+  ["Coins and Bars", "metal-coins", "silver_coins", "Silver and gold coins, rounds, bars", "Stacks of silver and gold coins", "/sell-silver-coins-houston"],
+  ["Industrial and Dental", "metal-industrial", "industrial_silver", "Film, solder, flake, batteries, scrap", "Silver sheet, grain and a small bar", "/industrial-silver-scrap"]
+];
+
 const home = `
-  <section class="atelier-hero">
-    <div class="cinematic-hero-media" aria-hidden="true" data-cinematic-hero-media>
-      <picture class="cinematic-hero-poster" data-cinematic-poster>
-        <source media="(max-width: 767px), (orientation: portrait)" srcset="/images/ag-refining-process-01-pile-poster-mobile.webp" width="540" height="960">
-        <img src="/images/ag-refining-process-01-pile-poster.webp" alt="" width="1920" height="1080" fetchpriority="high">
-      </picture>
-      <div class="cinematic-hero-video-stack" data-cinematic-video-stack>
-        <video class="cinematic-hero-video" autoplay muted playsinline aria-hidden="true" tabindex="-1" preload="none" data-video-layer="0">
-          <source data-video-format="webm" type='video/webm; codecs="vp9"'>
-          <source data-video-format="mp4" type='video/mp4; codecs="avc1.64001F"'>
-        </video>
-        <video class="cinematic-hero-video" autoplay muted playsinline aria-hidden="true" tabindex="-1" preload="none" data-video-layer="1">
-          <source data-video-format="webm" type='video/webm; codecs="vp9"'>
-          <source data-video-format="mp4" type='video/mp4; codecs="avc1.64001F"'>
-        </video>
-      </div>
-    </div>
-    <div class="cinematic-hero-overlay" aria-hidden="true"></div>
-    <div class="shell hero-commercial-grid">
-      <div class="hero-copy">
-        <h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>
+  <section class="lux-hero" aria-labelledby="hero-title">
+    <div class="shell lux-hero-grid">
+      <div class="lux-hero-copy">
+        <p class="lux-hero-kicker">Family-Owned in Houston, Near Hobby Airport</p>
+        <h1 id="hero-title">Houston Gold and Silver Buyer, Valued Precisely.</h1>
         <p class="hero-lede">See the Weight. You Decide.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/contact?intent=pickup">${primaryCta}</a>
         </div>
+        <p class="lux-hero-call">Or call <a href="tel:${phoneHref}">${phoneDisplay}</a></p>
       </div>
-    </div>
-  </section>
-
-  ${renderSpotBar("en")}
-
-  <section class="hero-intake-section" aria-labelledby="hero-intake-title">
-    <div class="shell">
-      <form class="intake-panel" action="/contact" method="get" data-reveal>
-        <input type="hidden" name="intent" value="pickup">
-        <p class="hero-review-label">Start Here</p>
-        <h2 id="hero-intake-title">What Are You Selling?</h2>
-        <p>Choose the closest type. We will review the details and confirm the next step.</p>
-        <label for="hero-material">Material type
-          <select id="hero-material" name="material" required>
-            <option value="">Select a material</option>
-            <option value="gold">Gold</option>
-            <option value="scrap_silver">Silver</option>
-            <option value="platinum">Platinum or palladium</option>
-            <option value="silver_coins">Coins and bars</option>
-            <option value="industrial_silver">Industrial silver</option>
-            <option value="dental_material">Dental material</option>
-            <option value="silver_oxide_batteries">Watch batteries</option>
-            <option value="xray_film">X-ray film</option>
-            <option value="unknown">Not sure</option>
-          </select>
-        </label>
-        <button class="button button-primary" type="submit">${primaryCta} ${arrow}</button>
-      </form>
+      <figure class="lux-hero-art">
+        ${v3("hero-home", [1000, 1600], "Gold bars, a silver bar, silver and platinum coins and a gold ring on an ivory surface", { eager: true, sizes: "(min-width: 768px) 56vw, 100vw", w: 1600, h: 1000, mobile: { base: "hero-home-mobile", widths: [800], w: 800, h: 600, sizes: "calc(100vw - 2rem)" } })}
+      </figure>
     </div>
   </section>
 
@@ -1786,13 +1771,38 @@ const home = `
     </div>
   </div>
 
+  <section class="section metal-select" aria-labelledby="metal-select-title">
+    <div class="shell">
+      <div class="metal-select-head">
+        <p class="eyebrow">Start Here</p>
+        <h2 id="metal-select-title">What Are You Selling?</h2>
+      </div>
+      <div class="metal-tiles">
+        ${metalShowcase.map(([name, base, material, line, alt]) => `<a class="metal-tile" href="/contact?intent=pickup&material=${material}">
+          ${v3(base, [800, 1280], alt, { sizes: "(min-width: 1100px) 26rem, (min-width: 700px) 45vw, 92vw", w: 1280, h: 960, cls: "metal-tile-art" })}
+          <span class="metal-tile-copy"><b>${name}</b><small>${line}</small></span>
+          <span class="metal-tile-go" aria-hidden="true">${arrow}</span>
+        </a>`).join("")}
+      </div>
+    </div>
+  </section>
+
+  <section class="section material-links-section" aria-labelledby="material-links-title">
+    <div class="shell">
+      <h2 class="material-links-title" id="material-links-title">More Materials We Buy</h2>
+      <div class="material-links">
+        ${featuredMaterials.map(([name, path, copy]) => `<a class="material-link" href="/${path}"><h3>${name}</h3><span>${copy}</span><b aria-hidden="true">${arrow}</b></a>`).join("")}
+      </div>
+    </div>
+  </section>
+
   <section class="section answer-home">
     <div class="shell answer-home-grid">
-      <div><p class="eyebrow">Houston's Trusted Gold and Silver Buyer</p><h2>Sell Gold, Silver And Platinum With Confidence.</h2></div>
+      <div><p class="eyebrow">Houston's Trusted Gold and Silver Buyer</p><h2>Sell Gold, Silver and Platinum With Confidence.</h2></div>
       <div>
         <p class="answer-lede">Experience, honesty, and service matter when you sell precious metal.</p>
-        <p>AG Refining is a family-owned gold and silver buyer based at ${street}, ${cityLine}. We buy gold jewelry, gold coins, platinum, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from commercial, industrial, medical, and educational accounts across the Houston Metro Area.</p>
-        <p>AG Refining makes the process simple. We help with small commercial lots and large industrial loads. You see the weight, hear the offer, and choose what happens next.</p>
+        <p>AG Refining is a family-owned gold and silver buyer based at ${street}, ${cityLine}. We buy gold jewelry, gold coins, platinum, palladium, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from individuals, families, and estates, and from commercial, industrial, medical, and educational accounts across the Houston Metro Area.</p>
+        <p>You see the weight, hear the offer, and choose what happens next.</p>
         <div class="inline-actions">
           <a class="text-link" href="/how-it-works">See how it works ${arrow}</a>
           <a class="text-link" href="/about">Meet the family ${arrow}</a>
@@ -1801,31 +1811,10 @@ const home = `
     </div>
   </section>
 
-  <section class="section metals-featured" aria-labelledby="metals-title">
+  <section class="section metals-featured" aria-labelledby="karat-title">
     <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">What We Buy</p><h2 id="metals-title">Gold, Silver and Platinum.</h2></div>
-        <p class="section-intro-small">Every metal is weighed in front of you and priced at the live market price per troy ounce.</p>
-      </div>
-      <div class="metal-cards">
-        <article class="metal-card metal-gold">
-          <p class="metal-symbol" aria-hidden="true">Au</p><h3>Gold</h3>
-          <ul><li>Gold jewelry, chains, and rings</li><li>Gold coins and bars</li><li>Gold and silver charms</li><li>Class rings and dental gold</li></ul>
-          <a class="text-link" href="/gold-buyer-houston">Sell gold ${arrow}</a>
-        </article>
-        <article class="metal-card metal-silver">
-          <p class="metal-symbol" aria-hidden="true">Ag</p><h3>Silver</h3>
-          <ul><li>Sterling flatware and tea sets</li><li>Silver coins and bars</li><li>Scrap and industrial silver</li><li>X-ray film and watch batteries</li></ul>
-          <a class="text-link" href="/houston-silver-buyer">Sell silver ${arrow}</a>
-        </article>
-        <article class="metal-card metal-platinum">
-          <p class="metal-symbol" aria-hidden="true">Pt</p><h3>Platinum Group Metals</h3>
-          <ul><li>Platinum jewelry</li><li>Platinum and palladium coins and bars</li><li>Dental and lab alloys</li><li>Industrial platinum group metals</li></ul>
-          <a class="text-link" href="#refining">See refining ${arrow}</a>
-        </article>
-      </div>
-      <div class="karat-strip" aria-labelledby="karat-title">
-        <h3 id="karat-title">Gold Content By Karat</h3>
+      <div class="karat-strip">
+        <h3 id="karat-title">Gold Content by Karat</h3>
         <ol class="karat-list">
           <li><b>24K</b><span>99.9% Gold</span></li>
           <li><b>22K</b><span>91.7% Gold</span></li>
@@ -1841,7 +1830,7 @@ const home = `
   <section class="section refining-section" id="refining" aria-labelledby="refining-title">
     <div class="shell">
       <div class="section-title-row">
-        <div><p class="eyebrow">Refining</p><h2 id="refining-title">Silver, Gold And PGM Refining.</h2></div>
+        <div><p class="eyebrow">Refining</p><h2 id="refining-title">Silver, Gold and PGM Refining.</h2></div>
         <p class="section-intro-small">From a single ring to a business lot, we confirm the metal and its content before we pay.</p>
       </div>
       <div class="refining-grid">
@@ -1851,31 +1840,6 @@ const home = `
           <article><h3>PGM Refining</h3><p>Platinum and palladium jewelry, bars, dental and lab alloys, and industrial material, paid on confirmed content.</p></article>
         </div>
         <div class="refining-matrix"><h3>Accepted Metals</h3>${renderAcceptedMatrix()}</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section material-editorial">
-    <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">Materials We Buy</p><h2>Start with What You Have.</h2></div>
-        <p class="section-intro-small">Each page explains what to share and how pickup works.</p>
-      </div>
-      <div class="featured-materials-grid">
-        ${featuredMaterials.map(([name, path, copy]) => {
-          const page = allServicePagesByPath.get(path);
-          if (!page?.imageBase) throw new Error(`Missing featured material image for ${path}`);
-          return `<a class="material-row" href="/${path}" data-reveal>
-          ${renderMaterialPicture({
-            basename: page.imageBase,
-            alt: `${name} prepared for review`,
-            focus: page.imageFocus || "50% 50%",
-            className: "featured-material-image",
-            sizes: "(max-width: 700px) calc(100vw - 2rem), (max-width: 900px) calc(100vw - 6rem), (max-width: 1200px) 48vw, 38rem"
-          })}
-          <div class="featured-material-copy"><h3>${name}</h3><p>${copy}</p><strong>View material ${arrow}</strong></div>
-        </a>`;
-        }).join("")}
       </div>
     </div>
   </section>
@@ -1894,9 +1858,9 @@ const home = `
   </section>
 
   <section class="facility-feature">
-    <div class="industrial-feature-grid">
+    <div class="shell industrial-feature-grid">
       <div class="industrial-feature-media">
-        <picture class="industrial-feature-picture"><source media="(max-width: 700px)" srcset="/assets/v2/hero-home-mobile-720.webp 720w, /assets/v2/hero-home-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/hero-home-1600.webp" srcset="/assets/v2/hero-home-800.webp 800w, /assets/v2/hero-home-1600.webp 1600w, /assets/v2/hero-home-2400.webp 2400w" sizes="100vw" alt="Sterling flatware and silver pieces on dark blue velvet" width="1600" height="900" loading="lazy" decoding="async"></picture>
+        ${v3("metal-bars", [800, 1280], "Silver bars stacked beside a gold bar", { sizes: "(min-width: 900px) 46vw, 100vw", w: 1280, h: 960, cls: "industrial-feature-picture" })}
       </div>
       <div class="industrial-feature-copy" data-reveal>
         <p class="eyebrow">Why Businesses Choose AG Refining</p>
@@ -1910,7 +1874,7 @@ const home = `
           <li>Weigh and pay in one simple transaction, in most cases</li>
           <li>Commercial and industrial accounts welcome</li>
         </ul>
-        <a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
+        <a class="button button-primary" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
       </div>
     </div>
   </section>
@@ -1941,6 +1905,8 @@ const home = `
     </div>
   </section>
 
+  ${renderMapBand()}
+
   <section class="section provenance-story">
     <div class="shell legacy-editorial">
       <div><p class="legacy-number">Ag</p><p class="legacy-caption">The Stevens Family</p></div>
@@ -1948,13 +1914,11 @@ const home = `
         <p class="eyebrow">A Family Legacy</p>
         <blockquote>“My father taught us the importance of honesty, hard work, and respect.”</blockquote>
         <cite>Dennis Stevens</cite>
-        <p>John Stevens built his name by treating customers fairly. Dennis carries that lesson into every silver transaction today.</p>
+        <p>John Stevens built his name by treating customers fairly. Dennis carries that lesson into every transaction today.</p>
         <a class="text-link" href="/about">Read the family story ${arrow}</a>
       </div>
     </div>
   </section>
-
-  ${renderMapBand()}
 
   <section class="section faq-section">
     <div class="shell faq-grid">
@@ -1965,9 +1929,9 @@ const home = `
 
   <section class="conversion-band">
     <div class="shell" data-reveal>
-      <p class="eyebrow">Ready To Sell Gold, Silver Or Platinum?</p>
+      <p class="eyebrow">Ready to Sell Gold, Silver or Platinum?</p>
       <h2>Let Us Come to You.</h2>
-      <p>Tell us what you have, how much there is, and where it is located. We will confirm whether the lot qualifies for free pickup.</p>
+      <p>Tell us what you have, how much there is, and where it is located. We will confirm the next step.</p>
       <div class="hero-actions hero-actions-center">
         <a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
       </div>
@@ -1978,7 +1942,6 @@ writeFileSync(join(out, "index.html"), document({
   title: "AG Refining | Houston Gold and Silver Buyer Near Hobby Airport",
   description: "Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.",
   content: home,
-  moduleScripts: ["/cinematic-hero-video.js"],
   bodyClass: "home-page",
   pageSchema: [faqSchema(homeFaqs)],
   materialGuide: false
@@ -2808,7 +2771,6 @@ function renderReviews(locale = "en") {
     return `<label class="thanks-star"><input class="visually-hidden" type="radio" name="stars" value="${count}" data-line="${xmlEscape(line)}">${star}<span class="visually-hidden">${name}</span></label>`;
   }).join("");
   return `<section class="thanks">
-    <picture class="portal-backdrop"><source media="(min-aspect-ratio: 3/4)" srcset="/assets/v2/portal-4x5.webp" width="1080" height="1350"><img src="/assets/v2/portal-9x16.webp" alt="" width="1080" height="1920" decoding="async"></picture>
     <a class="portal-close" href="${es ? "/espanol" : "/"}" aria-label="${es ? "Cerrar y volver al sitio" : "Close and go back to the site"}">${es ? "Cerrar" : "Close"}<span aria-hidden="true"></span></a>
     <div class="thanks-body">
       <img class="thanks-mark" src="/assets/ag-mark-path.svg" alt="" width="56" height="56">

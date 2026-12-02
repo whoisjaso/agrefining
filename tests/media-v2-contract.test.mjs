@@ -18,18 +18,21 @@ test("every Media v2 file a page references exists in the build", () => {
   assert.ok(!existsSync(join(dist, "assets", "v2", "MAP.md")), "the mapping note is not published");
 });
 
-test("inner pages carry one short dark hero and preload only that image", () => {
-  for (const [route, base] of [["about", "hero-about"], ["how-it-works", "hero-how-it-works"], ["contact", "hero-contact"], ["espanol", "hero-espanol"]]) {
+// Light Atelier: the four inner heroes are ivory, with a bright metals render (assets/v3) on the right that fades
+// into the page; it is the only image the page preloads.
+test("inner pages carry one light hero with a bright metals render and preload only that image", () => {
+  for (const [route, base, widths] of [["about", "metal-jewelry", [800, 1280]], ["how-it-works", "metal-bars", [800, 1280]], ["contact", "hero-home", [1000, 1600]], ["espanol", "metal-silver", [800, 1280]]]) {
     const html = page(route);
     assert.match(html, /<section class="page-hero page-hero-art page-intro[^"]*">/);
-    assert.match(html, new RegExp(`<picture class="page-hero-backdrop"><source media="\\(max-width: 700px\\)" srcset="/assets/v2/${base}-mobile-720\\.webp 720w, /assets/v2/${base}-mobile\\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/${base}-1600\\.webp" srcset="/assets/v2/${base}-1600\\.webp 1600w, /assets/v2/${base}-2400\\.webp 2400w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high"`));
+    const set = widths.map((w) => `/assets/v3/${base}-${w}\\.webp ${w}w`).join(", ");
+    assert.match(html, new RegExp(`<picture class="page-hero-backdrop"><img src="/assets/v3/${base}-${widths[1]}\\.webp" srcset="${set}" sizes="\\(max-width: 700px\\) 100vw, 58vw" alt="" width="\\d+" height="\\d+" fetchpriority="high"`));
     const preloads = html.match(/<link rel="preload" as="image"[^>]*>/g) || [];
-    assert.equal(preloads.length, 2, `${route}: one preload per breakpoint, for the hero only`);
-    assert.ok(preloads.every((tag) => tag.includes(`/assets/v2/${base}-`)));
+    assert.equal(preloads.length, 1, `${route}: one preload, for the hero only`);
+    assert.ok(preloads[0].includes(`/assets/v3/${base}-`));
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
   }
   const css = readFileSync(join(dist, "style.css"), "utf8");
-  assert.match(css, /\.page-hero-art::before \{[^}]*linear-gradient/, "a scrim keeps the words readable over the still");
+  assert.match(css, /\.page-hero-art \.page-hero-backdrop \{[^}]*mask-image:\s*linear-gradient\(90deg, transparent 0%, #000 30%\)/, "the render fades softly into the ivory page");
 });
 
 test("guide, FAQ and pay-step stills are lazy with explicit sizes and a srcset", () => {
@@ -60,11 +63,14 @@ test("link previews use the 1200x630 section cards", () => {
   }
 });
 
-test("the home film stays and its facility still is the v2 hero still", () => {
+test("the home page is light: no film, the metals as bright renders, the facility as a render too", () => {
   const home = page("");
-  assert.match(home, /cinematic-hero/, "the process film is still the hero");
+  assert.doesNotMatch(home, /cinematic-hero|<video/, "no dark film on the home page");
   assert.doesNotMatch(home, /loop-flatware/);
-  assert.match(home, /<picture class="industrial-feature-picture"><source media="\(max-width: 700px\)" srcset="\/assets\/v2\/hero-home-mobile-720\.webp 720w, \/assets\/v2\/hero-home-mobile\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="\/assets\/v2\/hero-home-1600\.webp"[^>]*width="1600" height="900" loading="lazy"/);
+  for (const base of ["metal-gold", "metal-silver", "metal-platinum", "metal-palladium", "metal-coins", "metal-industrial"]) {
+    assert.match(home, new RegExp(`<img src="/assets/v3/${base}-1280\\.webp" srcset="/assets/v3/${base}-800\\.webp 800w, /assets/v3/${base}-1280\\.webp 1280w"[^>]*width="1280" height="960" loading="lazy"`), `${base} tile`);
+  }
+  assert.match(home, /<picture class="industrial-feature-picture"><img src="\/assets\/v3\/metal-bars-1280\.webp"[^>]*loading="lazy"/);
 });
 
 test("the Reviews page shows the same Google button for every star rating", () => {

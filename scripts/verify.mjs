@@ -78,7 +78,7 @@ for (const path of htmlFiles) {
   if (/\b(?:undefined|NaN)\b/.test(source)) failures.push(`${displayPath}: contains unresolved output`);
   if (!source.includes('data-design="silver-atelier"')) failures.push(`${displayPath}: missing Silver Atelier document marker`);
   // The home film is black, the sell portal sits on its dark backdrop, everything else is cream.
-  const expectedThemeColor = displayPath === "index.html" ? "#000000" : /class="portal-page"/.test(source) ? "#060d1c" : "#f1ede4";
+  const expectedThemeColor = "#fbf8f1"; // Light Atelier: one warm ivory status bar on every page
   if (!source.includes(`<meta name="theme-color" content="${expectedThemeColor}">`)) failures.push(`${displayPath}: missing expected browser chrome ${expectedThemeColor}`);
   // The standalone sell portal carries no site chrome at all.
   const portal = /class="portal-page"/.test(source);
@@ -108,74 +108,41 @@ const exactHomeChecks = [
   '<section class="spot-bar" data-spot-bar',
   'id="refining"',
   '<table class="accepted-matrix">',
-  "<h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>"
+  '<h1 id="hero-title">Houston Gold and Silver Buyer, Valued Precisely.</h1>'
 ];
 for (const expected of exactHomeChecks) {
   if (!home.includes(expected)) failures.push(`Homepage is missing: ${expected}`);
 }
 
-const heroSection = outerSection(home, "atelier-hero");
-if (!heroSection) failures.push("Homepage is missing the complete outer atelier hero");
+// Light Atelier (Dec 2, 2026): a light hero with one headline, one line, one gold action and the bright metals render.
+const heroSection = outerSection(home, "lux-hero");
+if (!heroSection) failures.push("Homepage is missing the complete light hero");
 else {
   const hero = heroSection.html;
-  const posters = hero.match(/<picture class="cinematic-hero-poster"[\s\S]*?<\/picture>/g) || [];
-  if (posters.length !== 1) failures.push("Homepage hero must contain exactly one permanent cinematic poster");
-  else {
-    const [poster] = posters;
-    if (!poster.includes('src="/images/ag-refining-process-01-pile-poster.webp"') || !poster.includes('width="1920" height="1080"')) {
-      failures.push("Homepage hero must use the eager, dimensioned process-01 pile poster");
-    }
-    if (!poster.includes('<source media="(max-width: 767px), (orientation: portrait)" srcset="/images/ag-refining-process-01-pile-poster-mobile.webp"')) {
-      failures.push("Homepage hero must serve the portrait 540x960 poster on phones and portrait viewports");
-    }
-    if (!poster.includes('fetchpriority="high"') || poster.includes('loading="lazy"')) {
-      failures.push("Homepage hero picture must remain eager first-paint media");
-    }
-  }
-  const stacks = hero.match(/<div class="cinematic-hero-video-stack"[\s\S]*?<\/div>/g) || [];
-  if (stacks.length !== 1) failures.push("Homepage hero must contain one cinematic video stack");
-  else {
-    const videos = stacks[0].match(/<video class="cinematic-hero-video"[\s\S]*?<\/video>/g) || [];
-    if (videos.length !== 2) failures.push("Homepage hero must contain exactly two inert cinematic video layers");
-    for (const video of videos) {
-      if (!/\bautoplay\b/.test(video) || !/\bmuted\b/.test(video) || !/\bplaysinline\b/.test(video) || !video.includes('aria-hidden="true"') || !video.includes('tabindex="-1"') || /\b(?:controls|loop)\b/.test(video)) {
-        failures.push("Homepage hero videos must remain inert decorative layers");
-        break;
-      }
-      const sources = video.match(/<source\b[^>]*>/g) || [];
-      if (sources.length !== 2 || !sources[0].includes('data-video-format="webm"') || !sources[1].includes('data-video-format="mp4"') || sources.some((source) => /\bsrc=/.test(source))) {
-        failures.push("Homepage hero videos must defer WebM then MP4 sources from server HTML");
-        break;
-      }
-    }
-  }
-  if ((hero.match(/class="cinematic-hero-overlay"/g) || []).length !== 1) failures.push("Homepage hero must contain one stable cinematic overlay");
-  if (/\/assets\/ag-refining-hero-v2-[^"']+\.webp/.test(hero)) failures.push("Homepage hero still references retired V2 artwork");
-  if (/class="hero-kicker"/.test(hero)) failures.push("Homepage hero must not restore the retired kicker line");
+  if (/<video|cinematic-hero/.test(hero)) failures.push("Homepage hero must not carry a film");
+  const art = hero.match(/<figure class="lux-hero-art">[\s\S]*?<\/figure>/)?.[0] || "";
+  if (!art.includes('src="/assets/v3/hero-home-1600.webp"') || !art.includes('width="1600" height="1000"')) failures.push("Homepage hero must show the dimensioned v3 metals render");
+  if (!art.includes('<source media="(max-width: 767px)" srcset="/assets/v3/hero-home-mobile-800.webp 800w"')) failures.push("Homepage hero must serve the 4:3 render on phones");
+  if (!art.includes('fetchpriority="high"') || art.includes('loading="lazy"')) failures.push("Homepage hero render must remain eager first-paint media");
   const heroAnchors = anchorsIn(hero);
   const primaryAction = heroAnchors.find((anchor) => anchor.href === "/sell?intent=pickup");
   if (!primaryAction) failures.push("Homepage hero must provide a primary pickup anchor that opens the sell portal (/sell?intent=pickup)");
   else {
-    if (!primaryAction.classes.includes("button") || !primaryAction.classes.includes("button-primary")) {
-      failures.push("Homepage hero pickup anchor must use button button-primary classes");
-    }
-    if (primaryAction.text !== "Get Paid for Gold and Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
+    if (!primaryAction.classes.includes("button") || !primaryAction.classes.includes("button-primary")) failures.push("Homepage hero pickup anchor must use button button-primary classes");
+    if (primaryAction.text !== "Get Paid for Gold and Silver") failures.push("Homepage hero pickup anchor must use the exact label");
   }
-  if (heroAnchors.length !== 1) failures.push("Homepage hero must carry exactly one action");
+  if (heroAnchors.filter((anchor) => anchor.classes.includes("button")).length !== 1) failures.push("Homepage hero must carry exactly one button");
   const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh and Pay in One Visit"];
   const trustLedger = home.match(/<div class="trust-ledger">[\s\S]*?<\/div>\s*<\/div>/)?.[0] || "";
   for (const proof of requiredProof) {
     if (!trustLedger.includes(proof)) failures.push(`Homepage trust band below the hero is missing ${proof}`);
   }
 }
-if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must retain the lower industrial proof image");
-if (!home.includes('class="intake-panel"')) failures.push("Homepage is missing the separate material intake panel");
-const closingHero = heroSection?.end ?? -1;
-const intakeStart = home.indexOf('<form class="intake-panel"');
-if (closingHero >= 0 && intakeStart <= closingHero) failures.push("Homepage intake form must begin after the closing hero section");
-if (!/<label for="hero-material">(?:(?!<\/label>)[\s\S])*<select id="hero-material"(?:(?!<\/label>)[\s\S])*<\/select>\s*<\/label>/.test(home)) {
-  failures.push("Homepage material intake control must be nested inside its label");
-}
+const spotAt = home.indexOf('<section class="spot-bar"');
+if (spotAt < 0 || spotAt > home.indexOf('class="lux-hero"')) failures.push("Homepage live prices must sit right under the header, above the hero");
+const metalTiles = home.match(/<a class="metal-tile" href="\/sell\?intent=pickup&material=[a-z_]+">/g) || [];
+if (metalTiles.length !== 6) failures.push("Homepage must answer What Are You Selling? with six metal tiles that open the sell portal");
+if (!home.includes('src="/assets/v3/metal-bars-1280.webp"')) failures.push("Homepage must keep the lower facility image");
 if (/id="hero-quantity"/.test(home)) failures.push("Homepage intake asks one question only: the amount is asked in the step flow");
 if (home.includes('class="hero-review-card"')) failures.push("Homepage still contains the floating glass intake card");
 if (/data-assay-stage|assay-canvas-host|assay-fallback/.test(home)) {
@@ -186,28 +153,29 @@ if (/import\(\s*["']\/assay-scene\.js(?:[?"'])/.test(siteSource) || /querySelect
   failures.push("Shared site script still boots the retired assay scene");
 }
 const homepageJourney = [
-  "atelier-hero",
-  "intake-panel",
+  "lux-hero",
   "trust-ledger",
-  "material-editorial",
+  "metal-select",
+  "material-links-section",
+  "answer-home",
+  "refining-section",
   "assay-process",
   "facility-feature",
   "industry-index",
   "service-area-section",
   "provenance-story",
-  "location-section",
   "faq-section",
   "conversion-band"
 ];
 let previousHomeSection = -1;
 for (const className of homepageJourney) {
-  const position = home.indexOf(className);
+  const position = home.indexOf(`class="${className}`) >= 0 ? home.indexOf(`class="${className}`) : home.indexOf(className);
   if (position < 0) failures.push(`Homepage is missing ${className}`);
   else if (position < previousHomeSection) failures.push(`Homepage places ${className} outside the approved journey`);
   previousHomeSection = Math.max(previousHomeSection, position);
 }
-if ((home.match(/class="material-row"/g) || []).length !== 6) {
-  failures.push("Homepage must render all six featured materials as editorial rows");
+if ((home.match(/class="material-link"/g) || []).length !== 6) {
+  failures.push("Homepage must link all six featured materials");
 }
 if (home.includes("material-shortcuts")) failures.push("Homepage still contains the duplicate material shortcut rail");
 if (/featured-material-copy"><span>\d{2}<\/span>/.test(home)) failures.push("Homepage material rows still use decorative numbering");

@@ -6,9 +6,9 @@
 @font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin-wght.woff2") format("woff2");font-display:swap;font-weight:200 800}
 @font-face{font-family:"Newsreader";src:url("/assets/fonts/newsreader-latin-opsz.woff2") format("woff2");font-display:swap;font-weight:200 800}
 :root{
-  --canvas:#f4f1ea;--paper:#faf8f3;--card:#ffffff;--navy:#102a43;--navy-deep:#0b1f33;--ink:#20354c;--muted:#566a7e;
-  --line:rgba(16,42,67,.1);--line-strong:rgba(16,42,67,.22);
-  --gold:#b8913f;--gold-soft:#f3ead3;--gold-deep:#7d5f1c;--green:#1f5d3a;--green-soft:#e6f1ea;--red:#a33b2e;--amber:#7a5210;--amber-soft:#f6ecd8;--focus:#1d5e96;
+  --canvas:#fbf8f1;--paper:#fffdf9;--card:#ffffff;--navy:#1b3553;--navy-deep:#132a44;--ink:#2b4159;--muted:#566a7e;
+  --line:rgba(27,53,83,.1);--line-strong:rgba(27,53,83,.22);--sand:#f3ece1;--sky:#edf4fb;
+  --gold:#c9a24c;--gold-soft:#f8efda;--gold-deep:#7f5c16;--green:#1f5d3a;--green-soft:#e6f1ea;--red:#a33b2e;--amber:#7a5210;--amber-soft:#f6ecd8;--focus:#1d5e96;
   --sans:"Manrope","Helvetica Neue",Arial,sans-serif;--serif:"Newsreader",Iowan Old Style,Georgia,serif;
   --r:14px;--r-sm:10px;--tap:4rem;--col:54rem;--gut:clamp(1.1rem,4vw,2.75rem);--ease:cubic-bezier(.22,1,.36,1);--safe-b:env(safe-area-inset-bottom,0px);
   --lift:0 1px 2px rgba(16,42,67,.04),0 12px 34px rgba(16,42,67,.06);--lift-strong:0 2px 4px rgba(11,31,51,.12),0 22px 50px rgba(11,31,51,.22)
@@ -415,3 +415,17 @@ body[data-view="customer"] .s-progress{display:none}
 .m3d-annulus{border-radius:50%;-webkit-mask:radial-gradient(circle,transparent 53px,#000 54px);mask:radial-gradient(circle,transparent 53px,#000 54px)}
 @media (min-width:700px){.m3d{height:15rem}}
 @media (min-width:1024px){.s-details{align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:2rem}.m3d{height:18rem}}
+
+/* ---------- Light Atelier (Dec 2, 2026): the same light palette as agrefining.com. Gold is the one action
+   color (dark ink on gold); the big Start a Sale card and the main answers are warm gold light instead of
+   deep navy. Selected answers stay navy so a choice always reads at a glance. Every flow is unchanged. ---------- */
+.o-btn-primary,.o-lock-pad .o-lock-go{background:linear-gradient(180deg,#e3c06c 0%,#cfa64d 55%,#c29842 100%);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 10px 24px rgba(185,143,58,.26);color:#1d2a39}
+.o-btn-primary:disabled{box-shadow:none}
+.o-home-sale,.s-choice-main{background:linear-gradient(155deg,#fbf0d4 0%,#f2dfae 55%,#e8cd8c 100%);border-color:rgba(185,143,58,.55);box-shadow:0 18px 44px -18px rgba(150,110,35,.45);color:var(--navy)}
+.o-home-sale .o-home-ic{color:var(--navy)}
+.o-home-sale .o-home-sub,.s-choice-main .s-choice-sub{color:var(--ink);opacity:1}
+.s-progress-fill{background:linear-gradient(90deg,var(--gold),#dcb862)}
+.o-header{background:rgba(255,253,249,.95)}
+.s-bar{background:linear-gradient(rgba(251,248,241,0),var(--canvas) 1.1rem)}
+.o-spot{border-color:rgba(201,162,76,.28)}
+.o-lock{background:linear-gradient(180deg,var(--canvas) 0%,var(--sand) 100%)}

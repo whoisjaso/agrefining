@@ -101,83 +101,60 @@ async function verifyMobileChrome(browser, baseUrl) {
   });
   const page = await homepage(context, baseUrl);
 
-  await page.waitForFunction(() => document.documentElement.dataset.loaderState === "ready");
-  assert.equal(await page.locator("[data-home-loader]").getAttribute("aria-hidden"), "true");
+  // Light Atelier: no loader, a solid ivory header from the first frame, light grounds all the way down.
+  assert.equal(await page.locator("[data-home-loader]").count(), 0, "no loading screen in front of the page");
   assert.equal(await page.locator("[data-site-header]").getAttribute("data-nav-enhanced"), "true");
 
   const homepageColors = await page.evaluate(() => ({
     root: getComputedStyle(document.documentElement).backgroundColor,
     body: getComputedStyle(document.body).backgroundColor,
-    header: getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor
+    header: getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor,
+    position: getComputedStyle(document.querySelector("[data-site-header]")).position
   }));
   assert.deepEqual(homepageColors, {
-    root: "rgb(0, 0, 0)",
-    body: "rgb(0, 0, 0)",
-    header: "rgba(0, 0, 0, 0)"
+    root: "rgb(251, 248, 241)",
+    body: "rgb(251, 248, 241)",
+    header: "rgba(255, 253, 249, 0.97)",
+    position: "sticky"
   });
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
-    ["intake", ".hero-intake-section"],
+    ["tiles", ".metal-select"],
     ["answer", ".answer-home"],
-    ["materials", ".material-editorial"],
-    ["process", ".assay-process"],
+    ["refining", ".refining-section"],
     ["industries", ".industry-index"],
     ["service", ".service-area-section"],
     ["story", ".provenance-story"],
-    ["location", ".location-section"],
-    ["faq", ".faq-section"]
+    ["faq", ".faq-section"],
+    ["footer", ".footer"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    intake: "rgb(241, 237, 228)",
-    answer: "rgb(241, 237, 228)",
-    materials: "rgb(250, 248, 242)",
-    process: "rgb(16, 42, 67)",
-    industries: "rgb(250, 248, 242)",
-    service: "rgb(16, 42, 67)",
-    story: "rgb(250, 248, 242)",
-    location: "rgb(241, 237, 228)",
-    faq: "rgb(250, 248, 242)"
+    tiles: "rgb(255, 253, 249)",
+    answer: "rgb(251, 248, 241)",
+    refining: "rgb(255, 253, 249)",
+    industries: "rgb(255, 253, 249)",
+    service: "rgb(237, 244, 251)",
+    story: "rgb(255, 253, 249)",
+    faq: "rgb(251, 248, 241)",
+    footer: "rgb(243, 236, 225)"
   });
 
-  const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
-  assert.ok(heroHeight >= 844, `mobile hero must fill the 844px viewport, received ${heroHeight}px`);
-
-  await page.evaluate((y) => window.scrollTo(0, y), heroHeight + 80);
-  await page.waitForFunction(() => {
-    const header = document.querySelector("[data-site-header]");
-    return document.documentElement.classList.contains("home-header-solid")
-      && getComputedStyle(header).backgroundColor === "rgb(250, 248, 242)";
+  // The first screen: prices under the header, then the headline, the gold button and the metals, no clipping.
+  const fold = await page.evaluate(() => {
+    const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+    return { header: box("[data-site-header]"), spot: box(".spot-bar"), h1: box(".lux-hero h1"), button: box(".lux-hero .button-primary"), art: box(".lux-hero-art img"), prices: [...document.querySelectorAll(".spot-list li")].map((li) => { const r = li.getBoundingClientRect(); return { left: r.left, right: r.right }; }) };
   });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForFunction(() => !document.documentElement.classList.contains("home-header-solid"));
+  assert.ok(fold.spot.top >= fold.header.bottom - 1 && fold.spot.top <= fold.header.bottom + 1, "the price bar sits right under the header");
+  assert.ok(fold.h1.top > fold.spot.bottom, "the headline comes after the prices");
+  assert.ok(fold.button.bottom <= 844, `the gold button is above the fold (bottom ${fold.button.bottom})`);
+  assert.ok(fold.art.bottom <= 844, `the metals render is fully above the fold (bottom ${fold.art.bottom})`);
+  assert.ok(fold.prices.every((p) => p.left >= 0 && p.right <= 390), "all four prices fit across a phone");
 
-  await page.evaluate(() => window.scrollTo(0, 120));
-  await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
-  // Over the film the phone header is only a floating MENU control: no logo and no box.
-  const floatingHeader = await page.evaluate(() => {
-    const toggle = document.querySelector("[data-nav-toggle]");
-    const toggleStyle = getComputedStyle(toggle);
-    const rect = toggle.getBoundingClientRect();
-    return {
-      brand: getComputedStyle(document.querySelector("[data-site-header] .brand")).visibility,
-      background: toggleStyle.backgroundColor,
-      color: toggleStyle.color,
-      width: rect.width,
-      height: rect.height
-    };
-  });
-  assert.equal(floatingHeader.brand, "hidden", "the logo must not sit over the phone hero film");
-  assert.equal(floatingHeader.background, "rgba(0, 0, 0, 0)", "the MENU control must have no box over the film");
-  assert.equal(floatingHeader.color, "rgb(255, 255, 255)", "the MENU label must be white over the film");
-  assert.ok(floatingHeader.width >= 44 && floatingHeader.height >= 44, "the MENU tap target must stay at least 44px");
-
-  // The logo returns with the solid bar after the hero.
-  await page.evaluate((y) => window.scrollTo(0, y), heroHeight + 80);
-  await page.waitForFunction(() => document.documentElement.classList.contains("home-header-solid"));
+  // The logo stays in the solid bar and takes the visitor back to the top.
   assert.equal(await page.locator("[data-site-header] .brand").evaluate((brand) => getComputedStyle(brand).visibility), "visible");
   assert.equal(await page.locator("[data-site-header] .brand").getAttribute("href"), "#top");
-  await page.locator("[data-site-header] .brand").click();
-  assert.ok(await page.evaluate(() => window.scrollY > 0), "homepage brand must animate rather than jump immediately");
+  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: "instant" }));
+  await page.locator("[data-site-header] .brand").evaluate((brand) => brand.click());
   await page.waitForFunction(() => window.scrollY === 0);
   await page.evaluate(() => window.scrollTo(0, 120));
   await page.locator("[data-nav-toggle]").focus();
@@ -255,7 +232,9 @@ async function verifyMobileChrome(browser, baseUrl) {
   });
   assert.deepEqual(visibleDock, { inert: false, linkCount: 1, label: "Get Paid", centered: true });
 
-  await page.locator("[data-nav-toggle]").click();
+  // Opening and closing the menu keeps the reader's place on the page (the Menu control sits in the sticky header).
+  const readingAt = await page.evaluate(() => window.scrollY);
+  await page.locator("[data-nav-toggle]").evaluate((button) => button.click());
   await page.waitForFunction(() => document.body.classList.contains("nav-open"));
   assert.deepEqual(await page.locator(".mobile-actions").evaluate((dock) => ({
     visible: dock.dataset.visible,
@@ -263,6 +242,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     inert: dock.inert
   })), { visible: "false", ariaHidden: "true", inert: true });
   await page.keyboard.press("Escape");
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.scrollY), readingAt, "closing the menu must not move the page");
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
 
   // A link in the pill's resting place sends it away.
@@ -304,8 +285,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     body: getComputedStyle(document.body).backgroundColor
   }));
   assert.deepEqual(internalCanvas, {
-    root: "rgb(241, 237, 228)",
-    body: "rgb(241, 237, 228)"
+    root: "rgb(251, 248, 241)",
+    body: "rgb(251, 248, 241)"
   });
 
   // The sell portal: no site chrome, locked to the screen, strict phone field.
@@ -348,19 +329,18 @@ async function verifyNoJsFallback(browser, baseUrl) {
   });
   const page = await homepage(context, baseUrl);
   const state = await page.evaluate(() => {
-    const loader = document.querySelector("[data-home-loader]");
     const nav = document.querySelector("[data-nav]");
     return {
-      loaderDisplay: getComputedStyle(loader).display,
-      loaderState: document.documentElement.dataset.loaderState ?? null,
+      loader: document.querySelectorAll("[data-home-loader]").length,
       navDisplay: getComputedStyle(nav).display,
-      navHeight: nav.getBoundingClientRect().height
+      navHeight: nav.getBoundingClientRect().height,
+      heroVisible: document.querySelector(".lux-hero h1").getBoundingClientRect().height > 0
     };
   });
-  assert.equal(state.loaderDisplay, "none");
-  assert.equal(state.loaderState, null);
+  assert.equal(state.loader, 0);
   assert.notEqual(state.navDisplay, "none");
   assert.ok(state.navHeight > 200, "the no-JavaScript mobile navigation must remain exposed");
+  assert.equal(state.heroVisible, true);
   await context.close();
 }
 
@@ -370,69 +350,31 @@ async function verifyReducedMotion(browser, baseUrl) {
     viewport: { width: 390, height: 844 }
   });
   const page = await homepage(context, baseUrl);
-  await page.waitForFunction(() => document.documentElement.dataset.loaderState === "ready");
   const state = await page.evaluate(() => ({
-    loader: getComputedStyle(document.querySelector("[data-home-loader]")).display,
     headerOpacity: getComputedStyle(document.querySelector("[data-site-header]")).opacity,
     headerPosition: getComputedStyle(document.querySelector("[data-site-header]")).position,
-    hero: (() => {
-      const rect = document.querySelector(".atelier-hero").getBoundingClientRect();
-      return { top: rect.top, height: rect.height };
-    })()
+    button: document.querySelector(".lux-hero .button-primary").getBoundingClientRect().bottom
   }));
-  assert.equal(state.loader, "none");
   assert.equal(state.headerOpacity, "1");
-  assert.equal(state.headerPosition, "fixed");
-  assert.equal(state.hero.top, 0);
-  assert.ok(state.hero.height >= 844, `reduced-motion hero must fill the 844px viewport, received ${state.hero.height}px`);
+  assert.equal(state.headerPosition, "sticky");
+  assert.ok(state.button <= 844, "the gold button is above the fold with reduced motion too");
   await context.close();
 }
 
-async function verifyLoaderFailOpen(browser, baseUrl) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.route(/\.(?:mp4|webm|webp|woff2)(?:\?.*)?$/, (route) => route.abort());
-  let releaseLoader;
-  const loaderGate = new Promise((resolveGate) => { releaseLoader = resolveGate; });
-  await page.route("**/home-loader.js*", async (route) => {
-    await loaderGate;
-    await route.continue();
+// Desktop 1440x900: the header with the Houston address, the prices right under it, then the headline, the gold
+// button and the metals render side by side, all inside the first screen.
+async function verifyDesktopFirstScreen(browser, baseUrl) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await homepage(context, baseUrl);
+  const fold = await page.evaluate(() => {
+    const box = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
+    return { address: document.querySelector(".utility-address").textContent, header: box("[data-site-header]"), spot: box(".spot-bar"), h1: box(".lux-hero h1"), button: box(".lux-hero .button-primary"), art: box(".lux-hero-art img"), width: document.documentElement.scrollWidth };
   });
-  const startedAt = performance.now();
-  const navigation = page.goto(`${baseUrl}/`, { waitUntil: "load" });
-  await page.waitForFunction(() => document.documentElement.dataset.loaderState === "loading");
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.loaderState), "loading");
-  await page.waitForFunction(() => document.documentElement.dataset.loaderState === "ready", null, { timeout: 1600 });
-  const elapsed = performance.now() - startedAt;
-  assert.ok(elapsed >= 1050, `loader fail-open fired too early at ${elapsed.toFixed(0)}ms`);
-  assert.ok(elapsed < 1600, `loader fail-open exceeded its recovery window at ${elapsed.toFixed(0)}ms`);
-  await page.evaluate(() => {
-    window.__loaderStates = [document.documentElement.dataset.loaderState ?? null];
-    new MutationObserver(() => {
-      window.__loaderStates.push(document.documentElement.dataset.loaderState ?? null);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-loader-state"] });
-  });
-  releaseLoader();
-  await navigation;
-  await page.evaluate(() => new Promise((resolveFrame) => requestAnimationFrame(() => requestAnimationFrame(resolveFrame))));
-  const states = await page.evaluate(() => window.__loaderStates);
-  assert.equal(states.slice(1).includes("loading"), false, `a delayed module reopened the loader: ${JSON.stringify(states)}`);
-  await context.close();
-}
-
-async function verifyLoaderAssaySequence(browser, baseUrl) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.route(/\.(?:mp4|webm|webp|woff2)(?:\?.*)?$/, (route) => route.abort());
-  await page.goto(`${baseUrl}/`, { waitUntil: "domcontentloaded" });
-  const assay = page.locator("[data-loader-assay]");
-  await assay.waitFor({ state: "visible" });
-  assert.deepEqual(await assay.evaluate((element) => ({
-    text: element.textContent.replace(/\s+/g, " ").trim(),
-    symbol: element.querySelector("[data-loader-symbol]")?.textContent,
-    atomicNumber: element.querySelector("[data-loader-atomic-number]")?.textContent,
-    purity: element.querySelector("[data-loader-purity]")?.textContent
-  })), { text: "Ag 47 99.9", symbol: "Ag", atomicNumber: "47", purity: "99.9" });
+  assert.match(fold.address, /9125 Airport Blvd\., Suite B-1, Houston, TX 77061/);
+  assert.ok(Math.abs(fold.spot.top - fold.header.bottom) <= 1, "the price bar sits right under the header");
+  assert.ok(fold.art.left > fold.h1.right - 4, "the metals render sits beside the headline");
+  for (const [name, b] of Object.entries({ h1: fold.h1, button: fold.button, art: fold.art })) assert.ok(b.top >= fold.spot.bottom && b.bottom <= 900, `${name} sits inside the first screen (${b.top}-${b.bottom})`);
+  assert.equal(fold.width, 1440, "nothing runs off the side");
   await context.close();
 }
 
@@ -466,8 +408,7 @@ try {
   await runScenario("mobile chrome", verifyMobileChrome);
   await runScenario("no-JavaScript fallback", verifyNoJsFallback);
   await runScenario("reduced motion", verifyReducedMotion);
-  await runScenario("loader assay sequence", verifyLoaderAssaySequence);
-  await runScenario("loader fail-open", verifyLoaderFailOpen);
+  await runScenario("desktop first screen", verifyDesktopFirstScreen);
   console.log("SITE_CHROME_BROWSER_OK");
 } finally {
   await new Promise((resolveClose) => server.close(resolveClose));
