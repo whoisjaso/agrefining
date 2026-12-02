@@ -166,7 +166,23 @@ async function verifyMobileChrome(browser, baseUrl) {
   });
   assert.ok(firstScreenChrome.headerBottom > 0 && firstScreenChrome.headerBottom < 844, "the header sits at the top of the first screen");
   assert.equal(firstScreenChrome.brandVisible, "visible", "the logo shows from the first viewport, not hidden over the film");
-  assert.ok(firstScreenChrome.spotTop >= 0 && firstScreenChrome.spotTop < 844, "the live spot ledger shows in the first screen");
+  // Phone polish (Dec 2): on phones the prices leave the top. The first screen is the header and the hero;
+  // past it the four prices ride along as a slim strip at the bottom edge, with the pill above them.
+  assert.ok(firstScreenChrome.spotTop >= 844, "the phone first screen carries no price bar");
+  await page.evaluate(() => window.scrollTo(0, 1600));
+  await page.waitForFunction(() => document.documentElement.classList.contains("spot-docked"));
+  await page.waitForTimeout(500);
+  const docked = await page.evaluate(() => {
+    const strip = document.querySelector(".spot-bar").getBoundingClientRect();
+    const cells = [...document.querySelectorAll(".spot-list li")].map((li) => li.getBoundingClientRect());
+    return { top: strip.top, bottom: strip.bottom, visibility: getComputedStyle(document.querySelector(".spot-bar")).visibility, oneRow: cells.every((c) => Math.abs(c.top - cells[0].top) < 1), fits: cells.every((c) => c.left >= 0 && c.right <= 390), dockBottom: Number.parseFloat(getComputedStyle(document.querySelector(".get-paid-dock")).bottom) };
+  });
+  assert.equal(docked.visibility, "visible");
+  assert.ok(Math.abs(docked.bottom - 844) <= 1 && docked.bottom - docked.top <= 56, `the price strip is slim and sits on the bottom edge (${docked.top} to ${docked.bottom})`);
+  assert.ok(docked.oneRow && docked.fits, "all four prices sit in one row across the phone");
+  assert.ok(docked.dockBottom >= docked.bottom - docked.top, "the Get Paid pill rests above the price strip, never on it");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => !document.documentElement.classList.contains("spot-docked"));
   assert.ok(firstScreenChrome.heroTop > 0, "the film hero sits below the chrome, not under a floating header");
 
   await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });

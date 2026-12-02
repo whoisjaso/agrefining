@@ -350,6 +350,9 @@ function updateChrome() {
   document.documentElement.classList.toggle("at-footer", darkCloseTop < viewportHeight - 40);
   const navOpen = document.body.classList.contains("nav-open");
   const typing = document.activeElement?.matches?.("input, select, textarea") ?? false;
+  // Phones: the live prices leave the top of the page. After the first screen they ride along as a
+  // slim strip at the bottom edge, on every page (see html.spot-docked in style.css).
+  document.documentElement.classList.toggle("spot-docked", offset > revealOffset() && !navOpen && !typing);
   const formOnScreen = reviewFormZone ? reviewFormZone.getBoundingClientRect().top < viewportHeight && reviewFormZone.getBoundingClientRect().bottom > 0 : false;
   // The pill never sits on top of the trust ledger: it steps aside while that grid is under it.
   const dockZone = viewportHeight - 112;

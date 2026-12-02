@@ -5979,7 +5979,7 @@ html.portal-locked .portal.is-typing .portal-body {
 @media (max-width: 767px) {
   :root {
     --phone-nav-height: 5rem;
-    --phone-spot-height: 3.6rem;
+    --phone-spot-height: 2.75rem;
   }
 
   /* ---------- Header: the Ag mark, the word, the menu ---------- */
@@ -5995,11 +5995,42 @@ html.portal-locked .portal.is-typing .portal-body {
     gap: 0.6rem;
   }
 
-  /* ---------- Live prices: one slim row ---------- */
+  /* ---------- Live prices: off the top, a slim strip along the bottom edge ----------
+     Jason: the prices under the header did not look clean. On phones the first screen is now
+     the header and the hero only. Once the visitor scrolls past it, the four prices ride along
+     at the bottom edge of the screen on every page, under the Get Paid pill. */
+  .spot-bar {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    background: rgba(255, 253, 249, 0.96);
+    border-bottom: 0;
+    border-top: 1px solid var(--line);
+    bottom: 0;
+    box-shadow: 0 -6px 24px rgba(27, 36, 48, 0.07);
+    left: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    position: fixed;
+    right: 0;
+    transform: translateY(105%);
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 360ms;
+    visibility: hidden;
+    z-index: 84;
+  }
+
+  html.spot-docked .spot-bar {
+    transform: translateY(0);
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+    visibility: visible;
+  }
+
+  .nav-open .spot-bar {
+    visibility: hidden;
+  }
+
   .spot-inner {
     min-height: var(--phone-spot-height);
     padding-block: 0;
-    padding-inline: 0.5rem;
+    padding-inline: 0.35rem;
   }
 
   .spot-list {
@@ -6011,15 +6042,17 @@ html.portal-locked .portal.is-typing .portal-body {
   .spot-list li:nth-child(odd),
   .spot-list li:nth-child(even) {
     align-content: center;
+    align-items: baseline;
     border-left: 1px solid var(--line);
     border-right: 0;
-    column-gap: 0;
-    grid-template-areas: "name" "price" "change";
-    grid-template-columns: 1fr;
-    justify-items: center;
+    box-shadow: none;
+    column-gap: 0.3rem;
+    grid-template-areas: "name change" "price price";
+    grid-template-columns: auto auto;
+    justify-content: center;
     min-height: var(--phone-spot-height);
-    padding: 0.3rem 0.15rem 0.25rem;
-    row-gap: 0.05rem;
+    padding: 0.25rem 0.1rem;
+    row-gap: 0;
     text-align: center;
   }
 
@@ -6028,48 +6061,67 @@ html.portal-locked .portal.is-typing .portal-body {
   }
 
   .spot-name {
-    font-size: 0.62rem;
-    letter-spacing: 0.06em;
+    font-size: 0.6rem;
+    letter-spacing: 0.05em;
     line-height: 1.2;
   }
 
   .spot-price {
-    font-size: clamp(0.8rem, 3.45vw, 0.95rem);
+    font-size: clamp(0.8rem, 3.5vw, 0.95rem);
+    justify-self: center;
     letter-spacing: -0.01em;
     line-height: 1.15;
     white-space: nowrap;
   }
 
+  /* On the strip the direction is the arrow and the price color; the percentage stays in the
+     markup for screen readers but is not drawn, so all four cells are the same two tidy lines. */
   .spot-change {
-    font-size: 0.62rem;
-    justify-self: center;
-    line-height: 1.2;
+    font-size: 0;
+    justify-self: start;
+    line-height: 1;
   }
 
   .spot-list li[data-dir="up"] .spot-change::before,
   .spot-list li[data-dir="down"] .spot-change::before {
     border-width: 0.22rem;
-    margin-right: 0.2rem;
+    margin-right: 0;
   }
 
   .spot-list li[data-dir="up"] .spot-change::before {
-    border-bottom-width: 0.3rem;
+    border-bottom-width: 0.28rem;
   }
 
   .spot-list li[data-dir="down"] .spot-change::before {
-    border-top-width: 0.3rem;
+    border-top-width: 0.28rem;
+  }
+
+  /* The pill sits just above the strip, and the page ends with room for it. */
+  .get-paid-dock {
+    bottom: calc(var(--phone-spot-height) + 0.75rem + var(--safe-bottom));
+  }
+
+  .footer {
+    padding-bottom: calc(var(--phone-spot-height) + 1rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spot-bar,
+    html.spot-docked .spot-bar {
+      transition: none;
+    }
   }
 
   /* ---------- Hero: film on top, framed on the metal; words and the button below ---------- */
   .atelier-hero,
   .hero-commercial-grid {
     height: auto;
-    min-height: calc(100svh - var(--phone-nav-height) - var(--phone-spot-height));
+    min-height: calc(100svh - var(--phone-nav-height));
   }
 
   @supports (height: 100lvh) {
     .atelier-hero {
-      min-height: calc(100svh - var(--phone-nav-height) - var(--phone-spot-height));
+      min-height: calc(100svh - var(--phone-nav-height));
     }
   }
 
@@ -6081,7 +6133,7 @@ html.portal-locked .portal.is-typing .portal-body {
 
   .cinematic-hero-media {
     bottom: auto;
-    height: max(15rem, calc(100svh - var(--phone-nav-height) - var(--phone-spot-height) - 13.5rem));
+    height: max(15rem, calc(100svh - var(--phone-nav-height) - 13.5rem));
   }
 
   .cinematic-hero-poster img,
@@ -6093,7 +6145,7 @@ html.portal-locked .portal.is-typing .portal-body {
   .cinematic-hero-overlay {
     background: linear-gradient(180deg, rgba(11, 13, 16, 0) 0%, rgba(11, 13, 16, 0) 52%, rgba(11, 13, 16, 0.55) 70%, #0b0d10 88%);
     bottom: auto;
-    height: calc(max(15rem, calc(100svh - var(--phone-nav-height) - var(--phone-spot-height) - 13.5rem)) + 1px);
+    height: calc(max(15rem, calc(100svh - var(--phone-nav-height) - 13.5rem)) + 1px);
   }
 
   .hero-commercial-grid {
