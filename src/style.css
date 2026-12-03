@@ -5967,257 +5967,1110 @@ html.portal-locked .portal.is-typing .portal-body {
   margin: 0;
 }
 
+/* The phone price list lives in the page; on wider screens the bar under the header does the job. */
+.spot-inline {
+  display: none;
+}
+
 /* ===================================================================================
-   Dec 2, 2026: phone polish (mobile-polish). Desktop is unchanged: every rule below is
-   inside max-width: 767px. Jason: "phone should look way better."
-   1. The live prices are one slim row of four, not a 2x2 grid.
-   2. The hero fits the first screen under the header and prices: the same film fills
-      the top, framed on the metal, and the headline, the line and the gold button sit
-      on a dark band below it, so nothing important falls below the fold.
-   3. The header shows the Ag mark like desktop, with tidy spacing and the menu button.
+   Dec 3, 2026: calm phone layout (mobile-polish, second pass). Jason: "redo it, way
+   cleaner, especially on the phone." Every rule is inside max-width: 767px, so desktop
+   is unchanged. The ideas, in order:
+   1. One thing at the bottom edge, never two: the Get Paid pill sits in its own solid
+      bar, so nothing shows through it and it never lands on top of words.
+   2. Live prices are a calm list in the page, right after the first section.
+   3. The first screen is the header, the film in a rounded window with room around it,
+      the headline, one line and one full-width gold pill.
+   4. Down the page: more air, tone steps in place of rules and boxes, 17px copy,
+      rounded cards with no shadows, tables turned into stacked rows.
    =================================================================================== */
 @media (max-width: 767px) {
   :root {
-    --phone-nav-height: 5rem;
-    --phone-spot-height: 2.75rem;
+    --header-height: 4rem;
+    --gutter: 1.25rem;
+    --section: 4.5rem;
+    --section-tight: 3.25rem;
+    --card-radius: 1.3rem;
+    --dock-height: 4.75rem;
   }
 
-  /* ---------- Header: the Ag mark, the word, the menu ---------- */
+  body {
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  /* ---------- Header: the Ag mark, the name, Menu ---------- */
+  .site-header[data-nav-enhanced="true"] .nav {
+    height: var(--header-height);
+  }
+
   body:not(.nav-open) .site-header .brand img,
   .site-header .brand img {
     display: block;
-    height: 2.25rem;
-    width: 2.25rem;
+    height: 2rem;
+    width: 2rem;
   }
 
   .site-header .brand {
-    align-items: center;
     gap: 0.6rem;
   }
 
-  /* ---------- Live prices: off the top, a slim strip along the bottom edge ----------
-     Jason: the prices under the header did not look clean. On phones the first screen is now
-     the header and the hero only. Once the visitor scrolls past it, the four prices ride along
-     at the bottom edge of the screen on every page, under the Get Paid pill. */
+  /* ---------- Prices: off the header, into the page ---------- */
   .spot-bar {
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    background: rgba(255, 253, 249, 0.96);
-    border-bottom: 0;
-    border-top: 1px solid var(--line);
+    display: none;
+  }
+
+  .spot-inline {
+    background: var(--canvas);
+    display: block;
+    padding-block: 2.5rem 0.5rem;
+  }
+
+  .spot-inline-card {
+    background: var(--paper-strong);
+    border-radius: var(--card-radius);
+    padding: 1.35rem 1.35rem 0.5rem;
+  }
+
+  .spot-inline-title {
+    align-items: center;
+    color: var(--ink);
+    display: flex;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    gap: 0.55rem;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.35rem;
+  }
+
+  .spot-inline-title > span:last-child {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    margin-left: auto;
+  }
+
+  .spot-inline-dot {
+    background: var(--spot-up);
+    border-radius: 50%;
+    height: 0.5rem;
+    width: 0.5rem;
+  }
+
+  .spot-inline-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .spot-inline-list li {
+    align-items: baseline;
+    column-gap: 0.75rem;
+    display: grid;
+    grid-template-columns: 1fr auto 4.6rem;
+    min-height: 3.5rem;
+    padding-block: 0.95rem;
+  }
+
+  .spot-inline-list li + li {
+    border-top: 1px solid rgba(27, 36, 48, 0.07);
+  }
+
+  .spot-inline .spot-name {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    grid-area: auto;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .spot-inline .spot-price {
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-weight: 600;
+    grid-area: auto;
+    letter-spacing: -0.01em;
+  }
+
+  .spot-inline .spot-change {
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    grid-area: auto;
+    justify-self: end;
+  }
+
+  .spot-inline li[data-dir="up"] .spot-change {
+    color: var(--spot-up);
+  }
+
+  .spot-inline li[data-dir="down"] .spot-change {
+    color: var(--spot-down);
+  }
+
+  .spot-inline li[data-dir="up"] .spot-change::before,
+  .spot-inline li[data-dir="down"] .spot-change::before {
+    border: 0.26rem solid transparent;
+    content: "";
+    display: inline-block;
+    margin-right: 0.3rem;
+  }
+
+  .spot-inline li[data-dir="up"] .spot-change::before {
+    border-bottom: 0.36rem solid currentColor;
+    transform: translateY(-0.12rem);
+  }
+
+  .spot-inline li[data-dir="down"] .spot-change::before {
+    border-top: 0.36rem solid currentColor;
+    transform: translateY(0.14rem);
+  }
+
+  /* ---------- Get Paid: one solid bar at the bottom edge ---------- */
+  .get-paid-dock {
+    background: rgba(247, 243, 234, 0.94);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    border-top: 1px solid rgba(27, 36, 48, 0.07);
     bottom: 0;
-    box-shadow: 0 -6px 24px rgba(27, 36, 48, 0.07);
     left: 0;
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    position: fixed;
+    padding: 0.625rem var(--gutter) calc(0.625rem + var(--safe-bottom));
     right: 0;
     transform: translateY(105%);
-    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 360ms;
-    visibility: hidden;
-    z-index: 84;
+    transition: opacity 220ms ease, transform 360ms var(--ease);
   }
 
-  html.spot-docked .spot-bar {
+  .get-paid-dock[data-visible="true"] {
     transform: translateY(0);
-    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
-    visibility: visible;
   }
 
-  .nav-open .spot-bar {
-    visibility: hidden;
-  }
-
-  .spot-inner {
-    min-height: var(--phone-spot-height);
-    padding-block: 0;
-    padding-inline: 0.35rem;
-  }
-
-  .spot-list {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .get-paid-pill {
+    box-shadow: none;
+    font-size: 1.0625rem;
+    min-height: 3.5rem;
+    min-width: 0;
     width: 100%;
   }
 
-  .spot-list li,
-  .spot-list li:nth-child(odd),
-  .spot-list li:nth-child(even) {
-    align-content: center;
-    align-items: baseline;
-    border-left: 1px solid var(--line);
-    border-right: 0;
-    box-shadow: none;
-    column-gap: 0.3rem;
-    grid-template-areas: "name change" "price price";
-    grid-template-columns: auto auto;
-    justify-content: center;
-    min-height: var(--phone-spot-height);
-    padding: 0.25rem 0.1rem;
-    row-gap: 0;
-    text-align: center;
+  .get-paid-pill::before,
+  .get-paid-sheen,
+  .get-paid-arrow i {
+    display: none;
   }
 
-  .spot-list li:first-child {
-    border-left: 0;
-  }
-
-  .spot-name {
-    font-size: 0.6rem;
-    letter-spacing: 0.05em;
-    line-height: 1.2;
-  }
-
-  .spot-price {
-    font-size: clamp(0.8rem, 3.5vw, 0.95rem);
-    justify-self: center;
-    letter-spacing: -0.01em;
-    line-height: 1.15;
-    white-space: nowrap;
-  }
-
-  /* On the strip the direction is the arrow and the price color; the percentage stays in the
-     markup for screen readers but is not drawn, so all four cells are the same two tidy lines. */
-  .spot-change {
-    font-size: 0;
-    justify-self: start;
-    line-height: 1;
-  }
-
-  .spot-list li[data-dir="up"] .spot-change::before,
-  .spot-list li[data-dir="down"] .spot-change::before {
-    border-width: 0.22rem;
-    margin-right: 0;
-  }
-
-  .spot-list li[data-dir="up"] .spot-change::before {
-    border-bottom-width: 0.28rem;
-  }
-
-  .spot-list li[data-dir="down"] .spot-change::before {
-    border-top-width: 0.28rem;
-  }
-
-  /* The pill sits just above the strip, and the page ends with room for it. */
-  .get-paid-dock {
-    bottom: calc(var(--phone-spot-height) + 0.75rem + var(--safe-bottom));
-  }
-
+  /* The page ends with room for the bar, so the last line is never under it. */
   .footer {
-    padding-bottom: calc(var(--phone-spot-height) + 1rem);
+    padding-bottom: var(--dock-height);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .spot-bar,
-    html.spot-docked .spot-bar {
-      transition: none;
-    }
+  /* ---------- Buttons: pills, 56px, easy to hit ---------- */
+  .button {
+    border-radius: 999px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    min-height: 3.5rem;
+    padding: 0.9rem 1.5rem;
   }
 
-  /* ---------- Hero: film on top, framed on the metal; words and the button below ---------- */
+  .button:hover {
+    transform: none;
+  }
+
+  /* ---------- First screen: the film in a window, the headline, one gold pill ---------- */
   .atelier-hero,
   .hero-commercial-grid {
     height: auto;
-    min-height: calc(100svh - var(--phone-nav-height));
+    min-height: 0;
   }
 
   @supports (height: 100lvh) {
     .atelier-hero {
-      min-height: calc(100svh - var(--phone-nav-height));
+      min-height: 0;
     }
   }
 
   .atelier-hero {
-    background: #0b0d10;
+    background: var(--canvas);
     display: flex;
     flex-direction: column;
+    gap: 1.5rem;
+    min-height: calc(100svh - var(--header-height));
+    overflow: visible;
+    padding: 0.5rem var(--gutter) calc(1.5rem + var(--safe-bottom));
   }
 
   .cinematic-hero-media {
+    border-radius: var(--card-radius);
     bottom: auto;
-    height: max(15rem, calc(100svh - var(--phone-nav-height) - 13.5rem));
+    flex: 1 1 auto;
+    height: auto;
+    inset: auto;
+    min-height: 13rem;
+    overflow: hidden;
+    position: relative;
   }
 
   .cinematic-hero-poster img,
   .cinematic-hero-video {
-    object-position: 50% 62%;
+    filter: brightness(1.12) contrast(1.03);
+    object-position: 50% 64%;
   }
 
-  /* A soft fade at the foot of the film into the dark band; nothing dark over the metal itself. */
   .cinematic-hero-overlay {
-    background: linear-gradient(180deg, rgba(11, 13, 16, 0) 0%, rgba(11, 13, 16, 0) 52%, rgba(11, 13, 16, 0.55) 70%, #0b0d10 88%);
-    bottom: auto;
-    height: calc(max(15rem, calc(100svh - var(--phone-nav-height) - 13.5rem)) + 1px);
+    display: none;
   }
 
   .hero-commercial-grid {
-    align-content: end;
-    display: grid;
-    flex: 1 1 auto;
-    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    display: block;
+    flex: 0 0 auto;
+    padding: 0;
+    width: 100%;
   }
 
   .hero-copy {
+    max-width: none;
     padding: 0;
   }
 
   .atelier-hero h1 {
-    font-size: clamp(1.85rem, 8.4vw, 2.35rem);
+    color: var(--ink);
+    font-size: clamp(1.85rem, 8vw, 2.2rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
     line-height: 1.08;
-    margin-bottom: 0.5rem;
+    margin: 0 0 0.6rem;
     max-width: none;
+    text-shadow: none;
+    text-wrap: balance;
   }
 
   .atelier-hero .hero-lede {
-    font-size: 0.72rem;
-    margin-bottom: 1rem;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.4;
+    margin: 0 0 1.35rem;
+    text-shadow: none;
+    text-transform: none;
   }
 
-  /* The one action on the first screen is the gold button, as on every other page. */
+  .atelier-hero .hero-actions {
+    display: block;
+  }
+
   .atelier-hero .button-primary {
     background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
-    border-color: var(--gold);
+    border-color: transparent;
     color: var(--ink);
+    font-size: 1.0625rem;
+    min-height: 3.5rem;
+    width: 100%;
   }
 
   .atelier-hero .button-primary:hover {
     background: linear-gradient(180deg, var(--gold) 0%, #b8963d 100%);
   }
+}
 
-  .atelier-hero .hero-actions .button {
-    min-height: 3.25rem;
+/* Calm phone layout, continued: down the page. */
+@media (max-width: 767px) {
+  /* ---------- Rhythm: air between sections, tone steps in place of rules ---------- */
+  .section + .section,
+  .section {
+    border-top: 0;
   }
 
-  /* ---------- Down the page ---------- */
-  /* Industry cards: one even inset with the rest of the page, the arrow beside the title
-     instead of on its own row. */
+  main h2 {
+    font-size: clamp(1.85rem, 8vw, 2.2rem);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  main h3 {
+    font-size: 1.3rem;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  main p,
+  main li {
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  .eyebrow {
+    font-size: 0.8125rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.9rem;
+  }
+
+  .section-title-row {
+    gap: 0.9rem;
+    margin-bottom: 2rem;
+  }
+
+  .section-intro-small {
+    font-size: 1.0625rem;
+  }
+
+  .text-link {
+    font-size: 1.0625rem;
+    min-height: 3rem;
+  }
+
+  /* Every main button on a phone is the same bright gold pill. */
+  main .button-primary,
+  main .button-inverse {
+    background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+    border-color: transparent;
+    color: var(--ink);
+    width: 100%;
+  }
+
+  main .button-secondary {
+    background: var(--paper-strong);
+    border-color: transparent;
+    color: var(--ink);
+    width: 100%;
+  }
+
+  /* ---------- What Are You Selling? ---------- */
+  .hero-intake-section {
+    background: var(--canvas);
+    padding-block: 1.25rem 0;
+  }
+
+  .intake-panel {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    gap: 0.9rem;
+    padding: 1.5rem 1.35rem 1.35rem;
+  }
+
+  .intake-panel h2 {
+    font-size: 1.6rem;
+    margin: 0;
+  }
+
+  .intake-panel select {
+    border-radius: 0.9rem;
+    font-size: 1.0625rem;
+    min-height: 3.5rem;
+  }
+
+  .intake-panel label {
+    font-size: 0.9375rem;
+  }
+
+  /* ---------- Four proof points: quiet, no grid lines ---------- */
+  .trust-ledger {
+    background: var(--canvas);
+    border: 0;
+    padding-block: 2.25rem 0;
+  }
+
+  .trust-line-inner.trust-line-four {
+    border: 0;
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trust-line-inner.trust-line-four p {
+    align-items: center;
+    background: var(--linen);
+    border: 0;
+    border-radius: 0.9rem;
+    color: var(--ink);
+    display: flex;
+    font-size: 0.875rem;
+    font-weight: 650;
+    justify-content: center;
+    letter-spacing: 0;
+    line-height: 1.25;
+    margin: 0;
+    min-height: 3.5rem;
+    padding: 0.6rem 0.75rem;
+    text-align: center;
+    text-transform: none;
+  }
+
+  /* ---------- Sell With Confidence ---------- */
+  .answer-home-grid {
+    gap: 1.5rem;
+  }
+
+  .answer-home-grid > div {
+    border: 0;
+    padding-top: 0;
+  }
+
+  .answer-home .inline-actions {
+    border: 0;
+    gap: 0;
+    margin-top: 0.5rem;
+  }
+
+  .answer-home .inline-actions .text-link {
+    border: 0;
+    min-height: 3.5rem;
+  }
+
+  /* ---------- Gold, Silver, Platinum cards ---------- */
+  .metal-cards {
+    gap: 0.9rem;
+  }
+
+  .metal-card,
+  .metal-cards .metal-card {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    padding: 1.5rem 1.35rem 1rem;
+  }
+
+  .metal-card::before,
+  .metal-card::after {
+    display: none;
+  }
+
+  .metal-symbol {
+    font-size: 2.2rem;
+    line-height: 1;
+    margin-bottom: 0.4rem;
+  }
+
+  .metal-card ul {
+    margin-block: 0.75rem 0.5rem;
+  }
+
+  .metal-card li + li {
+    margin-top: 0.35rem;
+  }
+
+  /* Karat guide: five plain rows, the mark on the left and the gold content on the right. */
+  .karat-strip {
+    background: var(--champagne);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+    padding: 1.5rem 1.35rem;
+  }
+
+  .karat-list {
+    display: block;
+    margin: 0.25rem 0 0.75rem;
+  }
+
+  .karat-list li {
+    align-items: baseline;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    display: flex;
+    justify-content: space-between;
+    min-height: 3rem;
+    padding: 0.7rem 0;
+    text-align: left;
+  }
+
+  .karat-list li + li {
+    border-top: 1px solid rgba(27, 36, 48, 0.08);
+  }
+
+  .karat-list b {
+    color: var(--ink);
+    font-size: 1.35rem;
+  }
+
+  .karat-list span {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+
+  /* ---------- Refining ---------- */
+  .refining-grid {
+    gap: 2rem;
+  }
+
+  .refining-columns {
+    gap: 0.9rem;
+  }
+
+  .refining-columns article {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    padding: 1.5rem 1.35rem;
+  }
+
+  .refining-columns article p {
+    margin: 0.4rem 0 0;
+  }
+
+  .refining-matrix h3 {
+    margin-bottom: 0.9rem;
+  }
+
+  .accepted-matrix {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .accepted-matrix th,
+  .accepted-matrix td {
+    border-color: rgba(27, 36, 48, 0.07);
+    font-size: 1.0625rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .accepted-matrix thead th {
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  /* ---------- Material cards ---------- */
+  .featured-materials-grid {
+    gap: 0.9rem;
+  }
+
+  .material-row {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .featured-material-copy {
+    padding: 1.35rem 1.35rem 1.25rem;
+  }
+
+  .featured-material-copy b,
+  .material-row b {
+    font-size: 1rem;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* ---------- Four steps ---------- */
+  .process-four {
+    gap: 0.9rem;
+  }
+
+  .process-four article {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    padding: 1.4rem 1.35rem;
+  }
+
+  .process-link {
+    margin-top: 1.5rem;
+  }
+
+  /* ---------- We Come to Your Facility ---------- */
+  .industrial-feature-copy {
+    padding-block: 3rem 3.5rem;
+  }
+
+  .plain-checks {
+    border: 0;
+    margin-block: 1.5rem 2rem;
+  }
+
+  .plain-checks li {
+    border: 0;
+    font-size: 1.0625rem;
+    min-height: 0;
+    padding-block: 0.6rem;
+  }
+
+  /* ---------- Industries: one clean list ---------- */
+  .related-grid {
+    border: 0;
+    gap: 0.75rem;
+  }
+
   .related-card,
   .related-card:nth-child(odd) {
-    border-right: 0;
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
     min-height: 0;
-    padding: 1.35rem 2.5rem 1.35rem 0;
+    padding: 1.35rem 3.25rem 1.35rem 1.35rem;
+  }
+
+  .related-card > span {
+    display: none;
+  }
+
+  .related-card h3 {
+    font-size: 1.2rem;
+    margin: 0 0 0.35rem;
+  }
+
+  .related-card p {
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0;
   }
 
   .related-card b {
     bottom: auto;
     position: absolute;
-    right: 0.25rem;
-    top: 1.3rem;
+    right: 1.35rem;
+    top: 1.5rem;
   }
 
-  .related-card h3 {
-    margin-bottom: 0.4rem;
+  /* ---------- Service areas ---------- */
+  .service-area-layout {
+    gap: 2rem;
   }
 
-  .related-card p {
-    margin: 0;
-  }
-
-  /* Headings never sit on the paragraph under them. */
   .service-area-layout h2 {
     margin-bottom: 1rem;
   }
 
-  /* A page intro runs straight into its first section, without a screen of empty space. */
-  .page-intro + .section {
-    padding-top: 1.75rem;
+  .service-area-layout .button {
+    margin-top: 1.5rem;
+  }
+
+  .service-area-links {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    overflow: hidden;
+    padding-inline: 1.35rem;
+  }
+
+  .service-area-links a {
+    border-color: rgba(27, 36, 48, 0.07);
+    font-size: 1.0625rem;
+    min-height: 3.5rem;
+  }
+
+  .service-area-links a:first-child {
+    border-top: 0;
+  }
+
+  .service-area-links a:last-child {
+    border-bottom: 0;
+  }
+
+  /* ---------- Map card ---------- */
+  .map-band-card {
+    padding-block: 2.25rem 3rem;
+  }
+
+  .map-band-card .button {
+    width: 100%;
+  }
+
+  /* ---------- Questions ---------- */
+  .faq-grid {
+    gap: 1.5rem;
+  }
+
+  .faq-list {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    padding-inline: 1.35rem;
+  }
+
+  .faq-list details {
+    border-color: rgba(27, 36, 48, 0.07);
+  }
+
+  .faq-list details:first-child {
+    border-top: 0;
+  }
+
+  .faq-list details:last-child {
+    border-bottom: 0;
+  }
+
+  .faq-list summary {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    min-height: 3.5rem;
+    padding-block: 1.1rem;
+  }
+
+  /* ---------- Closing band ---------- */
+  .conversion-band {
+    padding-block: 4rem;
+  }
+
+  .conversion-band .hero-actions,
+  .conversion-band .button {
+    width: 100%;
+  }
+
+  /* ---------- Inner pages ---------- */
+  .page-intro + .section,
+  .page-hero + .section {
+    padding-top: 2rem;
+  }
+
+  .legal-grid > nav {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    padding: 0.25rem 1.35rem;
+  }
+
+  .legal-grid > nav a {
+    align-items: center;
+    border-color: rgba(27, 36, 48, 0.07);
+    display: flex;
+    font-size: 1.0625rem;
+    min-height: 3.25rem;
+  }
+
+  .legal-grid > nav a:first-child {
+    border-top: 0;
+  }
+
+  .legal-grid > nav a:last-child {
+    border-bottom: 0;
+  }
+
+  /* Fixes after the first review of the screenshots. */
+  main .facility-feature .button-inverse,
+  main .conversion-band .button-inverse {
+    background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 100%);
+    color: var(--ink);
+  }
+
+  .hero-intake-section,
+  .facility-feature,
+  .conversion-band,
+  .trust-ledger,
+  .service-area-section,
+  .assay-process {
+    border: 0;
+  }
+
+  .intake-panel p,
+  .intake-panel small {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .answer-home h2,
+  .answer-home-grid > div:first-child {
+    border: 0;
+    padding-bottom: 0;
+  }
+
+  .featured-material-copy strong {
+    font-size: 1rem;
+    letter-spacing: 0;
+    margin-top: 0.35rem;
+    text-transform: none;
+  }
+
+  .plain-checks li:last-child {
+    border-bottom: 0;
+  }
+
+  .answer-home-grid > div:last-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .plain-checks li::before {
+    background: var(--gold);
+    border-radius: 50%;
+    height: 0.45rem;
+    top: 1.15rem;
+    width: 0.45rem;
+  }
+
+  .map-band-hours,
+  .map-band-card small,
+  .map-band-card .phone-link {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  .map-band-card .phone-link {
+    align-items: center;
+    display: inline-flex;
+    min-height: 3rem;
+  }
+
+  .footer-inner,
+  .footer-top,
+  .footer > .shell {
+    border-top: 0;
+  }
+
+  /* A three-column table becomes a stack of rows: the mark, how much gold, where you find it. */
+  .karat-table,
+  .karat-table tbody,
+  .karat-table tr,
+  .karat-table td {
+    display: block;
+  }
+
+  .karat-table thead {
+    clip: rect(0 0 0 0);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    width: 1px;
+  }
+
+  .karat-table tr {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    display: grid;
+    gap: 0.15rem 1rem;
+    grid-template-columns: 1fr auto;
+    padding: 1.15rem 1.35rem;
+  }
+
+  .karat-table tr + tr {
+    margin-top: 0.75rem;
+  }
+
+  .karat-table td {
+    border: 0;
+    padding: 0;
+  }
+
+  .karat-table td:nth-child(1) {
+    color: var(--ink);
+    font-size: 1.2rem;
+    font-weight: 650;
+  }
+
+  .karat-table td:nth-child(2) {
+    color: var(--gold-deep);
+    font-size: 1.2rem;
+    font-weight: 650;
+    text-align: right;
+  }
+
+  .karat-table td:nth-child(3) {
+    color: var(--muted);
+    font-size: 1rem;
+    grid-column: 1 / -1;
+  }
+}
+
+/* Calm phone layout, continued: inner pages (guides, material and city pages). */
+@media (max-width: 767px) {
+  /* The trail shows where you came from on one line; the page title right below says where you are. */
+  .breadcrumbs ol {
+    flex-wrap: nowrap;
+    font-size: 0.9375rem;
+    overflow: hidden;
+  }
+
+  .breadcrumbs li {
+    white-space: nowrap;
+  }
+
+  .breadcrumbs li:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .page-intro-grid {
+    gap: 1.25rem;
+  }
+
+  .page-intro-grid > p,
+  .page-intro-grid > div {
+    border: 0;
+    padding-top: 0;
+  }
+
+  .page-intro {
+    border-bottom: 0;
+    padding-bottom: 1rem;
+  }
+
+  .page-intro h1 {
+    font-size: clamp(2rem, 9vw, 2.5rem);
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .legal-grid {
+    gap: 1rem;
+  }
+
+  .legal-grid > div > section {
+    border: 0;
+    padding-block: 1.75rem 0.5rem;
+  }
+
+  .legal-grid h2 {
+    font-size: 1.6rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .legal-grid ul {
+    padding-left: 1.2rem;
+  }
+
+  .legal-grid li + li {
+    margin-top: 0.5rem;
+  }
+
+  .legal-grid .karat-table {
+    margin-top: 1.25rem;
+  }
+
+  .nav-links > .nav-call {
+    font-size: 1.0625rem;
+    min-height: 3rem;
+  }
+}
+
+/* Calm phone layout, continued: material and city pages. */
+@media (max-width: 767px) {
+  .assay-line {
+    display: none;
+  }
+
+  .page-hero,
+  .service-hero,
+  .answer-band,
+  .detail-section {
+    border: 0;
+  }
+
+  .service-hero {
+    padding-bottom: 1rem;
+  }
+
+  .service-hero-grid {
+    gap: 1.75rem;
+  }
+
+  .service-hero-copy .button {
+    width: 100%;
+  }
+
+  .service-visual {
+    background: transparent;
+    border: 0;
+    border-radius: var(--card-radius);
+    box-shadow: none;
+    margin: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .service-visual img {
+    border-radius: var(--card-radius);
+    display: block;
+  }
+
+  .answer-band {
+    padding-block: 3rem 1rem;
+  }
+
+  .answer-grid {
+    gap: 1rem;
+  }
+
+  .detail-grid {
+    gap: 1.5rem;
+  }
+
+  .detail-copy > section,
+  .detail-copy > div,
+  .detail-copy > article {
+    border: 0;
+    padding-block: 1.1rem 0.4rem;
+  }
+
+  .detail-rail {
+    border: 0;
+  }
+}
+
+/* Calm phone layout, continued: the steps. Every card is the same: the number, then the words. */
+@media (max-width: 767px) {
+  .process,
+  .process.process-four {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: 1fr;
+  }
+
+  .process::before {
+    display: none;
+  }
+
+  .home-page .assay-process .process article,
+  .home-page .assay-process .process article:last-child,
+  .process article,
+  .process article:nth-child(n),
+  .process article:last-child {
+    background: var(--paper-strong);
+    border: 0;
+    border-radius: var(--card-radius);
+    column-gap: 1rem;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    margin: 0;
+    min-height: 0;
+    padding: 1.35rem;
+  }
+
+  .home-page .assay-process .process article > span,
+  .process article > span {
+    background: var(--gold-soft);
+    border: 0;
+    color: var(--gold-deep);
+    font-size: 0.875rem;
+    grid-row: 1 / span 2;
+    height: 2.5rem;
+    margin: 0;
+    position: static;
+    transform: none;
+    width: 2.5rem;
+  }
+
+  .process article h3 {
+    font-size: 1.2rem;
+    grid-column: 2;
+    margin: 0.35rem 0 0.3rem;
+  }
+
+  .home-page .assay-process .process article p,
+  .process article p {
+    font-size: 1rem;
+    grid-column: 2;
+    line-height: 1.5;
+    margin: 0;
   }
 }

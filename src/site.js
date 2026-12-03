@@ -239,8 +239,9 @@ function initializeProcessSteps() {
 // Green when a metal is up on the day, red when it is down. The site's own /api/spot?metals=all comes first;
 // if that is not answering (or an older server gives silver only), gold-api.com is asked straight from the browser.
 function initializeSpotBar() {
-  const bar = document.querySelector("[data-spot-bar]");
-  if (!bar) return;
+  // Two copies share one feed: the bar under the header (desktop) and the list in the page (phones).
+  const bars = [...document.querySelectorAll("[data-spot-bar]")];
+  if (!bars.length) return;
   const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
   const usd = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const getJson = async (url) => {
@@ -253,15 +254,15 @@ function initializeSpotBar() {
     } finally { window.clearTimeout(timer); }
   };
   const paint = (metals) => {
-    bar.querySelectorAll("[data-metal]").forEach((cell) => {
+    bars.forEach((bar) => bar.querySelectorAll("[data-metal]").forEach((cell) => {
       const info = metals[cell.dataset.metal];
       if (!info || !(info.price > 0)) return;
       const pct = Number.isFinite(info.changePct) ? info.changePct : null;
       cell.dataset.dir = pct == null || pct === 0 ? "flat" : pct > 0 ? "up" : "down";
       cell.querySelector("[data-price]").textContent = usd(info.price) + "/oz";
       cell.querySelector("[data-change]").textContent = pct == null ? "" : (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
-    });
-    bar.dataset.state = "live";
+    }));
+    bars.forEach((bar) => { bar.dataset.state = "live"; });
   };
   const load = async () => {
     try {
@@ -273,7 +274,7 @@ function initializeSpotBar() {
     }));
     const found = Object.fromEntries(pairs.filter(Boolean));
     if (Object.keys(found).length) paint(found);
-    else bar.dataset.state = "off";
+    else bars.forEach((bar) => { bar.dataset.state = "off"; });
   };
   load();
   window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
@@ -350,9 +351,6 @@ function updateChrome() {
   document.documentElement.classList.toggle("at-footer", darkCloseTop < viewportHeight - 40);
   const navOpen = document.body.classList.contains("nav-open");
   const typing = document.activeElement?.matches?.("input, select, textarea") ?? false;
-  // Phones: the live prices leave the top of the page. After the first screen they ride along as a
-  // slim strip at the bottom edge, on every page (see html.spot-docked in style.css).
-  document.documentElement.classList.toggle("spot-docked", offset > revealOffset() && !navOpen && !typing);
   const formOnScreen = reviewFormZone ? reviewFormZone.getBoundingClientRect().top < viewportHeight && reviewFormZone.getBoundingClientRect().bottom > 0 : false;
   // The pill never sits on top of the trust ledger: it steps aside while that grid is under it.
   const dockZone = viewportHeight - 112;
@@ -360,10 +358,13 @@ function updateChrome() {
     const rect = element.getBoundingClientRect();
     return rect.top < viewportHeight && rect.bottom > dockZone;
   });
-  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && !overLedger && darkCloseTop > viewportHeight + 24;
+  // On phones the pill sits in its own solid bar at the bottom edge. The bar has its own ground, so
+  // nothing shows through it and it never has to step aside for what scrolls under it.
+  const barDock = window.matchMedia("(max-width: 767px)").matches;
+  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && (barDock || !overLedger) && darkCloseTop > viewportHeight + 24;
   // The pill never covers a link, a button, a heading or the edge of a picture. When it would, it
   // steps aside, and it comes back only once the space under it has stayed clear for a moment.
-  if (candidate && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
+  if (candidate && !barDock && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
   const blocked = performance.now() < dockBlockedUntil;
   if (candidate && blocked) {
     window.clearTimeout(dockRecheck);

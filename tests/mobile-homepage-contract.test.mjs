@@ -55,7 +55,11 @@ test("the hero fills the initial viewport without reserving header height", () =
     assert.match(rule, /min-height:\s*max\(44rem,\s*100svh\)/, `${selector} must cover the full small viewport`);
     assert.doesNotMatch(rule, /100svh\s*-\s*var\(--header-height\)/);
   }
-  assert.doesNotMatch(css, /(?:\.atelier-hero|\.hero-commercial-grid)\s*\{[^}]*calc\(100svh\s*-\s*var\(--header-height\)\)/s);
+  // Calm phone layout (Dec 3): on phones the header is a solid bar in the page, so the hero fills what is
+  // left under it. That one rule lives in the phone block; no other hero rule subtracts the header.
+  const heroHeaderMath = [...css.matchAll(/(?:\.atelier-hero|\.hero-commercial-grid)\s*\{[^}]*calc\(100svh\s*-\s*var\(--header-height\)\)/gs)];
+  assert.equal(heroHeaderMath.length, 1, "only the phone hero subtracts the header height");
+  assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.atelier-hero \{[^}]*min-height:\s*calc\(100svh - var\(--header-height\)\);/);
 });
 
 test("enhanced mobile navigation is a full-screen overlay that fades in with staggered items", () => {
@@ -177,7 +181,7 @@ test("on phones the cream header steps aside when the dark footer comes into vie
   const script = readFileSync(join(dist, "site.js"), "utf8");
   assert.match(script, /const darkCloseTop = Math\.min\(footerTop, closingBand \? /, "the closing band counts as the dark close of the page");
   assert.match(script, /classList\.toggle\("at-footer", darkCloseTop < /);
-  assert.match(script, /&& !overLedger &&/, "the Get Paid pill steps aside over the trust ledger");
+  assert.match(script, /\(barDock \|\| !overLedger\)/, "the floating pill steps aside over the trust ledger; the phone bar has its own ground");
   assert.doesNotMatch(css.match(/\.atelier-hero \.hero-actions \.button \{[^}]*\}/)[0], /text-transform/, "the hero button is Title Case like every other button");
   assert.match(css, /html\.at-footer body:not\(\.nav-open\) \.site-header \{[^}]*transform:\s*translateY\(-101%\);/);
 });

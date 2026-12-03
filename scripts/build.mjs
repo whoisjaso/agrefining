@@ -1557,7 +1557,7 @@ function document({
     <link rel="preload" href="/assets/fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
-    <link rel="stylesheet" href="/style.css?v=20261202-phone">
+    <link rel="stylesheet" href="/style.css?v=20261203-calm">
     ${homepage ? '<script>if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
     ${schemaTag({ "@context": "https://schema.org", "@graph": schema })}
   </head>
@@ -1566,11 +1566,11 @@ function document({
     ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
     ${chrome ? renderSpotBar(locale) : ""}
-    <main id="main">${content}</main>
+    <main id="main">${chrome ? withSpotInline(content, locale) : content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
-    <script src="/site.js?v=20261202-phone" defer></script>
+    <script src="/site.js?v=20261203-calm" defer></script>
     ${homepage ? '<script type="module" src="/home-loader.js?v=20260813-loader"></script>' : ""}
     ${chrome ? '<script type="module" src="/materials-disclosure.js?v=20260810-materials"></script>' : ""}
     ${moduleScripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n    ")}
@@ -1704,6 +1704,28 @@ function renderSpotBar(locale = "en") {
       <ul class="spot-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
     </div>
   </section>`;
+}
+
+// Phones: the same four live prices as a calm list in the page itself, right after the first section.
+// The bar under the header is desktop only; this list is phone only (see style.css), so each visitor
+// sees one or the other, never both.
+function renderSpotInline(locale = "en") {
+  const es = locale === "es";
+  const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
+  return `<section class="spot-inline" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
+    <div class="shell">
+      <div class="spot-inline-card">
+        <p class="spot-inline-title"><span class="spot-inline-dot" aria-hidden="true"></span>${es ? "Precios en Vivo" : "Live Prices"}<span>${es ? "Por Onza Troy" : "Per Troy Ounce"}</span></p>
+        <ul class="spot-inline-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+      </div>
+    </div>
+  </section>`;
+}
+
+function withSpotInline(content, locale = "en") {
+  const at = content.indexOf("</section>");
+  if (at < 0) return content;
+  return content.slice(0, at + 10) + "\n  " + renderSpotInline(locale) + content.slice(at + 10);
 }
 
 const homeFaqs = [
