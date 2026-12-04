@@ -589,7 +589,7 @@ Jason asked for the sale to feel like a tutorial Dennis never notices: one quest
 - **Another Item?** Two huge cards, Yes and No. Yes goes back to What Metal. A quiet See Items link opens the list for Edit or Remove.
   - No, with anything To Be Determined: the assay ticket is saved at once (**Saved For Lab**), nothing is priced.
   - No, with everything known: **Your Percent**.
-- **Your Percent** (Owner View only). One big number with minus and plus, six chips (60 to 85), an Other box, and Market and You Keep underneath. In Customer View this page reads only "One Moment".
+- **You Keep** (Owner View only; was Your Percent until Dec 4). The big number is the share he keeps, with minus and plus, six chips (25 to 50), an Other box, and They Get Paid and You Keep in dollars underneath. The customer gets the rest: keep 30 means pay 70. The stored number and the pricing math are unchanged (still the pay percent). In Customer View this page reads only "One Moment".
 - **We Pay.** One giant green number, "3 Items" folded under it, the $/oz prices used in small type (Owner View only), and one button: Pay Now. Paid How? is Cash, Check, Wire or Other.
 - **Paid.** The check, the amount, Sign Here, then Email and PDF; Print and Next Customer in the bottom bar.
 

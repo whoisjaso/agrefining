@@ -1,6 +1,6 @@
 /* AG Refining owner dashboard: the sale, one question to a page, and the answers pick the path.
    Who Is Selling (pick one, or Name then Details), What Metal, its purity (or Which Coin), What Is It, Weight on a
-   calculator pad, Another Item? Yes goes round again; No goes to Your Percent, then one big We Pay number and Pay Now.
+   calculator pad, Another Item? Yes goes round again; No goes to You Keep (his percent), then one big We Pay number and Pay Now.
    Not Sure marks an item To Be Determined, and No then saves an assay ticket instead of paying; a customer with a
    ticket waiting is offered that ticket first. The payout is market value ($/oz x weight x purity) x his percent.
    A progress bar runs across the top, the main button sits in a bar at the bottom so it is never below the fold,
@@ -16,7 +16,8 @@ import { printRecord, savePdf, emailRecord, toast, openSheet, closeSheets, canOf
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const host = () => $("#saleHost");
-const PCT_CHIPS = [60, 65, 70, 75, 80, 85];
+const KEEP_CHIPS = [25, 30, 35, 40, 45, 50];        // what he keeps; the customer gets the rest
+const keepOf = (pay) => Math.round((100 - pay) * 10) / 10;
 const UNIT_SHORT = { g: "Grams", dwt: "Dwt", ozt: "Troy Oz", lb: "Pounds" };
 const blankForm = () => ({ first: "", last: "", isBiz: null, business: "", phone: "", email: "" });
 const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: "", description: "", tbd: false, amount: "", unit: "g", pad: "amount" });
@@ -332,13 +333,13 @@ function noMore() {
 /* ---------------- 4. His percentage (Owner View only) ---------------- */
 function lockPrices() { S.lock = { prices: spotAll(), at: new Date().toISOString(), manual: Object.fromEntries(METALS.map((m) => [m.id, isManual(m.id)])) }; }
 function pctPage() {
-  return { body: `${who()}<div class="owner-only"><h1>Your Percent</h1>
+  return { body: `${who()}<div class="owner-only"><h1>You Keep</h1>
       <div class="s-pct">
-        <div class="s-pct-row"><button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="-1" aria-label="One Percent Less">&minus;</button>
-          <output class="num s-pct-big" id="pctOut" aria-live="polite">${S.pct}%</output>
-          <button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="1" aria-label="One Percent More">+</button></div>
-        <div class="s-chips" role="group" aria-label="Percent">${PCT_CHIPS.map((p) => `<button type="button" data-pct="${p}" aria-pressed="${S.pct === p}">${p}%</button>`).join("")}</div>
-        <input class="o-input s-pct-other" id="pctOther" inputmode="decimal" placeholder="Other %" aria-label="Other Percent" autocomplete="off">
+        <div class="s-pct-row"><button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="-1" aria-label="Keep One Percent Less">&minus;</button>
+          <output class="num s-pct-big" id="pctOut" aria-live="polite">${keepOf(S.pct)}%</output>
+          <button class="o-btn o-btn-secondary s-step-btn" type="button" data-pct-step="1" aria-label="Keep One Percent More">+</button></div>
+        <div class="s-chips" role="group" aria-label="Percent You Keep">${KEEP_CHIPS.map((p) => `<button type="button" data-pct="${p}" aria-pressed="${keepOf(S.pct) === p}">${p}%</button>`).join("")}</div>
+        <input class="o-input s-pct-other" id="pctOther" inputmode="decimal" placeholder="Other %" aria-label="Other Percent You Keep" autocomplete="off">
         <div class="s-pct-sums"><div><span>They Get Paid</span><b class="num" id="theyOut"></b></div><div class="s-keep"><span>You Keep</span><b class="num" id="marginOut"></b></div></div>
       </div></div>
     <div class="customer-only s-price"><p class="s-price-label">We Pay</p><b class="num s-price-big" id="pctPayOut"></b></div>`,
@@ -347,8 +348,8 @@ function pctPage() {
 }
 function paintPct() {
   const t = priced();
-  $("#theyOut").textContent = money(t.pay); $("#pctPayOut").textContent = money(t.pay); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${S.pct}%`;
-  $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === S.pct)));
+  $("#theyOut").textContent = money(t.pay); $("#pctPayOut").textContent = money(t.pay); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
+  $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === keepOf(S.pct))));
 }
 function setPct(p) { S.pct = clampPct(p); setOpt("pct", S.pct); if (S.step === "pct") paintPct(); if (S.step === "pay") paintPay(); }
 
@@ -473,8 +474,8 @@ document.addEventListener("click", (e) => {
   const unit = t.closest("[data-unit]"); if (unit) { S.draft.unit = unit.dataset.unit; return paintWeight(); }
   const ed = t.closest("[data-edit]"); if (ed) return openItem(+ed.dataset.edit);
   const rm = t.closest("[data-remove]"); if (rm) { S.items.splice(+rm.dataset.remove, 1); return render(); }
-  const pc = t.closest("[data-pct]"); if (pc) { $("#pctOther").value = ""; return setPct(+pc.dataset.pct); }
-  const ps = t.closest("[data-pct-step]"); if (ps) { $("#pctOther").value = ""; return setPct(Math.round(S.pct) + +ps.dataset.pctStep); }
+  const pc = t.closest("[data-pct]"); if (pc) { $("#pctOther").value = ""; return setPct(100 - +pc.dataset.pct); }
+  const ps = t.closest("[data-pct-step]"); if (ps) { $("#pctOther").value = ""; return setPct(100 - (Math.round(keepOf(S.pct)) + +ps.dataset.pctStep)); }
   switch (act) {
     case "change-customer": if (S.ticketId) return; S.customerId = null; return go("customer");
     case "new-sale": return openItem(-1);
@@ -518,7 +519,7 @@ document.addEventListener("input", (e) => {
   }
   if (t.id === "custSearch") { S.query = t.value; return paintCustomerList(); }
   if (t.id === "itemDesc") { S.draft.description = t.value; return; }
-  if (t.id === "pctOther") { const v = parseFloat(t.value); if (v > 0) setPct(v); return; }
+  if (t.id === "pctOther") { const v = parseFloat(t.value); if (v >= 0 && v < 100) setPct(100 - v); return; }
 });
 document.addEventListener("change", (e) => { if (e.target.id === "itemTbd") { S.draft.tbd = e.target.checked; $("#detailsNext").disabled = !detailsOk(); $("#needPurity").hidden = detailsOk(); } });
 // A keyboard works on the calculator too.

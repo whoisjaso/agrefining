@@ -1,7 +1,7 @@
 // End-to-end run of the owner dashboard (/owner): sign in, Home (the time-of-day greeting, one quiet price card, two
 // large cards, no price ticker), and the sale as one question to a page where the answers pick the path: Who Is Selling,
 // Name, Details, What Metal (Coins go to Which Coin and skip the description), its purity (Not Sure marks it To Be
-// Determined), What Is It, Weight on a calculator pad, Another Item? (Yes goes round, No goes on), Your Percent, then one
+// Determined), What Is It, Weight on a calculator pad, Another Item? (Yes goes round, No goes on), You Keep (his percent), then one
 // big We Pay number and Pay Now with Cash, Check, Wire or Other; the receipt with a customer signature (print, PDF,
 // email); the assay ticket that No saves straight away when anything is To Be Determined; and a returning customer with
 // a waiting ticket offered that ticket first. Feeds are mocked; /api/owner runs for real with a one-time code made up for this run.
@@ -254,13 +254,13 @@ async function run(label, viewport, isMobile) {
   // 4. No More Items goes to his percent, alone on its page. Market value = $/oz x weight x purity.
   await page.click("#moreNo"); await page.waitForSelector("#pctOut");
   assert.equal((await progress(page)).stage, "Percent");
-  assert.equal(await text(page, "#saleHost h1"), "Your Percent");
+  assert.equal(await text(page, "#saleHost h1"), "You Keep");
   const value = cents(10 / G * 0.585 * 3600) + cents(25 / G * 0.9 * 40) + cents(1.55517384 / G * 0.95 * 1200);
-  assert.equal(await text(page, "#pctOut"), "70%");
+  assert.equal(await text(page, "#pctOut"), "30%");
   const pays = (p) => usd(cents([cents(10 / G * 0.585 * 3600), cents(25 / G * 0.9 * 40), cents(1.55517384 / G * 0.95 * 1200)].reduce((a, v) => a + cents(v * p / 100), 0)));
-  await page.click('[data-pct="60"]'); assert.equal(await text(page, "#pctOut"), "60%");
-  await page.click('[data-pct-step="1"]'); assert.equal(await text(page, "#pctOut"), "61%");
-  await page.fill("#pctOther", "82.5"); assert.equal(await text(page, "#pctOut"), "82.5%");
+  await page.click('[data-pct="40"]'); assert.equal(await text(page, "#pctOut"), "40%");
+  await page.click('[data-pct-step="1"]'); assert.equal(await text(page, "#pctOut"), "41%");
+  await page.fill("#pctOther", "17.5"); assert.equal(await text(page, "#pctOut"), "17.5%");
   assert.equal(await text(page, "#theyOut"), pays(82.5), "They Get Paid is the customer's payout");
   assert.equal(await text(page, "#marginOut"), usd(cents(cents(value) - Number(pays(82.5).replace(/[$,]/g, "")))), "You Keep is the rest");
   assert.deepEqual(await page.$$eval(".s-pct-sums span", (l) => l.map((x) => x.textContent.trim())), ["They Get Paid", "You Keep"]);
@@ -353,7 +353,7 @@ async function run(label, viewport, isMobile) {
   await page.click(".s-item [data-edit]"); await page.click('[data-purity="au18"]');
   assert.equal(await page.isChecked("#itemTbd"), false); await page.click("#detailsNext");
   assert.equal(await shown(page, "#itemWeight [data-val]"), "42.5"); await page.click("#saveItem");
-  await page.click("#toPay"); await page.click('[data-pct="80"]'); await page.click("#toPrice");
+  await page.click("#toPay"); await page.fill("#pctOther", "20"); await page.click("#toPrice");
   assert.equal(await text(page, "#payOut"), usd(cents(cents(42.5 / G * 0.75 * 3600) * 0.8)));
   await page.click("#payNow"); await page.click('#payBy [data-p="Check"]'); await page.waitForSelector("#paidAmt");
   assert.match(await text(page, ".s-done-sub"), /Receipt 1002 · Check/);
@@ -383,7 +383,7 @@ async function run(label, viewport, isMobile) {
   assert.match(await text(page, "#spotTime"), /Your Price/);
   await page.click("#homeSale"); await page.click("#custList [data-pick]");
   await item(page, { metal: "silver", purity: "ag999", weight: "1", unit: "ozt" });
-  await page.click("#moreNo"); await page.fill("#pctOther", "100"); await page.click("#toPrice");
+  await page.click("#moreNo"); await page.fill("#pctOther", "0"); await page.click("#toPrice");
   assert.equal(await text(page, "#payOut"), "$49.95", "his own silver price: 1 ozt x .999 x $50");
 
   // 11. Delete a customer: a blurred screen and Hold to Delete. Letting go early keeps them.
