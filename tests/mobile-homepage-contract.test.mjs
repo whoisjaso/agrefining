@@ -55,11 +55,9 @@ test("the hero fills the initial viewport without reserving header height", () =
     assert.match(rule, /min-height:\s*max\(44rem,\s*100svh\)/, `${selector} must cover the full small viewport`);
     assert.doesNotMatch(rule, /100svh\s*-\s*var\(--header-height\)/);
   }
-  // Calm phone layout (Dec 3): on phones the header is a solid bar in the page, so the hero fills what is
-  // left under it. That one rule lives in the phone block; no other hero rule subtracts the header.
-  const heroHeaderMath = [...css.matchAll(/(?:\.atelier-hero|\.hero-commercial-grid)\s*\{[^}]*calc\(100svh\s*-\s*var\(--header-height\)\)/gs)];
-  assert.equal(heroHeaderMath.length, 1, "only the phone hero subtracts the header height");
-  assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.atelier-hero \{[^}]*min-height:\s*calc\(100svh - var\(--header-height\)\);/);
+  assert.doesNotMatch(css, /(?:\.atelier-hero|\.hero-commercial-grid)\s*\{[^}]*calc\(100svh\s*-\s*var\(--header-height\)\)/s);
+  // Dec 4: on phones the film reaches the very top of the screen, under a clear header.
+  assert.match(css, /\.home-page \.atelier-hero \{\s*margin-top:\s*calc\(-1 \* var\(--header-height\)\);/);
 });
 
 test("enhanced mobile navigation is a full-screen overlay that fades in with staggered items", () => {

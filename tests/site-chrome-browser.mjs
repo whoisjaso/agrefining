@@ -113,8 +113,14 @@ async function verifyMobileChrome(browser, baseUrl) {
   assert.deepEqual(homepageColors, {
     root: "rgb(247, 243, 234)",
     body: "rgb(247, 243, 234)",
-    header: "rgb(255, 253, 249)"
+    header: "rgba(0, 0, 0, 0)"
   });
+  // Dec 4: on phones the film takes the whole first screen. The header rides over it, clear, and turns
+  // solid as soon as the page scrolls.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor === "rgb(255, 253, 249)");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForFunction(() => window.scrollY === 0 && document.querySelector("[data-site-header]").dataset.stuck === "false");
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
     ["intake", ".hero-intake-section"],
@@ -207,7 +213,7 @@ async function verifyMobileChrome(browser, baseUrl) {
   assert.ok(bottomEdge.pillHeight >= 56 && bottomEdge.pillWidth >= 300, `the pill is a 56px full-width target (${bottomEdge.pillWidth}x${bottomEdge.pillHeight})`);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForFunction(() => document.querySelector(".get-paid-dock").dataset.visible === "false");
-  assert.ok(firstScreenChrome.heroTop > 0, "the film hero sits below the chrome, not under a floating header");
+  assert.ok(Math.abs(firstScreenChrome.heroTop) <= 1, `the film starts at the very top of the phone screen (top ${firstScreenChrome.heroTop})`);
 
   await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
   const menuTap = await page.locator("[data-nav-toggle]").evaluate((toggle) => {
@@ -446,7 +452,7 @@ async function verifyReducedMotion(browser, baseUrl) {
   assert.equal(state.loader, "none");
   assert.equal(state.headerOpacity, "1");
   assert.equal(state.headerPosition, "sticky");
-  assert.ok(state.hero.top > 0, "the film hero sits below the light chrome under reduced motion");
+  assert.ok(Math.abs(state.hero.top) <= 1, `the film starts at the very top under reduced motion too (top ${state.hero.top})`);
   assert.ok(Math.abs(state.hero.top + state.hero.height - 844) <= 4, `reduced-motion hero must end at the bottom of the first screen, received ${state.hero.top + state.hero.height}px`);
   await context.close();
 }

@@ -6182,87 +6182,47 @@ html.portal-locked .portal.is-typing .portal-body {
     transform: none;
   }
 
-  /* ---------- First screen: the film in a window, the headline, one gold pill ---------- */
-  .atelier-hero,
-  .hero-commercial-grid {
-    height: auto;
-    min-height: 0;
+  /* ---------- First screen: the film fills the whole screen, as before ----------
+     Jason (Dec 4): he prefers the old hero, with the video taking the whole place. On phones the
+     film runs edge to edge from the very top, the header sits over it (clear until the page
+     scrolls), and the headline, the line and one gold pill sit over the foot of the film. The
+     full-bleed rules higher in this file do the work; this block only lets the film reach the top. */
+  .home-page .atelier-hero {
+    margin-top: calc(-1 * var(--header-height));
   }
 
-  @supports (height: 100lvh) {
-    .atelier-hero {
-      min-height: 0;
-    }
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"]) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 100%);
+    border-bottom-color: transparent;
+    box-shadow: none;
   }
 
-  .atelier-hero {
-    background: var(--canvas);
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-    min-height: calc(100svh - var(--header-height));
-    overflow: visible;
-    padding: 0.5rem var(--gutter) calc(1.5rem + var(--safe-bottom));
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"]) .brand-word,
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"]) .brand-word strong,
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"])[data-nav-enhanced="true"] .nav-toggle,
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"])[data-nav-enhanced="true"] .nav-toggle-label {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   }
 
-  .cinematic-hero-media {
-    border-radius: var(--card-radius);
-    bottom: auto;
-    flex: 1 1 auto;
-    height: auto;
-    inset: auto;
-    min-height: 13rem;
-    overflow: hidden;
-    position: relative;
-  }
-
-  .cinematic-hero-poster img,
-  .cinematic-hero-video {
-    filter: brightness(1.12) contrast(1.03);
-    object-position: 50% 64%;
-  }
-
-  .cinematic-hero-overlay {
-    display: none;
-  }
-
-  .hero-commercial-grid {
-    display: block;
-    flex: 0 0 auto;
-    padding: 0;
-    width: 100%;
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"])[data-nav-enhanced="true"] .nav-toggle-glyph i {
+    background: #ffffff;
   }
 
   .hero-copy {
-    max-width: none;
-    padding: 0;
+    padding: 0 0 1.5rem;
   }
 
   .atelier-hero h1 {
-    color: var(--ink);
-    font-size: clamp(1.85rem, 8vw, 2.2rem);
-    font-weight: 500;
-    letter-spacing: -0.035em;
-    line-height: 1.08;
-    margin: 0 0 0.6rem;
+    font-size: clamp(2.05rem, 9.4vw, 2.5rem);
+    margin-bottom: 0.75rem;
     max-width: none;
-    text-shadow: none;
-    text-wrap: balance;
   }
 
   .atelier-hero .hero-lede {
-    color: var(--muted);
-    font-size: 1.0625rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    line-height: 1.4;
-    margin: 0 0 1.35rem;
-    text-shadow: none;
-    text-transform: none;
-  }
-
-  .atelier-hero .hero-actions {
-    display: block;
+    margin-bottom: 1.5rem;
   }
 
   .atelier-hero .button-primary {
