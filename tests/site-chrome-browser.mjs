@@ -153,17 +153,18 @@ async function verifyMobileChrome(browser, baseUrl) {
 
   const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
   assert.ok(heroHeight >= 844, `mobile hero must fill the 844px viewport, received ${heroHeight}px`);
-  // The one button, the scroll arrow and the pause circle all sit inside the first screen.
-  const heroControls = await page.evaluate(() => [".atelier-hero .button", ".hero-scroll", ".hero-pause"].map((selector) => {
-    const r = document.querySelector(selector).getBoundingClientRect();
-    return r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
-  }));
-  assert.deepEqual(heroControls, [true, true, true], "the hero button, arrow and pause circle are fully on the first screen");
-  assert.equal(await page.locator(".hero-pause").getAttribute("aria-pressed"), "false");
-  await page.locator(".hero-pause").click();
-  assert.equal(await page.locator(".hero-pause").getAttribute("aria-pressed"), "true");
-  assert.equal(await page.locator(".hero-pause").getAttribute("aria-label"), "Play background video");
-  await page.locator(".hero-pause").click();
+  // The one button sits fully inside the first screen, and the film carries no arrow or pause control.
+  const heroButton = await page.evaluate(() => { const r = document.querySelector(".atelier-hero .button").getBoundingClientRect(); return r.height >= 56 && r.top >= 0 && r.bottom <= window.innerHeight; });
+  assert.equal(heroButton, true);
+  assert.equal(await page.locator(".hero-scroll, .hero-pause").count(), 0);
+  // The inline script has already pointed the first layer at the phone clip (this test blocks media, so playback is checked in the hero browser test).
+  const film = await page.evaluate(() => { const v = document.querySelector('[data-video-layer="0"]'); return { mp4: v.querySelector('[data-video-format="mp4"]').getAttribute("src"), webm: v.querySelector('[data-video-format="webm"]').getAttribute("src") }; });
+  assert.deepEqual(film, { mp4: "/videos/ag-refining-process-01-pile-mobile.mp4", webm: "/videos/ag-refining-process-01-pile-mobile.webm" });
+  // Header icons go to real places.
+  const iconLinks = await page.evaluate(() => [...document.querySelectorAll(".hdr-icon")].map((a) => a.getAttribute("href").slice(0, 34)));
+  assert.equal(iconLinks[0], "tel:+12818982719");
+  assert.match(iconLinks[1], /^(https:\/\/www\.google\.com\/maps\/dir\/|https:\/\/maps\.apple\.com|geo:)/);
+  assert.equal(iconLinks[2], "/account");
 
   // Mid-ramp: within the last 160px of the film the bar is part way to solid.
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), heroHeight - 56 - 120);

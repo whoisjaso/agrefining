@@ -88,8 +88,7 @@ test("the deployable homepage hero presents its single approved action", () => {
   assert.equal(primary.text, "Get Paid for Gold and Silver");
   const actions = anchors.filter((anchor) => anchor.classes.includes("button"));
   assert.equal(actions.length, 1, "the minimal hero carries exactly one action");
-  assert.equal(anchors.length, 2, "the only other link in the hero is the scroll arrow");
-  assert.ok(anchors.some((anchor) => anchor.href === "#spot" && anchor.classes.includes("hero-scroll")));
+  assert.equal(anchors.length, 1, "the button is the only link in the hero");
 });
 
 test("the deployable homepage hero uses a permanent cinematic poster and two deferred video layers", () => {

@@ -74,8 +74,6 @@ export class CinematicHeroVideo {
     this.transitioning = false;
     this.destroyed = false;
     this.wasPlayingBeforeHidden = false;
-    this.userPaused = false;
-    this.pauseButton = root?.parentElement?.querySelector?.("[data-hero-pause]") ?? null;
 
     this.started = false;
     this.staticMode = false;
@@ -102,7 +100,6 @@ export class CinematicHeroVideo {
       return;
     }
 
-    this.attachPauseButton();
     this.clips = buildClips(usesPhoneHeroVideo(this.documentRef));
     this.showPoster();
     for (const layer of this.layers) this.setLayerVisible(layer, false);
@@ -125,34 +122,6 @@ export class CinematicHeroVideo {
         this.retryOnGesture();
       }
     );
-  }
-
-  // The round pause and play control at the corner of the film (WCAG 2.2.2).
-  attachPauseButton() {
-    const button = this.pauseButton;
-    if (!button?.addEventListener) return;
-    button.hidden = false;
-    this.listen(button, "click", () => this.setUserPaused(!this.userPaused));
-  }
-
-  setUserPaused(paused) {
-    if (this.destroyed) return;
-    this.userPaused = Boolean(paused);
-    const button = this.pauseButton;
-    if (button) {
-      button.setAttribute("aria-pressed", String(this.userPaused));
-      button.setAttribute("aria-label", this.userPaused ? "Play background video" : "Pause background video");
-    }
-    if (this.userPaused) {
-      for (const layer of this.layers) layer.pause();
-      return;
-    }
-    if (this.staticMode) return;
-    const playing = [this.layers[this.activeLayerIndex]];
-    if (this.transitioning && this.incomingLayerIndex !== null) playing.push(this.layers[this.incomingLayerIndex]);
-    for (const layer of playing) {
-      if (layer) this.playMedia(layer).catch(() => {});
-    }
   }
 
   // Autoplay was refused: keep the poster and start the film on the visitor's first gesture.
@@ -255,8 +224,13 @@ export class CinematicHeroVideo {
     const clip = this.clips[clipIndex];
     if (!layer || !clip) return;
 
-    layer.pause();
-    layer.currentTime = 0;
+    const webm = layer.querySelector('[data-video-format="webm"]');
+    const mp4 = layer.querySelector('[data-video-format="mp4"]');
+    const mp4Path = clipSourcePath(clip, "mp4");
+    // The inline script in the page starts the first clip while the HTML is still parsing.
+    // When it already holds this clip, keep that download and playback instead of starting over.
+    const alreadyLoading = layer.getAttribute?.("data-early-clip") && mp4?.getAttribute("src") === mp4Path;
+    layer.removeAttribute?.("data-early-clip");
     layer.poster = clip.poster;
     layer.setAttribute("poster", clip.poster);
     layer.preload = preload;
@@ -264,10 +238,12 @@ export class CinematicHeroVideo {
     layer.muted = true;
     layer.defaultMuted = true;
     layer.playsInline = true;
-    const webm = layer.querySelector('[data-video-format="webm"]');
-    const mp4 = layer.querySelector('[data-video-format="mp4"]');
+    if (alreadyLoading) return;
+
+    layer.pause();
+    layer.currentTime = 0;
     webm?.setAttribute("src", clipSourcePath(clip, "webm"));
-    mp4?.setAttribute("src", clipSourcePath(clip, "mp4"));
+    mp4?.setAttribute("src", mp4Path);
     layer.load();
     layer.pause();
   }
@@ -291,7 +267,7 @@ export class CinematicHeroVideo {
   }
 
   beginTransition() {
-    if (this.transitioning || this.destroyed || this.staticMode || this.userPaused || this.documentRef?.hidden) return;
+    if (this.transitioning || this.destroyed || this.staticMode || this.documentRef?.hidden) return;
     this.transitioning = true;
     this.transitionPhase = "preparing";
     this.incomingLayerIndex = 1 - this.activeLayerIndex;

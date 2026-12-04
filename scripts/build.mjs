@@ -1772,18 +1772,17 @@ const home = `
         </video>
       </div>
     </div>
+    <script>(function(){try{var v=document.querySelector('[data-video-layer="0"]');if(!v)return;var p=window.matchMedia&&window.matchMedia("(max-width: 767px), (orientation: portrait)").matches;var b="/videos/ag-refining-process-01-pile"+(p?"-mobile":"");var w=v.querySelector('[data-video-format="webm"]');var m=v.querySelector('[data-video-format="mp4"]');if(w)w.setAttribute("src",b+".webm");if(m)m.setAttribute("src",b+".mp4");v.muted=true;v.defaultMuted=true;v.playsInline=true;v.preload="auto";v.setAttribute("data-early-clip",b);v.load();var q=v.play();if(q&&q.catch)q.catch(function(){})}catch(e){}})()</script>
     <div class="cinematic-hero-overlay" aria-hidden="true"></div>
     <div class="shell hero-commercial-grid">
       <div class="hero-copy">
         <h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>
-        <p class="hero-lede">See the Weight. You Decide.</p>
+        <p class="hero-lede">See the weight. You decide.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="/contact?intent=pickup">${primaryCta}</a>
         </div>
       </div>
     </div>
-    <a class="hero-scroll" href="#spot" aria-label="Scroll down to live prices"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.500v15M5.500 13l6.500 6.500 6.500-6.500"/></svg></a>
-    <button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause background video" hidden><svg class="hero-pause-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 6h2.500v12H8zM13.500 6H16v12h-2.500z"/></svg><svg class="hero-play-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9 6.200v11.600L18 12z"/></svg></button>
   </section>
 
   ${renderSpotBar("en")}

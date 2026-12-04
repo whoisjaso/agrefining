@@ -132,12 +132,16 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   assert.doesNotMatch(hero, /class="hero-kicker"/, "the hero kicker should be removed to keep the first screen quieter");
   // The film and one button. The headline is kept for search and screen readers only.
   // Minimal hero: one headline, one short line, one button. Nothing else competes with the film.
-  assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
+  assert.match(hero, /<p class="hero-lede">See the weight\. You decide\.<\/p>/);
   assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
   assert.match(hero, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
   assert.equal((hero.match(/<a\b[^>]*class="button/g) || []).length, 1, "the hero must carry exactly one action");
-  assert.match(hero, /<a class="hero-scroll" href="#spot" aria-label="Scroll down to live prices">/, "a small scroll arrow sits at the bottom centre of the film");
-  assert.match(hero, /<button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause background video" hidden>/, "the film needs a pause control (WCAG 2.2.2)");
+  assert.doesNotMatch(hero, /hero-scroll|hero-pause/, "no arrow and no pause control on the film");
+  // The first clip starts from an inline script right after the media shell, before any module script runs.
+  const early = hero.match(/<script>\(function\(\)\{try\{var v=document\.querySelector\('\[data-video-layer="0"\]'\)[\s\S]*?<\/script>/)?.[0] || "";
+  assert.match(early, /\/videos\/ag-refining-process-01-pile/);
+  assert.match(early, /v\.load\(\);var q=v\.play\(\)/);
+  assert.ok(hero.indexOf(early) > hero.indexOf('data-cinematic-video-stack') && hero.indexOf(early) < hero.indexOf('class="cinematic-hero-overlay"'));
   assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
   assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");
   assert.ok(home.indexOf('data-spot-bar') > heroEnd, "the live spot strip comes right after the film");

@@ -165,8 +165,7 @@ else {
     if (primaryAction.text !== "Get Paid for Gold and Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
   }
   if (heroAnchors.filter((anchor) => anchor.classes.includes("button")).length !== 1) failures.push("Homepage hero must carry exactly one action");
-  if (!/<a class="hero-scroll" href="#spot"/.test(hero)) failures.push("Homepage hero is missing the scroll arrow");
-  if (!/<button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause background video" hidden>/.test(hero)) failures.push("Homepage hero is missing the pause control (WCAG 2.2.2)");
+  if (/hero-scroll|hero-pause/.test(hero)) failures.push("Homepage hero must not carry the scroll arrow or the pause control");
 }
 if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must keep the v2 home still as its schema image");
 if (home.includes('class="intake-panel"')) failures.push("Homepage must not carry the inline intake form: the two audience cards open the portal");

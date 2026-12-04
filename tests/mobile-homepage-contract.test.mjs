@@ -156,11 +156,10 @@ test("the Get Paid pill steps aside for the menu, the map, forms and the closing
 test("the homepage hero is the film, the headline, one short line and one button", () => {
   const hero = home.match(/<section class="atelier-hero">[\s\S]*?<\/section>/)?.[0] || "";
   assert.match(hero, /<h1>Houston Gold and Silver Buyer, Valued Precisely\.<\/h1>/);
-  assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
+  assert.match(hero, /<p class="hero-lede">See the weight\. You decide\.<\/p>/);
   assert.equal((hero.match(/<a\b[^>]*class="button/g) || []).length, 1);
   assert.match(hero, />Get Paid for Gold and Silver<\/a>/);
-  assert.match(hero, /class="hero-scroll"/);
-  assert.match(hero, /class="hero-pause"/);
+  assert.doesNotMatch(hero, /hero-scroll|hero-pause/);
 });
 
 test("every closing band carries exactly one white button and no second action", () => {

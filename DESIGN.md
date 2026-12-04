@@ -113,10 +113,16 @@ One bar on every public page: Menu on the left, the mark and wordmark in the cen
 - **Menu:** a white panel (full screen on phones, 520px from the left on desktop over a dimmed page) with a round Close button. Seven 64px rows in Manrope 300: Get Paid, What We Buy (expands the materials list in place), How It Works, Service Areas, Industries, Our Story, Questions. Below a hairline: Account, Call with the number, the address, Español. Focus is trapped, Escape closes, the page behind is inert and focus returns to Menu.
 - The public header never links to `/owner` or `/desk`. `/account` (noindex, not in the sitemap) carries a quiet Team Sign In link.
 
-### Hero controls
+### Hero
 
-- A scroll arrow at the bottom center (links to the live price strip) and a 44px pause and play circle at the bottom right.
-- The hero is `100svh` and its one button is fully on the first screen at 390x844 and 375x667.
+- The film, one headline, one short line in sentence case, one button. No scroll arrow and no pause control (owner's call, Dec 4).
+- The first clip starts from a small inline script placed right after the media shell, so the request leaves while the HTML is still parsing. `src/cinematic-hero-video.js` then adopts that playback instead of starting it again.
+- The hero is `100svh` and its button is fully on the first screen at 390x844 and 375x667.
+
+### Type
+
+- Words are Manrope: light (300) and tight for headings, regular for body. Newsreader is for figures only (prices, Au / Ag / Pt, step numbers).
+- No tracked capitals on the home page.
 
 ### Footer
 

@@ -4899,62 +4899,6 @@ body.nav-open .nav-scrim {
   }
 }
 
-/* Film controls: a scroll arrow at the bottom centre and a pause circle at the bottom right. */
-.hero-scroll,
-.hero-pause {
-  bottom: calc(18px + var(--safe-bottom));
-  color: #fff;
-  display: grid;
-  height: 44px;
-  place-items: center;
-  position: absolute;
-  width: 44px;
-  z-index: 3;
-}
-
-.hero-scroll {
-  left: calc(50% - 22px);
-}
-
-.hero-scroll svg {
-  animation: hero-scroll-nudge 2.4s var(--ease) infinite;
-}
-
-@keyframes hero-scroll-nudge {
-  0%, 60%, 100% { transform: translateY(0); }
-  30% { transform: translateY(5px); }
-}
-
-.hero-pause {
-  background: rgba(8, 12, 18, 0.46);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 50%;
-  cursor: pointer;
-  padding: 0;
-  right: max(var(--gutter), var(--safe-right));
-}
-
-.hero-pause .hero-play-icon,
-.hero-pause[aria-pressed="true"] .hero-pause-icon {
-  display: none;
-}
-
-.hero-pause[aria-pressed="true"] .hero-play-icon {
-  display: block;
-}
-
-.hero-scroll:focus-visible,
-.hero-pause:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-scroll svg {
-    animation: none;
-  }
-}
-
 /* Buttons: 56px pills on every page. */
 .button {
   border-radius: 999px;
@@ -5291,7 +5235,7 @@ body.nav-open .nav-scrim {
 
 @media (max-width: 767px) {
   .atelier-hero .hero-copy {
-    padding-bottom: calc(84px + var(--safe-bottom));
+    padding-bottom: calc(44px + var(--safe-bottom));
   }
 
   .metal-tile {
@@ -5375,4 +5319,23 @@ body.nav-open .nav-scrim {
 
 .menu-foot .menu-foot-address {
   display: block;
+}
+
+/* Dec 4 review: one voice. Words are Manrope, light and tight; Newsreader is kept for figures only. */
+.atelier-hero .hero-lede {
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.home-who h2,
+.home-metals h2,
+.home-steps h2,
+.home-faq h2,
+.map-band h2,
+.account-page h1 {
+  font-family: var(--sans);
+  font-weight: 300;
+  letter-spacing: -0.035em;
 }
