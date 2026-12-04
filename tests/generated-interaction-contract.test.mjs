@@ -401,7 +401,7 @@ test("every pickup call to action opens the standalone sell portal", () => {
   }
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
   assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
-  assert.equal((homePage.match(/<a class="choice-card" href="\/sell\?intent=pickup"/g) || []).length, 2, "both audience cards open the portal");
+  assert.equal((homePage.match(/<a class="choice-card"/g) || []).length, 0, "Home asks no question; Get Paid is the way in");
   const coins = readFileSync(join(dist, "sell-silver-coins-houston", "index.html"), "utf8");
   assert.match(coins, /href="\/sell\?intent=pickup&(?:amp;)?material=silver_coins"/, "material pages carry their material into the portal");
 });

@@ -111,14 +111,14 @@ test("the deployable homepage hero uses a permanent cinematic poster and two def
   assert.doesNotMatch(hero, /\/assets\/ag-refining-hero-v2-[^"']+\.webp/);
 });
 
-test("the deployable homepage follows the hero with the live price strip and the two-way question", () => {
+test("the deployable homepage follows the hero with the live price strip and asks no question", () => {
   const { home, hero, heroEnd } = homepageHero();
 
   assert.doesNotMatch(hero, /hero-proof-rail/, "the hero stays minimal");
   assert.doesNotMatch(home, /class="trust-ledger"|class="intake-panel"/, "the proof band and the inline form are off the home page");
   const spot = home.indexOf('id="spot"');
-  const who = home.indexOf('id="who-title"');
-  assert.ok(spot > heroEnd && who > spot, "the price strip, then Who Are You Selling For?, follow the hero");
+  assert.ok(spot > heroEnd && home.indexOf('id="metals-title"') > spot, "the price strip, then the metals, follow the hero");
+  assert.doesNotMatch(home, /home-who|Who Are You Selling For/, "Home asks no question; the questions live in the sell portal");
 });
 
 test("the generated homepage removes all assay-stage enhancement markup", () => {

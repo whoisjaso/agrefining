@@ -109,7 +109,7 @@ test("homepage keeps a cream-dominant editorial rhythm with blue carried through
   assert.match(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*#000/s);
   assert.match(css, /\.home-loader\s*\{[^}]*background:\s*#000/s);
   // Tone steps, not rules: the sections below the film alternate cream and paper.
-  for (const [selector, tone] of [[".home-who", "canvas"], [".home-metals", "paper"], [".home-steps", "canvas"], [".home-faq", "paper"]]) {
+  for (const [selector, tone] of [[".home-metals", "paper"], [".home-steps", "canvas"], [".home-faq", "paper"]]) {
     assert.match(cssRule(selector), new RegExp(`background:\\s*var\\(--${tone}\\)`), `${selector} is ${tone}`);
   }
   for (const selector of [

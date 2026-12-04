@@ -137,14 +137,12 @@ async function verifyMobileChrome(browser, baseUrl) {
   }, "the header is transparent over the film at the top of Home");
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
-    ["who", ".home-who"],
     ["metals", ".home-metals"],
     ["steps", ".home-steps"],
     ["location", ".location-section"],
     ["faq", ".faq-section"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    who: "rgb(16, 42, 67)",
     metals: "rgb(250, 248, 242)",
     steps: "rgb(16, 42, 67)",
     location: "rgb(241, 237, 228)",

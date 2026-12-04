@@ -4942,10 +4942,6 @@ body.nav-open .nav-scrim {
   max-width: 1040px;
 }
 
-.home-who {
-  background: var(--canvas);
-}
-
 .choice-cards {
   display: grid;
   gap: 16px;
@@ -5330,7 +5326,6 @@ body.nav-open .nav-scrim {
   text-transform: none;
 }
 
-.home-who h2,
 .home-metals h2,
 .home-steps h2,
 .home-faq h2,
@@ -5371,26 +5366,19 @@ body.nav-open .nav-scrim {
   color: #ffb0a6;
 }
 
-.home-who,
 .home-steps,
 .account-section {
   background: var(--navy);
 }
 
-.home-who .home-head h2,
 .home-steps .home-head h2,
 .account-section .home-head h1 {
   color: var(--paper);
 }
 
-.home-who .home-head p,
 .home-steps .home-head p,
 .account-section .home-head p {
   color: rgba(250, 248, 242, 0.8);
-}
-
-.home-who {
-  border-top: 1px solid rgba(250, 248, 242, 0.12);
 }
 
 .step-rows article {

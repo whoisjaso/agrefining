@@ -1734,16 +1734,6 @@ const home = `
 
   ${renderSpotBar("en")}
 
-  <section class="section home-who" aria-labelledby="who-title">
-    <div class="shell home-narrow">
-      <header class="home-head"><h2 id="who-title">Who Are You Selling For?</h2><p>Pick one. We take it from there.</p></header>
-      <div class="choice-cards">
-        <a class="choice-card" href="/contact?intent=pickup" data-card-cta><div class="choice-copy"><b>I'm Selling Personal Items</b><small>Flatware, jewelry, coins, estate.</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-        <a class="choice-card" href="/contact?intent=pickup" data-card-cta><div class="choice-copy"><b>I'm a Business</b><small>Dental, labs, jewelers, imaging.</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
-      </div>
-    </div>
-  </section>
-
   <section class="section home-metals" aria-labelledby="metals-title">
     <div class="shell">
       <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>

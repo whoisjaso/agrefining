@@ -106,7 +106,6 @@ const exactHomeChecks = [
   "<title>AG Refining | Houston Gold and Silver Buyer Near Hobby Airport</title>",
   '<meta name="description" content="Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.">',
   '<section class="spot-bar" id="spot" data-spot-bar',
-  '<h2 id="who-title">Who Are You Selling For?</h2>',
   '<h2 id="metals-title">Gold, Silver and Platinum.</h2>',
   '<h2 id="steps-title">Four Simple Steps.</h2>',
   '<h2 id="map-band-title">Visit Us Near Hobby Airport.</h2>',
@@ -168,8 +167,8 @@ else {
   if (/hero-scroll|hero-pause/.test(hero)) failures.push("Homepage hero must not carry the scroll arrow or the pause control");
 }
 if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must keep the v2 home still as its schema image");
-if (home.includes('class="intake-panel"')) failures.push("Homepage must not carry the inline intake form: the two audience cards open the portal");
-if ((home.match(/<a class="choice-card" href="\/sell\?intent=pickup"/g) || []).length !== 2) failures.push("Homepage needs the two audience cards, both opening the sell portal");
+if (home.includes('class="intake-panel"')) failures.push("Homepage must not carry the inline intake form: Get Paid opens the portal");
+if (/class="choice-card"|home-who/.test(home)) failures.push("Homepage must ask no question: the questions live in the sell portal");
 if ((home.match(/<a class="metal-tile [^"]+" href="\/accepted-materials"/g) || []).length !== 3) failures.push("Homepage needs three metal cards linking to What We Buy");
 if (/class="eyebrow"/.test(home.slice(home.indexOf("<main"), home.indexOf("</main>")))) failures.push("Homepage sections must not use tracked-caps eyebrows");
 for (const heading of home.slice(home.indexOf("<main"), home.indexOf("</main>")).match(/<h2\b[^>]*>[^<]+<\/h2>/g) || []) {
@@ -185,11 +184,10 @@ const siteSource = readFileSync(join(root, "src", "site.js"), "utf8");
 if (/import\(\s*["']\/assay-scene\.js(?:[?"'])/.test(siteSource) || /querySelector\(\s*["']\[data-assay-stage\]["']\s*\)/.test(siteSource)) {
   failures.push("Shared site script still boots the retired assay scene");
 }
-// Seven sections, one idea each: film, live prices, who is selling, the three metals, four steps, the map, questions.
+// Six sections, one idea each: film, live prices, the three metals, four steps, the map, questions.
 const homepageJourney = [
   "atelier-hero",
   'id="spot"',
-  "home-who",
   "home-metals",
   "home-steps",
   "location-section",
@@ -204,7 +202,7 @@ for (const className of homepageJourney) {
   else if (position < previousHomeSection) failures.push(`Homepage places ${className} outside the approved journey`);
   previousHomeSection = Math.max(previousHomeSection, position);
 }
-if ((homeMain.match(/<section\b/g) || []).length !== 8) failures.push("Homepage must stay at seven sections plus the closing band");
+if ((homeMain.match(/<section\b/g) || []).length !== 7) failures.push("Homepage must stay at six sections plus the closing band");
 if (home.includes("material-shortcuts")) failures.push("Homepage still contains the duplicate material shortcut rail");
 if (/featured-material-copy"><span>\d{2}<\/span>/.test(home)) failures.push("Homepage material rows still use decorative numbering");
 

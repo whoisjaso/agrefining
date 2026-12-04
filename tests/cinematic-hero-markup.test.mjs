@@ -145,8 +145,8 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
   assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");
   assert.ok(home.indexOf('data-spot-bar') > heroEnd, "the live spot strip comes right after the film");
-  assert.doesNotMatch(home, /<form class="intake-panel"/, "the inline intake form left the home page; the two audience cards open the portal");
-  assert.match(home.slice(heroEnd), /Who Are You Selling For\?[\s\S]*?I'm Selling Personal Items[\s\S]*?I'm a Business/);
+  assert.doesNotMatch(home, /<form class="intake-panel"/, "the inline intake form left the home page; Get Paid opens the portal");
+  assert.doesNotMatch(home, /Who Are You Selling For\?|class="choice-card"/, "Home asks no question; the sell portal does");
 });
 
 test("the built stylesheet isolates layered hero media with stationary overlay and responsive framing", () => {
