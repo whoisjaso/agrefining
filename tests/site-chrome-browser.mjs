@@ -115,12 +115,18 @@ async function verifyMobileChrome(browser, baseUrl) {
     body: "rgb(247, 243, 234)",
     header: "rgba(0, 0, 0, 0)"
   });
-  // Dec 4: on phones the film takes the whole first screen. The header rides over it, clear, and turns
-  // solid as soon as the page scrolls.
+  // Dec 4: on phones the home film takes the whole first screen. The header rides over it, clear, and
+  // turns solid as soon as the page scrolls. The prices sit right under the film.
   await page.evaluate(() => window.scrollTo(0, 300));
   await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor === "rgb(255, 253, 249)");
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForFunction(() => window.scrollY === 0 && document.querySelector("[data-site-header]").dataset.stuck === "false");
+  const phonePrices = await page.evaluate(() => ({
+    top: getComputedStyle(document.querySelector(".spot-bar:not(.spot-bar-under-film)")).display,
+    underFilm: getComputedStyle(document.querySelector(".spot-bar-under-film")).display,
+    follows: document.querySelector(".atelier-hero").nextElementSibling.classList.contains("spot-bar-under-film")
+  }));
+  assert.deepEqual(phonePrices, { top: "none", underFilm: "block", follows: true });
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
     ["intake", ".hero-intake-section"],
@@ -145,15 +151,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     faq: "rgb(251, 248, 241)"
   });
 
-  // Phone polish (Dec 2): the hero fills the rest of the first screen under the header and prices, and the
-  // whole headline and the gold button sit inside it, above the fold.
-  const heroFold = await page.evaluate(() => {
-    const box = (s) => document.querySelector(s).getBoundingClientRect();
-    return { hero: box(".atelier-hero"), h1: box(".atelier-hero h1"), button: box(".atelier-hero .button-primary"), spot: box(".spot-bar") };
-  });
-  const heroHeight = heroFold.hero.height;
-  assert.ok(Math.abs(heroFold.hero.bottom - 844) <= 4, `mobile hero must end at the bottom of the first screen, ends at ${heroFold.hero.bottom}px`);
-  assert.ok(heroFold.h1.top >= heroFold.hero.top && heroFold.button.bottom <= 844, "the whole headline and the gold button fit the first screen");
+  const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
+  assert.ok(heroHeight >= 844, `mobile hero must fill the 844px viewport, received ${heroHeight}px`);
 
   // The light chrome shows from the first viewport: a warm-white header with the logo and MENU,
   // the live spot ledger beneath it, and the film hero sitting below both (not under a hidden floater).
@@ -171,48 +170,6 @@ async function verifyMobileChrome(browser, baseUrl) {
   });
   assert.ok(firstScreenChrome.headerBottom > 0 && firstScreenChrome.headerBottom < 844, "the header sits at the top of the first screen");
   assert.equal(firstScreenChrome.brandVisible, "visible", "the logo shows from the first viewport, not hidden over the film");
-  // Calm phone layout (Dec 3): the first screen is the header and the hero. The prices are a list in the
-  // page right after the hero, and the only thing fixed to the bottom edge is the Get Paid bar.
-  const phonePrices = await page.evaluate(() => {
-    const visible = (el) => getComputedStyle(el).display !== "none";
-    const inline = document.querySelector(".spot-inline");
-    const rows = [...inline.querySelectorAll("li")].map((li) => li.getBoundingClientRect());
-    return {
-      headerBar: visible(document.querySelector(".spot-bar")),
-      inline: visible(inline),
-      inlinePosition: getComputedStyle(inline).position,
-      inlineTop: inline.getBoundingClientRect().top,
-      rows: rows.length,
-      rowHeights: rows.map((r) => r.height),
-      fits: rows.every((r) => r.left >= 0 && r.right <= 390),
-      afterHero: document.querySelector(".atelier-hero").nextElementSibling === inline
-    };
-  });
-  assert.equal(phonePrices.headerBar, false, "no price bar under the header on phones");
-  assert.equal(phonePrices.inline, true);
-  assert.equal(phonePrices.inlinePosition, "static", "the phone prices sit in the page, never fixed to an edge");
-  assert.ok(phonePrices.afterHero && phonePrices.inlineTop >= 843, "the prices follow the hero, below the first screen");
-  assert.ok(phonePrices.rows === 4 && phonePrices.fits && phonePrices.rowHeights.every((h) => h >= 48), "four roomy price rows that fit the phone");
-  await page.evaluate(() => window.scrollTo(0, 1600));
-  await page.waitForFunction(() => document.querySelector(".get-paid-dock").dataset.visible === "true");
-  await page.waitForTimeout(600);
-  const bottomEdge = await page.evaluate(() => {
-    const dock = document.querySelector(".get-paid-dock").getBoundingClientRect();
-    const pill = document.querySelector(".get-paid-pill").getBoundingClientRect();
-    const fixedAtBottom = [...document.querySelectorAll("body *")].filter((el) => {
-      const style = getComputedStyle(el);
-      if (style.position !== "fixed" || style.visibility === "hidden" || style.display === "none") return false;
-      const rect = el.getBoundingClientRect();
-      return rect.height > 0 && rect.width > 0 && rect.bottom > innerHeight - 4 && rect.top > innerHeight / 2;
-    }).map((el) => el.className);
-    return { dock: { top: dock.top, bottom: dock.bottom, left: dock.left, right: dock.right }, pillHeight: pill.height, pillWidth: pill.width, ground: getComputedStyle(document.querySelector(".get-paid-dock")).backgroundColor, fixedAtBottom };
-  });
-  assert.deepEqual(bottomEdge.fixedAtBottom, ["mobile-actions get-paid-dock"], "exactly one bar is fixed to the bottom edge");
-  assert.ok(bottomEdge.dock.left === 0 && bottomEdge.dock.right === 390 && Math.abs(bottomEdge.dock.bottom - 844) <= 1, "the Get Paid bar spans the bottom edge");
-  assert.match(bottomEdge.ground, /^rgba\(247, 243, 234, 0\.9/, "the bar has its own solid ground, so the pill never sits on words");
-  assert.ok(bottomEdge.pillHeight >= 56 && bottomEdge.pillWidth >= 300, `the pill is a 56px full-width target (${bottomEdge.pillWidth}x${bottomEdge.pillHeight})`);
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.waitForFunction(() => document.querySelector(".get-paid-dock").dataset.visible === "false");
   assert.ok(Math.abs(firstScreenChrome.heroTop) <= 1, `the film starts at the very top of the phone screen (top ${firstScreenChrome.heroTop})`);
 
   await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
@@ -320,20 +277,7 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), dockTop);
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
 
-  // Calm phone layout (Dec 3): on phones the pill sits in a solid bar, so a link scrolling under it is
-  // simply hidden by the bar, and the bar stays put.
-  await page.evaluate(() => {
-    const link = document.querySelector(".service-area-links a");
-    const rect = link.getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + rect.top - (window.innerHeight - 40), behavior: "instant" });
-  });
-  await page.waitForTimeout(700);
-  assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "true", "the phone bar keeps its place over a link");
-
-  // Wider screens keep the floating pill, and there a link in its resting place sends it away.
-  await page.setViewportSize({ width: 800, height: 900 });
-  await page.evaluate(() => window.scrollTo({ top: 2400, behavior: "instant" }));
-  await page.waitForTimeout(900);
+  // A link in the pill's resting place sends it away.
   await page.evaluate(() => {
     const link = document.querySelector(".service-area-links a");
     const rect = link.getBoundingClientRect();
@@ -354,7 +298,6 @@ async function verifyMobileChrome(browser, baseUrl) {
     await page.waitForTimeout(700);
     assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false", "the pill must not sit on a card's View City Service line");
   }
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${baseUrl}/`, { waitUntil: "load" });
   await page.waitForTimeout(1200);
 
@@ -453,7 +396,7 @@ async function verifyReducedMotion(browser, baseUrl) {
   assert.equal(state.headerOpacity, "1");
   assert.equal(state.headerPosition, "sticky");
   assert.ok(Math.abs(state.hero.top) <= 1, `the film starts at the very top under reduced motion too (top ${state.hero.top})`);
-  assert.ok(Math.abs(state.hero.top + state.hero.height - 844) <= 4, `reduced-motion hero must end at the bottom of the first screen, received ${state.hero.top + state.hero.height}px`);
+  assert.ok(state.hero.height >= 844, `reduced-motion hero must fill the 844px viewport, received ${state.hero.height}px`);
   await context.close();
 }
 

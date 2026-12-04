@@ -239,7 +239,7 @@ function initializeProcessSteps() {
 // Green when a metal is up on the day, red when it is down. The site's own /api/spot?metals=all comes first;
 // if that is not answering (or an older server gives silver only), gold-api.com is asked straight from the browser.
 function initializeSpotBar() {
-  // Two copies share one feed: the bar under the header (desktop) and the list in the page (phones).
+  // The home page carries a second copy for phones, under the hero film; one feed fills both.
   const bars = [...document.querySelectorAll("[data-spot-bar]")];
   if (!bars.length) return;
   const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
@@ -358,13 +358,10 @@ function updateChrome() {
     const rect = element.getBoundingClientRect();
     return rect.top < viewportHeight && rect.bottom > dockZone;
   });
-  // On phones the pill sits in its own solid bar at the bottom edge. The bar has its own ground, so
-  // nothing shows through it and it never has to step aside for what scrolls under it.
-  const barDock = window.matchMedia("(max-width: 767px)").matches;
-  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && (barDock || !overLedger) && darkCloseTop > viewportHeight + 24;
+  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && !overLedger && darkCloseTop > viewportHeight + 24;
   // The pill never covers a link, a button, a heading or the edge of a picture. When it would, it
   // steps aside, and it comes back only once the space under it has stayed clear for a moment.
-  if (candidate && !barDock && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
+  if (candidate && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
   const blocked = performance.now() < dockBlockedUntil;
   if (candidate && blocked) {
     window.clearTimeout(dockRecheck);

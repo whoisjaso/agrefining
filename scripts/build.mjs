@@ -1566,7 +1566,7 @@ function document({
     ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
     ${chrome ? renderSpotBar(locale) : ""}
-    <main id="main">${chrome ? withSpotInline(content, locale) : content}</main>
+    <main id="main">${homepage ? content.replace("</section>", `</section>\n  ${renderSpotBar(locale, "spot-bar-under-film")}`) : content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
@@ -1695,37 +1695,15 @@ function renderAcceptedMatrix() {
     <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}"><span aria-hidden="true">${yes ? "&#10003;" : "&#10005;"}</span> ${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
 }
 // The live spot price bar: gold, silver, platinum and palladium in dollars per troy ounce, filled in by site.js.
-function renderSpotBar(locale = "en") {
+function renderSpotBar(locale = "en", extraClass = "") {
   const es = locale === "es";
   const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
-  return `<section class="spot-bar" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
+  return `<section class="spot-bar${extraClass ? ` ${extraClass}` : ""}" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
     <div class="shell spot-inner">
       <p class="spot-title">${es ? "Precio Spot" : "Live Spot"}<span>${es ? "USD / Onza" : "USD Per Ounce"}</span></p>
       <ul class="spot-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
     </div>
   </section>`;
-}
-
-// Phones: the same four live prices as a calm list in the page itself, right after the first section.
-// The bar under the header is desktop only; this list is phone only (see style.css), so each visitor
-// sees one or the other, never both.
-function renderSpotInline(locale = "en") {
-  const es = locale === "es";
-  const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
-  return `<section class="spot-inline" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
-    <div class="shell">
-      <div class="spot-inline-card">
-        <p class="spot-inline-title"><span class="spot-inline-dot" aria-hidden="true"></span>${es ? "Precios en Vivo" : "Live Prices"}<span>${es ? "Por Onza Troy" : "Per Troy Ounce"}</span></p>
-        <ul class="spot-inline-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
-      </div>
-    </div>
-  </section>`;
-}
-
-function withSpotInline(content, locale = "en") {
-  const at = content.indexOf("</section>");
-  if (at < 0) return content;
-  return content.slice(0, at + 10) + "\n  " + renderSpotInline(locale) + content.slice(at + 10);
 }
 
 const homeFaqs = [

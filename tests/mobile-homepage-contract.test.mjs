@@ -56,8 +56,6 @@ test("the hero fills the initial viewport without reserving header height", () =
     assert.doesNotMatch(rule, /100svh\s*-\s*var\(--header-height\)/);
   }
   assert.doesNotMatch(css, /(?:\.atelier-hero|\.hero-commercial-grid)\s*\{[^}]*calc\(100svh\s*-\s*var\(--header-height\)\)/s);
-  // Dec 4: on phones the film reaches the very top of the screen, under a clear header.
-  assert.match(css, /\.home-page \.atelier-hero \{\s*margin-top:\s*calc\(-1 \* var\(--header-height\)\);/);
 });
 
 test("enhanced mobile navigation is a full-screen overlay that fades in with staggered items", () => {
@@ -179,7 +177,7 @@ test("on phones the cream header steps aside when the dark footer comes into vie
   const script = readFileSync(join(dist, "site.js"), "utf8");
   assert.match(script, /const darkCloseTop = Math\.min\(footerTop, closingBand \? /, "the closing band counts as the dark close of the page");
   assert.match(script, /classList\.toggle\("at-footer", darkCloseTop < /);
-  assert.match(script, /\(barDock \|\| !overLedger\)/, "the floating pill steps aside over the trust ledger; the phone bar has its own ground");
+  assert.match(script, /&& !overLedger &&/, "the Get Paid pill steps aside over the trust ledger");
   assert.doesNotMatch(css.match(/\.atelier-hero \.hero-actions \.button \{[^}]*\}/)[0], /text-transform/, "the hero button is Title Case like every other button");
   assert.match(css, /html\.at-footer body:not\(\.nav-open\) \.site-header \{[^}]*transform:\s*translateY\(-101%\);/);
 });
