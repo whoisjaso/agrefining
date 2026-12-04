@@ -105,23 +105,20 @@ test("the homepage loader is semantic, homepage-only, and fails open after 1.2 s
   assert.match(css, /@media \(prefers-reduced-motion:\s*reduce\)[^]*?\.home-loader\s*\{[^}]*display:\s*none/s);
 });
 
-test("homepage keeps a cream-dominant editorial rhythm with light tone-step bands", () => {
-  assert.match(home, /<meta name="theme-color" content="#F7F3EA">/);
+test("homepage keeps a cream-dominant editorial rhythm with blue carried through key bands", () => {
+  assert.match(home, /<meta name="theme-color" content="#000000">/);
   assert.match(home, /<html lang="en" class="home-document">/);
   assert.doesNotMatch(contact, /class="home-document"/);
-  // The document field follows the light chrome; only the film section stays dark.
-  assert.match(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*var\(--canvas\)/s);
-  assert.match(css, /\.home-loader\s*\{[^}]*background:\s*var\(--ink\)/s);
-  assert.doesNotMatch(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*#000/s);
+  // Black, never navy: iPhone Safari tints the status bar area from the page background.
+  assert.match(css, /\.home-document,\s*\.home-page\s*\{[^}]*background:\s*#000/s);
+  assert.match(css, /\.home-loader\s*\{[^}]*background:\s*#000/s);
   assert.match(css, /\.home-page\s+\.site-header,\s*\.home-page\s+\.site-header\[data-stuck="true"\]\s*\{[^}]*background:\s*#faf8f2/s);
-  // The former navy bands are now light tone steps; no #102a43 field anywhere.
-  assert.doesNotMatch(css, /background:\s*#102a43/);
-  for (const [selector, token] of [
-    [".home-page .assay-process", "champagne"],
-    [".home-page .service-area-section", "blue-mist"]
+  for (const selector of [
+    ".home-page .assay-process",
+    ".home-page .service-area-section"
   ]) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--${token}\\)`, "s"), `${selector} must carry a light tone step`);
+    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*#102a43`, "s"), `${selector} must carry the homepage blue`);
   }
   for (const selector of [
     ".home-page main",
@@ -134,43 +131,32 @@ test("homepage keeps a cream-dominant editorial rhythm with light tone-step band
     ".home-page .faq-section"
   ]) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--(?:canvas|paper)\\)`, "s"), `${selector} must keep the cream editorial field`);
+    assert.match(css, new RegExp(`${escaped}\\s*\\{[^}]*background:\\s*var\\(--(?:canvas|paper)\\)`, "s"), `${selector} must restore the cream editorial field`);
   }
 });
 
-test("the homepage header is a normal sticky bar, not a hidden reveal-on-scroll floater", () => {
-  // The film-first floating header is gone; the homepage renders the same chrome as inner pages.
-  assert.doesNotMatch(home, /home-header-pending/);
-  assert.doesNotMatch(home, /home-header-reveal\.js/);
-  assert.doesNotMatch(css, /\.home-header-pending/);
-  assert.doesNotMatch(css, /home-header-solid/);
-  const headerRule = cssRule(".site-header");
-  assert.match(headerRule, /position:\s*sticky/);
-  assert.match(headerRule, /top:\s*0/);
+test("reduced motion keeps the homepage header visible without returning it to layout flow", () => {
+  const reducedMotionRules = [...css.matchAll(/@media \(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\}/g)]
+    .map((match) => match[1])
+    .join("\n");
+  assert.match(reducedMotionRules, /\.home-page\s+\.site-header,\s*\.home-header-pending\s+\.site-header\s*\{[^}]*position:\s*fixed/s);
+  assert.doesNotMatch(reducedMotionRules, /\.home-header-pending\s+\.site-header\s*\{[^}]*position:\s*sticky/s);
 });
 
-test("the cinematic layers are lifted so the metal reads, unblurred, behind a lighter overlay", () => {
+test("the cinematic layers remain unfiltered behind a materially lighter overlay", () => {
   const cinematicRules = [...css.matchAll(/(?:\.cinematic-hero-(?:media|poster|video|overlay)[^{]*)\{([^}]*)\}/g)].map((match) => match[1]).join("\n");
-  assert.doesNotMatch(cinematicRules, /backdrop-filter\s*:/);
-  assert.doesNotMatch(cinematicRules, /blur\(/);
-  // The poster and video are brightened so the silver and gold read as bright metal.
-  assert.match(css, /\.cinematic-hero-poster img,\s*\.cinematic-hero-video\s*\{[^}]*filter:\s*brightness\(1\.3\)/s);
-  // The broad horizontal scrim was cut further so the metal reads.
-  assert.match(css, /\.cinematic-hero-overlay\s*\{[\s\S]*?rgba\(0, 0, 0, 0\.28\) 0%[\s\S]*?rgba\(0, 0, 0, 0\.2\) 26%[\s\S]*?rgba\(0, 0, 0, 0\.1\) 44%/);
+  assert.doesNotMatch(cinematicRules, /(?:backdrop-)?filter\s*:/);
+  assert.match(css, /\.cinematic-hero-overlay\s*\{[\s\S]*?rgba\(0, 0, 0, 0\.62\) 0%[\s\S]*?rgba\(0, 0, 0, 0\.5\) 26%[\s\S]*?rgba\(0, 0, 0, 0\.32\) 44%/);
   assert.doesNotMatch(css, /rgba\(3, 22, 36/);
-  const baseOverlay = css.match(/\.cinematic-hero-overlay\s*\{([^}]*)\}/)?.[1] || "";
-  assert.doesNotMatch(baseOverlay, /rgba\(0, 0, 0, 0\.62\) 0%/, "the heavy near-black top scrim must be gone");
 });
 
-test("the homepage exposes the light utility bar, header and spot ledger from the first viewport", () => {
-  assert.match(home, /<div class="utility-bar">/);
-  assert.match(home, /<header class="site-header" data-site-header>/);
-  assert.match(home, /<section class="spot-bar" data-spot-bar/);
-  // The live spot ledger sits above the film hero, so the chrome reads from the first screen.
-  assert.ok(
-    home.indexOf('class="spot-bar"') < home.indexOf('class="atelier-hero"'),
-    "the spot ledger must render above the film hero"
-  );
+test("the production-only hidden header behavior is now part of the repository build", () => {
+  assert.match(home, /document\.documentElement\.classList\.add\("home-header-pending"\)/);
+  assert.match(home, /<script src="\/home-header-reveal\.js/);
+  assert.match(css, /\.home-header-pending\s+\.site-header\s*\{[^}]*opacity:\s*0;[^}]*transform:\s*translateY\(calc\(-100% - 1px\)\)/s);
+  const headerController = readFileSync(join(dist, "home-header-reveal.js"), "utf8");
+  assert.match(headerController, /const threshold = 96/);
+  assert.match(headerController, /window\.scrollY >= threshold/);
 });
 
 test("on phones the cream header steps aside when the dark footer comes into view", () => {

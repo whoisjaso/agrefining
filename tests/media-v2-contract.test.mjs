@@ -108,14 +108,14 @@ test("the Reviews page shows the same Google button for every star rating", () =
   assert.doesNotMatch(script, /data-review-copy|clipboard/, "nothing on the site writes to the clipboard");
   assert.doesNotMatch(stars, /fetch\(|sendBeacon|localStorage|data-review-link|\.href|location/, "the rating is never stored, sent, or used to change the Google button");
   const css = readFileSync(join(dist, "style.css"), "utf8");
-  assert.match(css, /\.thanks-star\[data-on\] svg \{[^}]*fill:\s*var\(--gold\);/, "on the lighter reviews page the stars fill warm gold");
+  assert.match(css, /\.thanks-star\[data-on\] svg \{[^}]*fill:\s*#faf8f2;/, "stars fill warm white, not gold");
   const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.thanks-star svg \{[\s\S]*?\n\}\n/)?.[0] || "";
   assert.match(reduced, /\.thanks-stars-pill,\s*\.thanks-bubble\.is-shown::before \{\s*transition: none;/, "the pill and the tail do not animate under reduced motion");
   assert.match(reduced, /\.thanks-bubble\.is-popping \{\s*animation: none;/);
   // No box around a star: one pale pill wraps the chosen stars, and the bubble's tail follows the pick.
   assert.match(page("reviews"), /<span class="thanks-stars-pill" data-review-pill aria-hidden="true"><\/span>/);
   assert.match(css, /\.thanks-star:focus-within \{\s*outline: 0;/);
-  assert.match(css, /\.thanks-star input:focus-visible \+ svg \{[^}]*outline: 2px solid/, "keyboard focus stays visible on the star itself");
+  assert.match(css, /\.thanks-star input:focus-visible \+ svg \{[^}]*outline: 1px solid/, "keyboard focus stays visible on the star itself");
   assert.match(css, /\.thanks-stars-pill \{[^}]*border-radius: 999px;[^}]*transition: width/);
   assert.match(css, /\.thanks-bubble\.is-shown::before \{[^}]*left: var\(--tail-x, 50%\);/);
   assert.match(stars, /setProperty\("--tail-x"/);

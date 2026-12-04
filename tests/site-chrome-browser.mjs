@@ -111,9 +111,9 @@ async function verifyMobileChrome(browser, baseUrl) {
     header: getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor
   }));
   assert.deepEqual(homepageColors, {
-    root: "rgb(247, 243, 234)",
-    body: "rgb(247, 243, 234)",
-    header: "rgb(255, 253, 249)"
+    root: "rgb(0, 0, 0)",
+    body: "rgb(0, 0, 0)",
+    header: "rgba(0, 0, 0, 0)"
   });
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
@@ -128,54 +128,57 @@ async function verifyMobileChrome(browser, baseUrl) {
     ["faq", ".faq-section"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    intake: "rgb(247, 243, 234)",
-    answer: "rgb(247, 243, 234)",
-    materials: "rgb(251, 248, 241)",
-    process: "rgb(244, 235, 214)",
-    industries: "rgb(251, 248, 241)",
-    service: "rgb(242, 246, 249)",
-    story: "rgb(251, 248, 241)",
-    location: "rgb(247, 243, 234)",
-    faq: "rgb(251, 248, 241)"
+    intake: "rgb(241, 237, 228)",
+    answer: "rgb(241, 237, 228)",
+    materials: "rgb(250, 248, 242)",
+    process: "rgb(16, 42, 67)",
+    industries: "rgb(250, 248, 242)",
+    service: "rgb(16, 42, 67)",
+    story: "rgb(250, 248, 242)",
+    location: "rgb(241, 237, 228)",
+    faq: "rgb(250, 248, 242)"
   });
 
   const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
   assert.ok(heroHeight >= 844, `mobile hero must fill the 844px viewport, received ${heroHeight}px`);
 
-  // The light chrome shows from the first viewport: a warm-white header with the logo and MENU,
-  // the live spot ledger beneath it, and the film hero sitting below both (not under a hidden floater).
-  const firstScreenChrome = await page.evaluate(() => {
+  await page.evaluate((y) => window.scrollTo(0, y), heroHeight + 80);
+  await page.waitForFunction(() => {
     const header = document.querySelector("[data-site-header]");
-    const spot = document.querySelector(".spot-bar");
-    const brand = document.querySelector("[data-site-header] .brand");
-    const hero = document.querySelector(".atelier-hero");
+    return document.documentElement.classList.contains("home-header-solid")
+      && getComputedStyle(header).backgroundColor === "rgb(250, 248, 242)";
+  });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForFunction(() => !document.documentElement.classList.contains("home-header-solid"));
+
+  await page.evaluate(() => window.scrollTo(0, 120));
+  await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
+  // Over the film the phone header is only a floating MENU control: no logo and no box.
+  const floatingHeader = await page.evaluate(() => {
+    const toggle = document.querySelector("[data-nav-toggle]");
+    const toggleStyle = getComputedStyle(toggle);
+    const rect = toggle.getBoundingClientRect();
     return {
-      headerBottom: header.getBoundingClientRect().bottom,
-      brandVisible: getComputedStyle(brand).visibility,
-      spotTop: Math.round(spot.getBoundingClientRect().top),
-      heroTop: Math.round(hero.getBoundingClientRect().top)
+      brand: getComputedStyle(document.querySelector("[data-site-header] .brand")).visibility,
+      background: toggleStyle.backgroundColor,
+      color: toggleStyle.color,
+      width: rect.width,
+      height: rect.height
     };
   });
-  assert.ok(firstScreenChrome.headerBottom > 0 && firstScreenChrome.headerBottom < 844, "the header sits at the top of the first screen");
-  assert.equal(firstScreenChrome.brandVisible, "visible", "the logo shows from the first viewport, not hidden over the film");
-  assert.ok(firstScreenChrome.spotTop >= 0 && firstScreenChrome.spotTop < 844, "the live spot ledger shows in the first screen");
-  assert.ok(firstScreenChrome.heroTop > 0, "the film hero sits below the chrome, not under a floating header");
+  assert.equal(floatingHeader.brand, "hidden", "the logo must not sit over the phone hero film");
+  assert.equal(floatingHeader.background, "rgba(0, 0, 0, 0)", "the MENU control must have no box over the film");
+  assert.equal(floatingHeader.color, "rgb(255, 255, 255)", "the MENU label must be white over the film");
+  assert.ok(floatingHeader.width >= 44 && floatingHeader.height >= 44, "the MENU tap target must stay at least 44px");
 
-  await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
-  const menuTap = await page.locator("[data-nav-toggle]").evaluate((toggle) => {
-    const rect = toggle.getBoundingClientRect();
-    return { width: rect.width, height: rect.height };
-  });
-  assert.ok(menuTap.width >= 44 && menuTap.height >= 44, "the MENU tap target must stay at least 44px");
-
-  // The homepage brand links back to the top of the page; clicking it carries the reader upward.
-  // (The actual glide is the browser's native #top anchor scroll, which can stall under heavy load,
-  // so the assertion checks the contract and that the click moves the page up, not exact timing.)
+  // The logo returns with the solid bar after the hero.
   await page.evaluate((y) => window.scrollTo(0, y), heroHeight + 80);
+  await page.waitForFunction(() => document.documentElement.classList.contains("home-header-solid"));
+  assert.equal(await page.locator("[data-site-header] .brand").evaluate((brand) => getComputedStyle(brand).visibility), "visible");
   assert.equal(await page.locator("[data-site-header] .brand").getAttribute("href"), "#top");
   await page.locator("[data-site-header] .brand").click();
-  await page.waitForFunction((start) => window.scrollY < start, heroHeight + 80, { timeout: 12000 }).catch(() => {});
-  assert.ok(await page.evaluate(() => window.scrollY) < heroHeight + 80, "the homepage brand carries the reader back toward the top");
+  assert.ok(await page.evaluate(() => window.scrollY > 0), "homepage brand must animate rather than jump immediately");
+  await page.waitForFunction(() => window.scrollY === 0);
   await page.evaluate(() => window.scrollTo(0, 120));
   await page.locator("[data-nav-toggle]").focus();
   await page.keyboard.press("Enter");
@@ -229,7 +232,7 @@ async function verifyMobileChrome(browser, baseUrl) {
     }
     throw new Error("the Get Paid pill never appeared while scrolling the page");
   };
-  const dockTop = await scrollUntilDockVisible();
+  await scrollUntilDockVisible();
   await page.waitForTimeout(600);
   const coveredByPill = await page.evaluate(() => {
     const pill = document.querySelector(".get-paid-pill").getBoundingClientRect();
@@ -260,10 +263,6 @@ async function verifyMobileChrome(browser, baseUrl) {
     inert: dock.inert
   })), { visible: "false", ariaHidden: "true", inert: true });
   await page.keyboard.press("Escape");
-  // Opening the native menu on a deep-scrolled mobile page nudges the scroll position (a platform
-  // quirk that also happens on inner pages), so re-settle at the dock-visible spot before asserting
-  // the pill returns once the menu is closed.
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), dockTop);
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
 
   // A link in the pill's resting place sends it away.
@@ -305,8 +304,8 @@ async function verifyMobileChrome(browser, baseUrl) {
     body: getComputedStyle(document.body).backgroundColor
   }));
   assert.deepEqual(internalCanvas, {
-    root: "rgb(247, 243, 234)",
-    body: "rgb(247, 243, 234)"
+    root: "rgb(241, 237, 228)",
+    body: "rgb(241, 237, 228)"
   });
 
   // The sell portal: no site chrome, locked to the screen, strict phone field.
@@ -383,8 +382,8 @@ async function verifyReducedMotion(browser, baseUrl) {
   }));
   assert.equal(state.loader, "none");
   assert.equal(state.headerOpacity, "1");
-  assert.equal(state.headerPosition, "sticky");
-  assert.ok(state.hero.top > 0, "the film hero sits below the light chrome under reduced motion");
+  assert.equal(state.headerPosition, "fixed");
+  assert.equal(state.hero.top, 0);
   assert.ok(state.hero.height >= 844, `reduced-motion hero must fill the 844px viewport, received ${state.hero.height}px`);
   await context.close();
 }

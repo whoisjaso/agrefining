@@ -264,7 +264,7 @@ async function run(label, viewport, isMobile) {
   assert.equal(await text(page, "#theyOut"), pays(82.5), "They Get Paid is the customer's payout");
   assert.equal(await text(page, "#marginOut"), usd(cents(cents(value) - Number(pays(82.5).replace(/[$,]/g, "")))), "You Keep is the rest");
   assert.deepEqual(await page.$$eval(".s-pct-sums span", (l) => l.map((x) => x.textContent.trim())), ["They Get Paid", "You Keep"]);
-  assert.equal(await page.$eval("#marginOut", (e) => getComputedStyle(e).color), "rgb(30, 107, 64)", "You Keep is green");
+  assert.equal(await page.$eval("#marginOut", (e) => getComputedStyle(e).color), "rgb(31, 93, 58)", "You Keep is green");
   assert.equal(await page.locator("#payOut").count(), 0, "the price waits for its own page");
   await barInView(page, `${label} percent`); await easy(page, `${label} percent`, "[data-screen-panel=sale]");
   await shot(page, tag("09-percent"));
