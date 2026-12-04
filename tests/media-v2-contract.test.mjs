@@ -64,7 +64,9 @@ test("the home film stays and its facility still is the v2 hero still", () => {
   const home = page("");
   assert.match(home, /cinematic-hero/, "the process film is still the hero");
   assert.doesNotMatch(home, /loop-flatware/);
-  assert.match(home, /<picture class="industrial-feature-picture"><source media="\(max-width: 700px\)" srcset="\/assets\/v2\/hero-home-mobile-720\.webp 720w, \/assets\/v2\/hero-home-mobile\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="\/assets\/v2\/hero-home-1600\.webp"[^>]*width="1600" height="900" loading="lazy"/);
+  // The "We Come to Your Facility" band left the home page with the Dec 4 rebuild; the still remains the schema image.
+  assert.doesNotMatch(home, /industrial-feature-picture/);
+  assert.match(home, /"image":"https:\/\/www\.agrefining\.com\/assets\/v2\/hero-home-1600\.webp"|hero-home-1600\.webp/);
 });
 
 test("the Reviews page shows the same Google button for every star rating", () => {
@@ -108,14 +110,14 @@ test("the Reviews page shows the same Google button for every star rating", () =
   assert.doesNotMatch(script, /data-review-copy|clipboard/, "nothing on the site writes to the clipboard");
   assert.doesNotMatch(stars, /fetch\(|sendBeacon|localStorage|data-review-link|\.href|location/, "the rating is never stored, sent, or used to change the Google button");
   const css = readFileSync(join(dist, "style.css"), "utf8");
-  assert.match(css, /\.thanks-star\[data-on\] svg \{[^}]*fill:\s*var\(--gold\);/, "on the lighter reviews page the stars fill warm gold");
+  assert.match(css, /\.thanks-star\[data-on\] svg \{[^}]*fill:\s*#faf8f2;/, "stars fill warm white, not gold");
   const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.thanks-star svg \{[\s\S]*?\n\}\n/)?.[0] || "";
   assert.match(reduced, /\.thanks-stars-pill,\s*\.thanks-bubble\.is-shown::before \{\s*transition: none;/, "the pill and the tail do not animate under reduced motion");
   assert.match(reduced, /\.thanks-bubble\.is-popping \{\s*animation: none;/);
   // No box around a star: one pale pill wraps the chosen stars, and the bubble's tail follows the pick.
   assert.match(page("reviews"), /<span class="thanks-stars-pill" data-review-pill aria-hidden="true"><\/span>/);
   assert.match(css, /\.thanks-star:focus-within \{\s*outline: 0;/);
-  assert.match(css, /\.thanks-star input:focus-visible \+ svg \{[^}]*outline: 2px solid/, "keyboard focus stays visible on the star itself");
+  assert.match(css, /\.thanks-star input:focus-visible \+ svg \{[^}]*outline: 1px solid/, "keyboard focus stays visible on the star itself");
   assert.match(css, /\.thanks-stars-pill \{[^}]*border-radius: 999px;[^}]*transition: width/);
   assert.match(css, /\.thanks-bubble\.is-shown::before \{[^}]*left: var\(--tail-x, 50%\);/);
   assert.match(stars, /setProperty\("--tail-x"/);
@@ -137,7 +139,7 @@ test("silver-plated material is gone and its old address redirects", () => {
     assert.doesNotMatch(readFileSync(join(dist, file), "utf8"), /silver-plated-materials-buyer-houston/, `${file} must not list the plated page`);
   }
   assert.doesNotMatch(page("sell"), /silver_plated|plateado|Silver-Plated/i, "no plated option in the form");
-  assert.doesNotMatch(page("accepted-materials"), /plated/i);
+  assert.equal((page("accepted-materials").match(/plated/gi) || []).length, 1, "plate appears once, as a No row in the accepted metals table");
   assert.match(page("silver-flatware-buyer-houston"), /Plated flatware has only a thin layer of silver over another metal, so it is not something we buy\./);
   assert.match(page("guides/sterling-vs-silver-plate"), /AG Refining does not buy silver-plated items\./);
 });

@@ -2,21 +2,20 @@ const siteHeader = document.querySelector("[data-site-header]");
 const toggle = document.querySelector("[data-nav-toggle]");
 const nav = document.querySelector("[data-nav]");
 const navScrim = document.querySelector("[data-nav-scrim]");
-const toggleLabel = toggle?.querySelector("[data-nav-toggle-label]");
-const navBackground = Array.from(document.querySelectorAll("main, .material-guide, .mobile-actions, .footer"));
-const navMedia = window.matchMedia("(min-width: 901px)");
+const navClose = document.querySelector("[data-nav-close]");
+const headerBar = siteHeader?.querySelector(".hdr-bar");
+const navBackground = Array.from(document.querySelectorAll("main, .material-guide, .mobile-actions, .footer, .hdr-bar, .skip"));
 const materialsResetEvent = "materials-disclosure-reset";
 const spanish = document.documentElement.lang.startsWith("es");
 let navReturnFocus = null;
-let navEnhanced = false;
-const navTabIndexes = new Map();
+let navHideTimer = 0;
 
-function navControls() {
-  return Array.from(nav?.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]") || []);
-}
-
+// The menu is one panel on every page and every width: full screen on a phone, a left panel
+// over a dimmed page on a desktop. While it is open, focus stays inside it and the page behind
+// it is inert.
 function navFocusables() {
-  return [toggle, ...navControls()].filter((control) => control && !control.hidden);
+  return Array.from(nav?.querySelectorAll("a[href], button:not([disabled])") || [])
+    .filter((control) => !control.closest("[hidden], [inert]"));
 }
 
 function setNavBackgroundInert(inert) {
@@ -27,100 +26,59 @@ function setNavBackgroundInert(inert) {
   });
 }
 
-function setNavControlsEnabled(enabled) {
-  navControls().forEach((control) => {
-    if (!enabled) {
-      if (!navTabIndexes.has(control)) {
-        navTabIndexes.set(control, {
-          present: control.hasAttribute("tabindex"),
-          value: control.getAttribute("tabindex")
-        });
-      }
-      control.setAttribute("tabindex", "-1");
-      return;
-    }
-    const original = navTabIndexes.get(control);
-    if (!original) return;
-    if (original.present) control.setAttribute("tabindex", original.value ?? "");
-    else control.removeAttribute("tabindex");
-    navTabIndexes.delete(control);
-  });
-}
-
-function resetMaterialsDisclosure() {
-  window.dispatchEvent(new Event(materialsResetEvent));
-}
-
-function syncNavState({ open = false, restoreFocus = false, resetMaterials = true } = {}) {
-  if (!navEnhanced || !toggle || !nav) return;
-  const mobile = !navMedia.matches;
-  const menuOpen = mobile && open;
+function setNavOpen(open, { restoreFocus = false } = {}) {
+  if (!toggle || !nav) return;
   const wasOpen = document.body.classList.contains("nav-open");
-  const interactive = !mobile || menuOpen;
-  document.body.classList.toggle("nav-open", menuOpen);
-  toggle.setAttribute("aria-expanded", String(menuOpen));
-  toggle.setAttribute("aria-label", menuOpen
-    ? (spanish ? "Cerrar navegación" : "Close navigation")
+  if (open === wasOpen) return;
+  window.clearTimeout(navHideTimer);
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open
+    ? (spanish ? "Cerrar menú" : "Close menu")
     : (spanish ? "Menú: abrir navegación" : "Menu: open navigation"));
-  if (toggleLabel) toggleLabel.textContent = menuOpen
-    ? (spanish ? "Cerrar" : "Close")
-    : (spanish ? "Menú" : "Menu");
-  nav.inert = !interactive;
-  if (interactive) {
-    nav.removeAttribute("inert");
-    nav.removeAttribute("aria-hidden");
+  if (open) {
+    navReturnFocus = document.activeElement;
+    nav.hidden = false;
+    if (navScrim) navScrim.hidden = false;
+    // One frame so the panel can slide in from its hidden position.
+    void nav.offsetWidth;
+    document.body.classList.add("nav-open");
+    setNavBackgroundInert(true);
+    (navClose || navFocusables()[0])?.focus({ preventScroll: true });
   } else {
-    nav.setAttribute("inert", "");
-    nav.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("nav-open");
+    setNavBackgroundInert(false);
+    window.dispatchEvent(new Event(materialsResetEvent));
+    navHideTimer = window.setTimeout(() => {
+      nav.hidden = true;
+      if (navScrim) navScrim.hidden = true;
+    }, 320);
+    if (restoreFocus) (navReturnFocus && navReturnFocus !== document.body ? navReturnFocus : toggle).focus?.({ preventScroll: true });
+    navReturnFocus = null;
   }
-  setNavControlsEnabled(interactive);
-  setNavBackgroundInert(menuOpen);
-  if (wasOpen && !menuOpen && resetMaterials) resetMaterialsDisclosure();
-  if (wasOpen && !menuOpen && restoreFocus) (navReturnFocus || toggle).focus?.({ preventScroll: true });
-  if (!menuOpen) navReturnFocus = null;
-}
-
-function openNav() {
-  if (!navEnhanced || !toggle || !nav || navMedia.matches) return;
-  navReturnFocus = document.activeElement;
-  syncNavState({ open: true });
-  window.requestAnimationFrame(() => nav.querySelector("a[href]")?.focus({ preventScroll: true }));
+  updateChrome();
 }
 
 function initializeNav() {
-  if (!siteHeader || !toggle || !nav || !navScrim) return;
-
-  toggle.addEventListener("click", () => {
-    if (document.body.classList.contains("nav-open")) {
-      syncNavState({ open: false, restoreFocus: true });
-      updateChrome();
-    }
-    else {
-      openNav();
-      updateChrome();
-    }
-  });
-  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
-    syncNavState({ open: false });
-    updateChrome();
-  }));
-  navScrim.addEventListener("click", () => {
-    syncNavState({ open: false, restoreFocus: true });
-    updateChrome();
-  });
+  if (!siteHeader || !toggle || !nav) return;
+  toggle.addEventListener("click", () => setNavOpen(!document.body.classList.contains("nav-open"), { restoreFocus: true }));
+  navClose?.addEventListener("click", () => setNavOpen(false, { restoreFocus: true }));
+  navScrim?.addEventListener("click", () => setNavOpen(false, { restoreFocus: true }));
+  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavOpen(false)));
   document.addEventListener("keydown", (event) => {
     if (!document.body.classList.contains("nav-open")) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      syncNavState({ open: false, restoreFocus: true });
-      updateChrome();
+      setNavOpen(false, { restoreFocus: true });
       return;
     }
     if (event.key !== "Tab") return;
     const focusables = navFocusables();
     const first = focusables[0];
     const last = focusables.at(-1);
-    if (event.shiftKey && document.activeElement === first) {
+    if (!nav.contains(document.activeElement)) {
+      event.preventDefault();
+      first?.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last?.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -128,17 +86,7 @@ function initializeNav() {
       first?.focus();
     }
   });
-  navMedia.addEventListener?.("change", () => {
-    syncNavState({ open: false, resetMaterials: false });
-    resetMaterialsDisclosure();
-    updateChrome();
-  });
-
-  navEnhanced = true;
-  syncNavState({ open: false });
   siteHeader.dataset.navEnhanced = "true";
-  toggle.hidden = false;
-  navScrim.hidden = false;
 }
 
 initializeNav();
@@ -285,7 +233,6 @@ document.querySelectorAll('input[type="tel"]').forEach((input) => bindPhoneInput
 const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
 const closingBand = document.querySelector("main > .conversion-band:last-child");
-const dockClear = [...document.querySelectorAll(".trust-ledger")];
 const firstSection = document.querySelector("main > section");
 const reviewFormZone = document.querySelector("[data-review-form]");
 let chromeTicking = false;
@@ -296,45 +243,40 @@ function revealOffset() {
   return Math.max(320, Math.round(height * 0.6));
 }
 
-const DOCK_CLEAR_DELAY = 320;
-// The last two entries are the action line inside a card ("View City Service"): the card itself is
-// one tall link and does not count, but its visible action text does.
-const DOCK_PROTECTED = "a, button, summary, label, input, select, textarea, h1, h2, h3, h4, h5, h6, strong, b, th, dt, [data-card-cta], .city-artifact-action";
-let dockBlockedUntil = 0;
-let dockRecheck = 0;
+const heroButton = document.querySelector(".atelier-hero .hero-actions .button");
+const dockPill = actionDock?.querySelector(".get-paid-pill");
+const calmMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let dockShown = false;
+let dockFlight = null;
 
-// Looks at what sits under the pill's resting place (a grid of points across it, with a small
-// margin). Card-sized links do not count on their own: the words and controls inside them do.
-function dockCoversContent(viewportHeight) {
-  const pill = actionDock.querySelector(".get-paid-pill") || actionDock;
-  const width = pill.offsetWidth;
-  const height = pill.offsetHeight;
-  if (!width || !height) return false;
-  const gap = Number.parseFloat(window.getComputedStyle(actionDock).bottom) || 16;
-  const margin = 10;
-  const left = (window.innerWidth - width) / 2 - margin;
-  const right = (window.innerWidth + width) / 2 + margin;
-  const bottom = Math.min(viewportHeight - gap + margin, viewportHeight - 1);
-  const top = viewportHeight - gap - height - margin;
-  for (let row = 0; row < 8; row += 1) {
-    const y = top + ((bottom - top) * row) / 7;
-    for (let column = 0; column < 9; column += 1) {
-      const x = Math.max(1, Math.min(window.innerWidth - 1, left + ((right - left) * column) / 8));
-      const hit = document.elementsFromPoint(x, y).find((element) => !actionDock.contains(element));
-      if (!hit || hit === document.documentElement || hit === document.body) continue;
-      const protectedElement = hit.closest(DOCK_PROTECTED);
-      if (protectedElement && !actionDock.contains(protectedElement)) {
-        const isCard = protectedElement.matches("a") && protectedElement.getBoundingClientRect().height > 160;
-        if (!isCard) return true;
-      }
-      const picture = hit.closest("picture, img, figure");
-      if (picture) {
-        const edge = picture.getBoundingClientRect().bottom;
-        if (edge > top && edge < bottom + 24) return true;
-      }
-    }
-  }
-  return false;
+// On Home the pill does not just rise: it leaves the hero button's place, travels to the bottom
+// center and lands with one soft ring. Everywhere else, and under reduced motion, it rises as before.
+function flyDockFromHero() {
+  if (!heroButton || !dockPill || calmMotion.matches || typeof dockPill.animate !== "function") return;
+  const from = heroButton.getBoundingClientRect();
+  const viewportHeight = window.innerHeight;
+  if (!from.width || from.bottom < -from.height || from.top > viewportHeight) return;
+  actionDock.classList.add("from-hero");
+  const to = dockPill.getBoundingClientRect();
+  if (!to.width) { actionDock.classList.remove("from-hero"); return; }
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  const sx = Math.max(0.8, Math.min(1.6, from.width / to.width));
+  dockFlight?.cancel();
+  actionDock.classList.remove("landed");
+  dockFlight = dockPill.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(${sx}, 1)`, opacity: 0.4 },
+    { opacity: 1, offset: 0.25 },
+    { transform: "translate(0, 0) scale(1.06, 1.06)", offset: 0.82 },
+    { transform: "translate(0, 0) scale(1, 1)", opacity: 1 }
+  ], { duration: 760, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  const flight = dockFlight;
+  flight.finished.then(() => {
+    if (dockFlight !== flight) return;
+    actionDock.classList.remove("from-hero");
+    actionDock.classList.add("landed");
+    window.setTimeout(() => actionDock.classList.remove("landed"), 900);
+  }).catch(() => actionDock.classList.remove("from-hero"));
 }
 
 function updateChrome() {
@@ -351,27 +293,19 @@ function updateChrome() {
   const navOpen = document.body.classList.contains("nav-open");
   const typing = document.activeElement?.matches?.("input, select, textarea") ?? false;
   const formOnScreen = reviewFormZone ? reviewFormZone.getBoundingClientRect().top < viewportHeight && reviewFormZone.getBoundingClientRect().bottom > 0 : false;
-  // The pill never sits on top of the trust ledger: it steps aside while that grid is under it.
-  const dockZone = viewportHeight - 112;
-  const overLedger = dockClear.some((element) => {
-    const rect = element.getBoundingClientRect();
-    return rect.top < viewportHeight && rect.bottom > dockZone;
-  });
-  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && !overLedger && darkCloseTop > viewportHeight + 24;
-  // The pill never covers a link, a button, a heading or the edge of a picture. When it would, it
-  // steps aside, and it comes back only once the space under it has stayed clear for a moment.
-  if (candidate && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
-  const blocked = performance.now() < dockBlockedUntil;
-  if (candidate && blocked) {
-    window.clearTimeout(dockRecheck);
-    dockRecheck = window.setTimeout(updateChrome, DOCK_CLEAR_DELAY + 20);
-  }
-  const visible = candidate && !blocked;
+  // The pill follows the visitor down the page. It steps aside only for the open menu, a field
+  // being typed in, and the close of the page, which has its own button.
+  const visible = offset > revealOffset() && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight + 24;
   actionDock.setAttribute("data-visible", visible ? "true" : "false");
   actionDock.setAttribute("aria-hidden", visible ? "false" : "true");
   actionDock.inert = !visible;
   if (visible) actionDock.removeAttribute("inert");
   else actionDock.setAttribute("inert", "");
+  // One Get Paid at a time: while the pill is up, the header's compact button and the hero button rest.
+  document.documentElement.classList.toggle("pill-up", visible);
+  if (visible && !dockShown) flyDockFromHero();
+  if (!visible && dockShown) { dockFlight?.cancel(); actionDock.classList.remove("from-hero", "landed"); }
+  dockShown = visible;
 }
 
 window.addEventListener("scroll", () => {
@@ -852,6 +786,36 @@ function initializeFormFlow(form) {
 
   bindPhoneInput(phoneInput);
 
+  // The answers pick the path. Dental and industrial material is business volume, so that question
+  // is not asked. The business name is asked only of a business. A few pieces come to the shop, so
+  // the how-to-sell question is not asked either. A screen that is not asked gets its answer set here.
+  const pickedTile = (name) => form.querySelector(`input[name='${name}']:checked`)?.dataset.tile || "";
+  const setTile = (name, tile) => {
+    const input = form.querySelector(`input[name='${name}'][data-tile='${tile}']`);
+    if (input && !input.checked) input.checked = true;
+  };
+  function isBusiness() {
+    return ["dental", "industrial"].includes(pickedTile("material")) || pickedTile("quantity") === "amount-3";
+  }
+  function asked(index) {
+    const name = names[index];
+    if (name === "quantity") return !["dental", "industrial"].includes(pickedTile("material"));
+    if (name === "business") return isBusiness();
+    if (name === "location") return pickedTile("quantity") !== "amount-1";
+    return true;
+  }
+  function settle() {
+    if (["dental", "industrial"].includes(pickedTile("material"))) setTile("quantity", "amount-3");
+    if (pickedTile("quantity") === "amount-1") setTile("location", "shop");
+    const business = form.elements.namedItem("business");
+    if (business && !isBusiness()) business.value = "";
+  }
+  function step(from, by) {
+    let index = from + by;
+    while (index > 0 && index < last && !asked(index)) index += by;
+    return Math.max(0, Math.min(last, index));
+  }
+
   function stepProblem(index) {
     const step = steps[index];
     const inputs = textInputs(step);
@@ -860,6 +824,7 @@ function initializeFormFlow(form) {
       const value = input.value.trim();
       if (input.name === "phone") { if (!validPhone(value)) return formUi.flowPhone; }
       else if (input.name === "email") { if (value && !input.checkValidity()) return formUi.invalidEmail; }
+      else if (input.name === "business") continue;
       else if (!value) return formUi.flowBlank;
     }
     return "";
@@ -884,7 +849,7 @@ function initializeFormFlow(form) {
   function save() {
     try {
       const values = {};
-      ["first_name", "last_name", "phone", "email"].forEach((name) => { values[name] = form.elements.namedItem(name)?.value || ""; });
+      ["first_name", "last_name", "phone", "email", "business"].forEach((name) => { values[name] = form.elements.namedItem(name)?.value || ""; });
       ["material", "quantity", "location"].forEach((name) => { values[name] = form.querySelector(`input[name='${name}']:checked`)?.value || ""; });
       window.localStorage.setItem(FLOW_STORE, JSON.stringify({
         values, stepName: names[current], furthestName: names[furthest], partialSent, leftSent,
@@ -897,7 +862,7 @@ function initializeFormFlow(form) {
     const saved = readFlowStore();
     if (!saved) return;
     const values = saved.values || {};
-    ["first_name", "last_name", "phone", "email"].forEach((name) => {
+    ["first_name", "last_name", "phone", "email", "business"].forEach((name) => {
       const field = form.elements.namedItem(name);
       if (field && typeof values[name] === "string" && !field.value) field.value = values[name].slice(0, 254);
     });
@@ -918,9 +883,11 @@ function initializeFormFlow(form) {
     furthest = Math.max(0, names.indexOf(saved.furthestName));
     current = Math.max(0, names.indexOf(saved.stepName));
     // Never resume past a screen that still needs an answer.
+    settle();
     for (let index = 0; index < current; index += 1) {
-      if (stepProblem(index)) { current = index; break; }
+      if (asked(index) && stepProblem(index)) { current = index; break; }
     }
+    if (!asked(current)) current = step(current, 1);
     furthest = Math.max(furthest, current);
   }
 
@@ -969,7 +936,7 @@ function initializeFormFlow(form) {
     const percent = Math.round(((current + 1) / (steps.length + 1)) * 100);
     bar.style.width = `${percent}%`;
     progress.setAttribute("aria-valuenow", String(percent));
-    const line = message ?? (current > 0 ? reward(current - 1) : "");
+    const line = message ?? (current > 0 ? reward(step(current, -1)) : "");
     affirm.textContent = line;
     affirm.hidden = !line;
     delete affirm.dataset.state;
@@ -1003,7 +970,8 @@ function initializeFormFlow(form) {
     if (current === last) return;
     const leaving = current;
     flowSound.tick();
-    show(current + 1);
+    settle();
+    show(step(current, 1));
     if (phoneIndex >= 0 && leaving >= phoneIndex) {
       // First valid phone: one partial lead. After that, quiet progress updates for the same session.
       post(partialSent ? "progress" : "partial");
@@ -1053,7 +1021,7 @@ function initializeFormFlow(form) {
     event.preventDefault();
     advance();
   });
-  back.addEventListener("click", () => show(current - 1, { direction: "back" }));
+  back.addEventListener("click", () => show(step(current, -1), { direction: "back" }));
   // Only the last screen submits.
   form.addEventListener("submit", (event) => {
     if (form.dataset.flowDone === "true") return;

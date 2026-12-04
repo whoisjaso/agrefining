@@ -87,5 +87,6 @@ const button = root?.querySelector("[data-materials-disclosure-toggle]");
 const panel = root?.querySelector("[data-materials-panel]");
 
 if (root && button && panel) {
-  new MaterialsDisclosure({ root, button, panel }).start();
+  // Inside the menu panel the list opens on a tap or a key press only, never on hover.
+  new MaterialsDisclosure({ root, button, panel, hoverQuery: window.matchMedia("not all") }).start();
 }

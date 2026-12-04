@@ -224,8 +224,13 @@ export class CinematicHeroVideo {
     const clip = this.clips[clipIndex];
     if (!layer || !clip) return;
 
-    layer.pause();
-    layer.currentTime = 0;
+    const webm = layer.querySelector('[data-video-format="webm"]');
+    const mp4 = layer.querySelector('[data-video-format="mp4"]');
+    const mp4Path = clipSourcePath(clip, "mp4");
+    // The inline script in the page starts the first clip while the HTML is still parsing.
+    // When it already holds this clip, keep that download and playback instead of starting over.
+    const alreadyLoading = layer.getAttribute?.("data-early-clip") && mp4?.getAttribute("src") === mp4Path;
+    layer.removeAttribute?.("data-early-clip");
     layer.poster = clip.poster;
     layer.setAttribute("poster", clip.poster);
     layer.preload = preload;
@@ -233,10 +238,12 @@ export class CinematicHeroVideo {
     layer.muted = true;
     layer.defaultMuted = true;
     layer.playsInline = true;
-    const webm = layer.querySelector('[data-video-format="webm"]');
-    const mp4 = layer.querySelector('[data-video-format="mp4"]');
+    if (alreadyLoading) return;
+
+    layer.pause();
+    layer.currentTime = 0;
     webm?.setAttribute("src", clipSourcePath(clip, "webm"));
-    mp4?.setAttribute("src", clipSourcePath(clip, "mp4"));
+    mp4?.setAttribute("src", mp4Path);
     layer.load();
     layer.pause();
   }

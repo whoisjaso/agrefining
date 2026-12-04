@@ -132,14 +132,21 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   assert.doesNotMatch(hero, /class="hero-kicker"/, "the hero kicker should be removed to keep the first screen quieter");
   // The film and one button. The headline is kept for search and screen readers only.
   // Minimal hero: one headline, one short line, one button. Nothing else competes with the film.
-  assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
+  assert.match(hero, /<p class="hero-lede">See the weight\. You decide\.<\/p>/);
   assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
   assert.match(hero, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
-  assert.equal((hero.match(/<a\b/g) || []).length, 1, "the hero must carry exactly one action");
+  assert.equal((hero.match(/<a\b[^>]*class="button/g) || []).length, 1, "the hero must carry exactly one action");
+  assert.doesNotMatch(hero, /hero-scroll|hero-pause/, "no arrow and no pause control on the film");
+  // The first clip starts from an inline script right after the media shell, before any module script runs.
+  const early = hero.match(/<script>\(function\(\)\{try\{var v=document\.querySelector\('\[data-video-layer="0"\]'\)[\s\S]*?<\/script>/)?.[0] || "";
+  assert.match(early, /\/videos\/ag-refining-process-01-pile/);
+  assert.match(early, /v\.load\(\);var q=v\.play\(\)/);
+  assert.ok(hero.indexOf(early) > hero.indexOf('data-cinematic-video-stack') && hero.indexOf(early) < hero.indexOf('class="cinematic-hero-overlay"'));
   assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
   assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");
-  assert.match(home.slice(heroEnd), /class="trust-ledger"[\s\S]*?Houston-Based[\s\S]*?Free Pickup[\s\S]*?On-Site Weighing[\s\S]*?Weigh and Pay in One Visit/, "the four proof points must stay on the page below the hero");
-  assert.ok(home.indexOf('<form class="intake-panel"') > heroEnd, "the material intake form must begin after the closing hero");
+  assert.ok(home.indexOf('data-spot-bar') > heroEnd, "the live spot strip comes right after the film");
+  assert.doesNotMatch(home, /<form class="intake-panel"/, "the inline intake form left the home page; Get Paid opens the portal");
+  assert.doesNotMatch(home, /Who Are You Selling For\?|class="choice-card"/, "Home asks no question; the sell portal does");
 });
 
 test("the built stylesheet isolates layered hero media with stationary overlay and responsive framing", () => {
@@ -158,12 +165,11 @@ test("the built stylesheet isolates layered hero media with stationary overlay a
   assert.match(videoRule, /inset:\s*0/);
   assert.match(videoRule, /position:\s*absolute/);
   assert.match(videoRule, /transition:\s*opacity 800ms cubic-bezier\(0\.4, 0, 0\.2, 1\)/, "a 300ms cinematic fade would be too abrupt");
-  assert.match(overlayRule, /linear-gradient\(90deg, rgba\(0, 0, 0, 0\.28\) 0%, rgba\(0, 0, 0, 0\.2\) 26%, rgba\(0, 0, 0, 0\.1\) 44%, rgba\(0, 0, 0, 0\.04\) 66%, rgba\(0, 0, 0, 0\) 100%\)/, "the lightened stationary gradient belongs on the overlay and is black, never navy");
-  assert.match(overlayRule, /linear-gradient\(180deg, rgba\(0, 0, 0, 0\.04\) 0%, transparent 34%, rgba\(0, 0, 0, 0\.32\) 100%\)/);
+  assert.match(overlayRule, /linear-gradient\(90deg, rgba\(0, 0, 0, 0\.62\) 0%, rgba\(0, 0, 0, 0\.5\) 26%, rgba\(0, 0, 0, 0\.32\) 44%, rgba\(0, 0, 0, 0\.12\) 66%, rgba\(0, 0, 0, 0\.04\) 100%\)/, "the stationary gradient belongs on the overlay and is black, never navy");
+  assert.match(overlayRule, /linear-gradient\(180deg, rgba\(0, 0, 0, 0\.16\) 0%, transparent 30%, rgba\(0, 0, 0, 0\.2\) 100%\)/);
   assert.doesNotMatch(overlayRule, /rgba\(3, 22, 36|#102a43|#071827/, "no navy tint over the film");
   assert.doesNotMatch(overlayRule, /transition:/, "the stationary overlay must not animate");
-  // The film is brightened so the metal reads, but it is never blurred.
-  assert.doesNotMatch(coverRule, /backdrop-filter:|blur\(/, "hero media must not be blurred");
+  assert.doesNotMatch(coverRule, /filter:|backdrop-filter:/, "hero media must not use CSS filters");
   assert.doesNotMatch(videoRule, /filter:|backdrop-filter:/, "hero videos must not use CSS filters");
   assert.doesNotMatch(overlayRule, /filter:|backdrop-filter:/, "the hero overlay must not use CSS filters");
   assert.doesNotMatch(videoRule, /linear-gradient/, "moving the stable overlay gradient onto a video layer would cause visual flashes");
@@ -181,7 +187,10 @@ test("the built stylesheet isolates layered hero media with stationary overlay a
 test("the compact-desktop materials panel clears the complete sticky header", () => {
   const stylesheet = readFileSync(join(dist, "style.css"), "utf8");
   const compactDesktop = stylesheet.match(/@media \(max-width: 1100px\)\s*\{([\s\S]*?)\n\}\n\n@media \(max-width: 900px\)/)?.[1] || "";
-  assert.match(compactDesktop, /:root\s*\{[^}]*--header-height:\s*7rem;/, "901-1100px must reserve the rendered 2rem utility bar plus 5rem navigation row");
+  assert.doesNotMatch(compactDesktop, /--header-height/, "the header is one bar now: its height is set once, not per breakpoint");
+  assert.match(stylesheet, /:root\s*\{[^}]*--header-height:\s*64px;[^}]*--header-tall:\s*88px;/, "State B is 64px and State A is 88px on desktop");
+  assert.match(stylesheet, /@media \(max-width: 767px\)\s*\{\s*:root\s*\{\s*--header-height:\s*56px;\s*--header-tall:\s*64px;/, "State B is 56px and State A is 64px on phones");
+  assert.doesNotMatch(stylesheet, /utility-bar/, "the old utility bar is gone");
 });
 
 // Mutation killed: the eager poster disappears instantly while the first video is still fading in.

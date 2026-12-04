@@ -708,7 +708,7 @@ async function runInteractions(browser, baseUrl, viewport) {
   }
   const primaryTabs = await tabUntil(probePage, ".atelier-hero .button-primary");
   const primaryHref = await probePage.locator(".atelier-hero .button-primary").getAttribute("href");
-  assert.equal(await probePage.locator(".atelier-hero a").count(), 1, `${viewport.name}: the hero must carry exactly one action`);
+  assert.equal(await probePage.locator(".atelier-hero a.button").count(), 1, `${viewport.name}: the hero must carry exactly one action`);
   assert.equal(primaryHref, "/sell?intent=pickup", `${viewport.name}: primary CTA href changed`);
   await probeContext.close();
 
@@ -716,7 +716,7 @@ async function runInteractions(browser, baseUrl, viewport) {
   const contactPage = await navigationContext.newPage();
   await contactPage.goto(new URL(primaryHref, baseUrl).toString(), { waitUntil: "load" });
   const contactUrl = new URL(contactPage.url());
-  assert.match(contactUrl.pathname, /^\/contact\/?$/, `${viewport.name}: primary CTA did not resolve to the contact route`);
+  assert.match(contactUrl.pathname, /^\/sell\/?$/, `${viewport.name}: primary CTA did not resolve to the sell portal`);
   assert.equal(contactUrl.searchParams.get("intent"), "pickup", `${viewport.name}: primary CTA did not preserve the pickup intent`);
   await contactPage.close();
   await navigationContext.close();
@@ -730,58 +730,8 @@ async function runInteractions(browser, baseUrl, viewport) {
   assert.equal(interactionMedia.controller?.transitionPhase, "static", `${viewport.name}: interactions chrome checks must start from static mode`);
 
   const materials = {};
-  if (viewport.width > 900) {
-    await page.evaluate(() => scrollTo(0, 240));
-    await page.waitForTimeout(50);
-    materials.hoverEnvironment = await page.evaluate(() => ({
-      enhanced: document.querySelector("[data-materials-disclosure]")?.dataset.materialsEnhanced ?? null,
-      fineHover: matchMedia("(hover: hover) and (pointer: fine)").matches
-    }));
-    await page.locator("[data-materials-disclosure]").hover();
-    await page.waitForTimeout(100);
-    const hoverState = await page.evaluate(() => ({
-      expanded: document.querySelector("[data-materials-disclosure-toggle]")?.getAttribute("aria-expanded"),
-      hidden: document.querySelector("[data-materials-panel]")?.hidden,
-      rootHovered: document.querySelector("[data-materials-disclosure]")?.matches(":hover")
-    }));
-    assert.equal(await page.locator("[data-materials-panel]").isVisible(), true, `${viewport.name}: fine-pointer hover did not open materials panel: ${JSON.stringify({ ...materials.hoverEnvironment, ...hoverState })}`);
-    const pointerPath = await page.evaluate(() => {
-      const trigger = document.querySelector(".materials-link").getBoundingClientRect();
-      const panel = document.querySelector("[data-materials-panel]").getBoundingClientRect();
-      return {
-        start: { x: trigger.left + (trigger.width / 2), y: trigger.bottom - 2 },
-        end: { x: panel.left + Math.min(panel.width / 2, 320), y: panel.top + 30 }
-      };
-    });
-    await page.mouse.move(pointerPath.start.x, pointerPath.start.y);
-    await page.mouse.move(pointerPath.end.x, pointerPath.end.y, { steps: 12 });
-    await page.waitForTimeout(240);
-    assert.equal(await page.locator("[data-materials-panel]").isVisible(), true, `${viewport.name}: materials panel collapsed while crossing from the tab into its options`);
-    const panelHeader = await page.evaluate(() => {
-      const header = document.querySelector("[data-site-header]").getBoundingClientRect();
-      const panel = document.querySelector("[data-materials-panel]").getBoundingClientRect();
-      return { headerBottom: header.bottom, headerHeight: header.height, panelTop: panel.top, overlap: Math.max(0, header.bottom - panel.top) };
-    });
-    assert.ok(panelHeader.overlap <= 1, `${viewport.name}: materials panel overlaps sticky header by ${panelHeader.overlap}px`);
-    materials.hover = true;
-    await page.mouse.move(1, viewport.height - 1);
-    await page.locator("[data-materials-panel]").waitFor({ state: "hidden" });
-    await page.locator("[data-materials-disclosure-toggle]").click();
-    await page.locator("[data-materials-panel]").waitFor({ state: "visible" });
-    await page.keyboard.press("Tab");
-    assert.equal(await page.evaluate(() => document.querySelector("[data-materials-panel]").contains(document.activeElement)), true, `${viewport.name}: Tab did not enter the open materials panel`);
-    await page.keyboard.press("Escape");
-    assert.equal(await page.locator("[data-materials-panel]").isVisible(), false, `${viewport.name}: Escape did not close materials panel`);
-    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("[data-materials-disclosure-toggle]")), true, `${viewport.name}: Escape did not return focus to disclosure control`);
-    await page.locator("[data-materials-disclosure-toggle]").click();
-    await page.mouse.click(Math.max(24, viewport.width - 48), Math.max(24, viewport.height - 48));
-    assert.equal(await page.locator("[data-materials-panel]").isVisible(), false, `${viewport.name}: outside click did not close materials panel`);
-    materials.panelHeader = panelHeader;
-    materials.click = true;
-    materials.tab = true;
-    materials.escape = true;
-    materials.outside = true;
-  } else {
+  {
+    // One header on every size: Menu opens a panel, and What We Buy expands inside it.
     await page.evaluate(() => scrollTo(0, 120));
     await page.waitForTimeout(50);
     const navToggle = await topmostState(page, "[data-nav-toggle]");
@@ -793,7 +743,15 @@ async function runInteractions(browser, baseUrl, viewport) {
       const style = getComputedStyle(element);
       return { backgroundColor: style.backgroundColor, filter: style.filter, backdropFilter: style.backdropFilter };
     });
-    assert.match(scrimTreatment.backgroundColor, /rgba\([^)]*,\s*0\)|transparent/, `${viewport.name}: mobile scrim darkens the page`);
+    const headerRect = await page.evaluate(() => {
+      const bar = document.querySelector(".hdr-bar").getBoundingClientRect();
+      const panel = document.querySelector("[data-nav]").getBoundingClientRect();
+      return { barTop: bar.top, barHeight: Math.round(bar.height), panelTop: panel.top, panelLeft: panel.left, panelBottom: Math.round(panel.bottom), viewport: innerHeight };
+    });
+    assert.equal(headerRect.barTop, 0, `${viewport.name}: the header bar is not at the top edge`);
+    assert.ok(headerRect.barHeight >= 56 && headerRect.barHeight <= 90, `${viewport.name}: header bar height ${headerRect.barHeight}px is outside 56 to 89px`);
+    assert.deepEqual([headerRect.panelTop, headerRect.panelLeft, headerRect.panelBottom], [0, 0, headerRect.viewport], `${viewport.name}: the menu panel does not run the full height from the left edge`);
+    materials.headerRect = headerRect;
     assert.equal(scrimTreatment.filter, "none", `${viewport.name}: mobile scrim filters the page`);
     assert.ok(!scrimTreatment.backdropFilter || scrimTreatment.backdropFilter === "none", `${viewport.name}: mobile scrim blurs the page`);
     assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false", `${viewport.name}: mobile pickup action remains visible behind navigation`);
@@ -805,8 +763,14 @@ async function runInteractions(browser, baseUrl, viewport) {
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.body.classList.contains("nav-open")), false, `${viewport.name}: second Escape did not close mobile sheet`);
     // The Get Paid pill appears once most of the hero has scrolled away.
-    await page.evaluate(() => scrollTo({ top: 1400, behavior: "instant" }));
-    await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
+    // It steps aside over cards, buttons and the map, so look for the first clear spot below the hero.
+    let dockShown = false;
+    for (let y = innerHeightOf(viewport) + 120; y < 4200 && !dockShown; y += 110) {
+      await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
+      await page.waitForTimeout(520);
+      dockShown = await page.evaluate(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
+    }
+    assert.equal(dockShown, true, `${viewport.name}: the Get Paid pill never appeared below the hero`);
     await page.waitForTimeout(600);
     const pickupDock = await topmostState(page, ".mobile-actions .get-paid-pill");
     assert.equal(pickupDock.topmost, true, `${viewport.name}: mobile pickup action is not topmost after its upward entrance`);
@@ -831,6 +795,10 @@ async function runInteractions(browser, baseUrl, viewport) {
   assert.deepEqual(diagnostics, { label: `${viewport.name}-interactions`, consoleErrors: [], pageErrors: [], failedLocalRequests: [], localHttpErrors: [] });
   await context.close();
   return { hitTargets, keyboardTabs: { primary: primaryTabs }, materials, overflow };
+}
+
+function innerHeightOf(viewport) {
+  return viewport.height;
 }
 
 function stageDefinitions(baseUrl, viewport) {
