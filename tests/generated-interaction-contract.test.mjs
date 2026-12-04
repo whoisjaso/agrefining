@@ -447,6 +447,7 @@ test("the pickup form is one question per screen and still works as a plain form
     ["phone", "Where Should Dennis Call You?"],
     ["material", "What Are You Bringing?"],
     ["quantity", "About How Much?"],
+    ["business", "What Is Your Business Called?"],
     ["location", "How Would You Like to Sell?"],
     ["email", "Want a Confirmation By Email?"]
   ], "phone comes right after the name so a drop-off still leaves a number");
@@ -471,7 +472,12 @@ test("the pickup form is one question per screen and still works as a plain form
   assert.match(phone, /pattern="[^"]+"/, "the plain form also insists on a full US number");
   assert.match(phone, /required/);
   assert.doesNotMatch(form.match(/<input id="email"[^>]*>/)[0], /required/);
-  assert.doesNotMatch(form, /<textarea|name="business"|name="pickup_date"|name="frequency"/);
+  assert.doesNotMatch(form, /<textarea|name="pickup_date"|name="frequency"/);
+  assert.doesNotMatch(form.match(/<input id="business"[^>]*>/)[0], /required/, "the business name is never forced");
+  const flow = readFileSync(join(dist, "site.js"), "utf8");
+  assert.match(flow, /function asked\(index\)/, "the answers pick which screens are asked");
+  assert.match(flow, /if \(name === "business"\) return isBusiness\(\);/);
+  assert.match(flow, /if \(name === "location"\) return pickedTile\("quantity"\) !== "amount-1";/);
   assert.doesNotMatch(form, />Required</, "nothing is labelled Required");
   assert.match(form, /No obligation\. Dennis calls you back\. Your number is saved as you go\./, "the visitor is told the number is saved before finishing");
   assert.doesNotMatch(form, /same day/i, "no response-time promise");

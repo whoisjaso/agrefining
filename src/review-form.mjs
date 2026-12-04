@@ -73,6 +73,7 @@ const COPY = {
     stepName: "What Is Your Full Name?",
     stepPhone: "Where Should Dennis Call You?",
     stepEmail: "Want a Confirmation By Email?",
+    stepBusiness: "What Is Your Business Called?",
     firstName: "First name",
     lastName: "Last name",
     skipHint: "Optional. Leave it blank to skip.",
@@ -121,6 +122,7 @@ const COPY = {
     stepName: "¿Cuál Es Su Nombre Completo?",
     stepPhone: "¿A Dónde Le Llama Dennis?",
     stepEmail: "¿Quiere Confirmación Por Correo?",
+    stepBusiness: "¿Cómo Se Llama Su Negocio?",
     firstName: "Nombre",
     lastName: "Apellido",
     skipHint: "Opcional. Déjelo en blanco para omitirlo.",
@@ -294,6 +296,11 @@ export function renderReviewForm({
     <fieldset class="flow-step field-wide" data-flow-step="quantity">
       <legend tabindex="-1">${copy.stepAmount}</legend>
       <div class="flow-tiles">${amountTiles}</div>
+    </fieldset>
+    <fieldset class="flow-step field-wide" data-flow-step="business">
+      <legend tabindex="-1"><label for="business">${copy.stepBusiness}</label></legend>
+      <div class="field"><input id="business" name="business" type="text" autocomplete="organization" autocapitalize="words" enterkeyhint="next" maxlength="180" aria-label="${copy.business}" value="${escapeHtml(clean.business || "")}"></div>
+      <p class="flow-reassure">${copy.skipHint}</p>
     </fieldset>
     <fieldset class="flow-step field-wide" data-flow-step="location">
       <legend tabindex="-1">${copy.stepSale}</legend>

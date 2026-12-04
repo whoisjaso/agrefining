@@ -786,6 +786,36 @@ function initializeFormFlow(form) {
 
   bindPhoneInput(phoneInput);
 
+  // The answers pick the path. Dental and industrial material is business volume, so that question
+  // is not asked. The business name is asked only of a business. A few pieces come to the shop, so
+  // the how-to-sell question is not asked either. A screen that is not asked gets its answer set here.
+  const pickedTile = (name) => form.querySelector(`input[name='${name}']:checked`)?.dataset.tile || "";
+  const setTile = (name, tile) => {
+    const input = form.querySelector(`input[name='${name}'][data-tile='${tile}']`);
+    if (input && !input.checked) input.checked = true;
+  };
+  function isBusiness() {
+    return ["dental", "industrial"].includes(pickedTile("material")) || pickedTile("quantity") === "amount-3";
+  }
+  function asked(index) {
+    const name = names[index];
+    if (name === "quantity") return !["dental", "industrial"].includes(pickedTile("material"));
+    if (name === "business") return isBusiness();
+    if (name === "location") return pickedTile("quantity") !== "amount-1";
+    return true;
+  }
+  function settle() {
+    if (["dental", "industrial"].includes(pickedTile("material"))) setTile("quantity", "amount-3");
+    if (pickedTile("quantity") === "amount-1") setTile("location", "shop");
+    const business = form.elements.namedItem("business");
+    if (business && !isBusiness()) business.value = "";
+  }
+  function step(from, by) {
+    let index = from + by;
+    while (index > 0 && index < last && !asked(index)) index += by;
+    return Math.max(0, Math.min(last, index));
+  }
+
   function stepProblem(index) {
     const step = steps[index];
     const inputs = textInputs(step);
@@ -794,6 +824,7 @@ function initializeFormFlow(form) {
       const value = input.value.trim();
       if (input.name === "phone") { if (!validPhone(value)) return formUi.flowPhone; }
       else if (input.name === "email") { if (value && !input.checkValidity()) return formUi.invalidEmail; }
+      else if (input.name === "business") continue;
       else if (!value) return formUi.flowBlank;
     }
     return "";
@@ -818,7 +849,7 @@ function initializeFormFlow(form) {
   function save() {
     try {
       const values = {};
-      ["first_name", "last_name", "phone", "email"].forEach((name) => { values[name] = form.elements.namedItem(name)?.value || ""; });
+      ["first_name", "last_name", "phone", "email", "business"].forEach((name) => { values[name] = form.elements.namedItem(name)?.value || ""; });
       ["material", "quantity", "location"].forEach((name) => { values[name] = form.querySelector(`input[name='${name}']:checked`)?.value || ""; });
       window.localStorage.setItem(FLOW_STORE, JSON.stringify({
         values, stepName: names[current], furthestName: names[furthest], partialSent, leftSent,
@@ -831,7 +862,7 @@ function initializeFormFlow(form) {
     const saved = readFlowStore();
     if (!saved) return;
     const values = saved.values || {};
-    ["first_name", "last_name", "phone", "email"].forEach((name) => {
+    ["first_name", "last_name", "phone", "email", "business"].forEach((name) => {
       const field = form.elements.namedItem(name);
       if (field && typeof values[name] === "string" && !field.value) field.value = values[name].slice(0, 254);
     });
@@ -852,9 +883,11 @@ function initializeFormFlow(form) {
     furthest = Math.max(0, names.indexOf(saved.furthestName));
     current = Math.max(0, names.indexOf(saved.stepName));
     // Never resume past a screen that still needs an answer.
+    settle();
     for (let index = 0; index < current; index += 1) {
-      if (stepProblem(index)) { current = index; break; }
+      if (asked(index) && stepProblem(index)) { current = index; break; }
     }
+    if (!asked(current)) current = step(current, 1);
     furthest = Math.max(furthest, current);
   }
 
@@ -903,7 +936,7 @@ function initializeFormFlow(form) {
     const percent = Math.round(((current + 1) / (steps.length + 1)) * 100);
     bar.style.width = `${percent}%`;
     progress.setAttribute("aria-valuenow", String(percent));
-    const line = message ?? (current > 0 ? reward(current - 1) : "");
+    const line = message ?? (current > 0 ? reward(step(current, -1)) : "");
     affirm.textContent = line;
     affirm.hidden = !line;
     delete affirm.dataset.state;
@@ -937,7 +970,8 @@ function initializeFormFlow(form) {
     if (current === last) return;
     const leaving = current;
     flowSound.tick();
-    show(current + 1);
+    settle();
+    show(step(current, 1));
     if (phoneIndex >= 0 && leaving >= phoneIndex) {
       // First valid phone: one partial lead. After that, quiet progress updates for the same session.
       post(partialSent ? "progress" : "partial");
@@ -987,7 +1021,7 @@ function initializeFormFlow(form) {
     event.preventDefault();
     advance();
   });
-  back.addEventListener("click", () => show(current - 1, { direction: "back" }));
+  back.addEventListener("click", () => show(step(current, -1), { direction: "back" }));
   // Only the last screen submits.
   form.addEventListener("submit", (event) => {
     if (form.dataset.flowDone === "true") return;

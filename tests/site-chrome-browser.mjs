@@ -383,6 +383,41 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.locator("#phone").pressSequentially("449999");
   assert.equal(await page.inputValue("#phone"), "(281) 555-0144", "the number stops at ten digits");
   assert.equal(await page.locator("[data-flow-next]").isDisabled(), false);
+
+  // The answers pick the path. Lead posts are stopped here: this is a layout test.
+  await page.route("**/api/leads", (route) => route.abort());
+  const shown = () => page.evaluate(() => new Promise((resolve) => setTimeout(() => resolve([...document.querySelectorAll("[data-flow-step]")].filter((step) => !step.hidden).map((step) => step.dataset.flowStep).join()), 1100)));
+  const pick = async (id) => { await page.locator(`label[for='${id}']`).click(); return shown(); };
+  await page.locator("[data-flow-next]").click();
+  assert.equal(await shown(), "material");
+  // A person with a few pieces: no business question, no how-to-sell question, straight to the end.
+  assert.equal(await pick("material-silver"), "quantity");
+  assert.equal(await pick("quantity-1"), "email", "a few pieces come to the shop, so nothing more is asked");
+  assert.equal(await page.evaluate(() => document.querySelector("input[name='location']:checked")?.value), "Bring it to the shop");
+  // Back returns to the last screen that was asked, and a box or bag is asked how to sell.
+  await page.locator("[data-flow-back]").click();
+  assert.equal(await shown(), "quantity");
+  assert.equal(await pick("quantity-2"), "location");
+  await page.locator("[data-flow-back]").click();
+  assert.equal(await shown(), "quantity");
+  // Business volume: the business name, then how to sell.
+  assert.equal(await pick("quantity-3"), "business");
+  await page.fill("#business", "Sample Dental Lab");
+  await page.locator("[data-flow-next]").click();
+  assert.equal(await shown(), "location");
+  // Dental material is a business: the amount is not asked.
+  await page.locator("[data-flow-back]").click();
+  await page.locator("[data-flow-back]").click();
+  await page.locator("[data-flow-back]").click();
+  assert.equal(await shown(), "material");
+  assert.equal(await pick("material-dental"), "business", "dental material skips the amount");
+  assert.equal(await page.evaluate(() => document.querySelector("input[name='quantity']:checked")?.value), "Business volume");
+  assert.equal(await page.inputValue("#business"), "Sample Dental Lab");
+  // The name is optional: Next goes on with it blank.
+  await page.fill("#business", "");
+  await page.locator("[data-flow-next]").click();
+  assert.equal(await shown(), "location");
+  assert.equal(await pick("location-2"), "email");
   await page.evaluate(() => { try { window.localStorage.clear(); } catch { /* storage may be blocked */ } });
   await context.close();
 }

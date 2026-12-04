@@ -138,6 +138,7 @@ One bar on every public page: Menu on the left, the mark and wordmark in the cen
 ### Get Paid
 
 - Home asks no question. Get Paid is the one way in, and the questions (what, how much, how to sell) live in the sell portal, where each answer picks the next screen.
+- The sell portal branches on the answers: dental and industrial material is treated as business volume, so the amount is not asked; a business (those materials, or Business Volume) is asked its business name, which may be left blank; a few pieces come to the shop, so how to sell is not asked. A screen that is not asked gets its answer filled in, and Back returns to the last screen that was asked.
 - Only one Get Paid shows at a time. Once most of the hero has scrolled away, the floating pill takes over at every width: on Home it leaves the hero button's place, travels to the bottom center in about 760ms and lands with one soft gold ring; on other pages it rises. While the pill is up, the header's compact button and the hero button rest.
 - A gold comet and a blue comet circle the pill's edge. Under reduced motion there is no travel, no ring and no orbit, only a still gold and blue edge.
 - The pill follows the visitor down the page. It steps aside only for the open menu, a field being typed in, and the closing band and footer, which have their own button.
