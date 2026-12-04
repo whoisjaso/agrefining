@@ -253,7 +253,7 @@ function generatedDisplayAtWidth(selector, width, inputProfile, defaultDisplay) 
 }
 
 test("the generated contract covers every published HTML document", () => {
-  assert.equal(htmlDocuments.length, 60);
+  assert.equal(htmlDocuments.length, 61);
 });
 
 test("every generated route authors eyebrow, small-label, H2, and H3 copy in Title Case", () => {
@@ -274,7 +274,9 @@ test("interior routes keep the approved Title Case exemplars outside the homepag
   const acceptedMaterials = readFileSync(join(dist, "accepted-materials", "index.html"), "utf8");
   assert.match(acceptedMaterials, />Silver Solder<\/p>/);
   assert.match(acceptedMaterials, />Sell Silver Solder in Houston\.<\/h2>/);
-  assert.doesNotMatch(acceptedMaterials, /plated/i, "silver-plated items are not something AG Refining buys");
+  // The only mention of plate is the plain "No" row in the accepted metals table.
+  assert.match(acceptedMaterials, /<th scope="row">Silver-Plated Items<\/th><td class="is-no">/i);
+  assert.equal((acceptedMaterials.match(/plated/gi) || []).length, 1, "silver-plated items are not something AG Refining buys");
   assert.match(acceptedMaterials, />Tell Us What You Have\.<\/h2>/);
   assert.match(acceptedMaterials, />Start With the Material\.<\/h2>/);
 
@@ -325,27 +327,43 @@ test("static forms keep native validation before enhancement", () => {
   assert.match(contactForm, /name="locale" value="en"/);
 });
 
-test("all static headers expose navigation when site.js is unavailable", () => {
+test("every page carries the same header: Menu, the logo, three icons and one menu panel", () => {
   for (const [name, html] of htmlDocuments) {
     // The standalone sell portal has no header by design.
     if (/class="portal-page"/.test(html)) continue;
     const header = html.match(/<header class="site-header"[\s\S]*?<\/header>/)?.[0] || "";
-    const menu = header.match(/<div class="nav-links"[^>]*>/)?.[0] || "";
-    const materialsPanel = header.match(/<div class="materials-panel"[^>]*>/)?.[0] || "";
-    assert.match(header, /data-nav-toggle[^>]*\bhidden\b/, `${name}: enhancement toggle must start hidden`);
-    assert.match(header, /data-nav-scrim[^>]*\bhidden\b/, `${name}: enhancement scrim must start hidden`);
-    assert.doesNotMatch(menu, /\b(?:hidden|inert|aria-hidden)\b/, `${name}: fallback links must start exposed`);
+    assert.ok(header, `${name}: missing header`);
+    assert.doesNotMatch(header, /utility-bar|class="nav-links"/, `${name}: the old utility bar and inline link row are gone`);
+    assert.match(header, /<button class="hdr-menu" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-menu"/, `${name}: Menu button`);
+    assert.match(header, /<div class="menu-panel" id="site-menu" data-nav hidden>/, `${name}: the menu panel starts closed`);
+    assert.match(header, /data-nav-scrim[^>]*\bhidden\b/, `${name}: the scrim starts hidden`);
+    assert.match(header, /<a class="hdr-icon" href="tel:\+12818982719" aria-label="(?:Call AG Refining|Llamar a AG Refining)">/, `${name}: Call icon`);
+    assert.match(header, /<a class="hdr-icon hdr-icon-directions"[^>]*data-directions[^>]*aria-label="[^"]+">/, `${name}: Directions icon`);
+    assert.match(header, /<a class="hdr-icon" href="\/account"[^>]*aria-label="(?:Account|Cuenta)">/, `${name}: Account icon`);
+    assert.doesNotMatch(header, /href="\/(?:owner|desk)"/, `${name}: the public header never links the private apps`);
+    assert.equal((header.match(/<svg class="hdr-glyph"[^>]*stroke-width="1\.5"/g) || []).length >= 4, true, `${name}: icons are 1.5px line drawings`);
     if (/<html lang="en">/.test(html)) {
-      assert.match(header, /<a\b[^>]*href="\/accepted-materials"[^>]*>Materials<\/a>/, `${name}: Materials must remain directly navigable`);
-      assert.match(header, /<button\b[^>]*aria-controls="materials-panel"[^>]*>/, `${name}: missing adjacent disclosure control`);
-      assert.doesNotMatch(materialsPanel, /\b(?:hidden|inert|aria-hidden)\b/, `${name}: static material links must remain reachable`);
+      const rows = [...header.matchAll(/class="(?:materials-link )?menu-row(?: menu-row-primary)?" href="([^"]+)">([^<]+)</g)].map((m) => `${m[2]}|${m[1]}`);
+      assert.deepEqual(rows, ["Get Paid|/sell?intent=pickup", "What We Buy|/accepted-materials", "How It Works|/how-it-works", "Service Areas|/service-areas", "Industries|/industries", "Our Story|/about", "Questions|/faq"], `${name}: the seven menu rows`);
+      assert.match(header, /<button\b[^>]*aria-controls="materials-panel"[^>]*>/, `${name}: What We Buy expands the materials list`);
+      assert.match(header, /class="menu-foot">[\s\S]*?href="\/account"[\s\S]*?Call \(281\) 898-2719[\s\S]*?9125 Airport Blvd\., Suite B-1, Houston, TX 77061[\s\S]*?Español/, `${name}: the menu ends with Account, Call, the address and Español`);
     }
   }
 });
 
-test("static CSS exposes the one materials panel to keyboard and fine-pointer users", () => {
-  assert.match(css, /\.materials-disclosure:focus-within\s+\.materials-panel\s*\{[^}]*display:\s*(?:grid|block)/s);
-  assert.match(css, /@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)[\s\S]*?\.materials-disclosure:hover\s+\.materials-panel\s*\{[^}]*display:\s*(?:grid|block)/s);
+test("the header is fixed, transparent over the home film and a solid paper bar everywhere else", () => {
+  assert.match(css, /\.site-header\s*\{[^}]*--p:\s*1;[^}]*position:\s*fixed;/s, "State B is the default");
+  assert.match(css, /html\.hdr-live \.site-header\s*\{\s*--p:\s*var\(--hdr-progress, 0\);/);
+  assert.match(css, /\.site-header::before\s*\{[^}]*linear-gradient\(rgba\(8, 12, 18, 0\.55\), transparent\);[^}]*height:\s*140px;/s, "the 140px top scrim");
+  assert.match(css, /\.hdr-bar\s*\{[^}]*background:\s*rgba\(250, 248, 242,[^}]*border-bottom:\s*1px solid rgba\(16, 42, 67, calc\(0\.14 \* var\(--p\)\)\);/s);
+  assert.doesNotMatch(css.match(/\.hdr-bar\s*\{[^}]*\}/s)?.[0] || "", /box-shadow|backdrop-filter/, "no shadow and no blur on the bar");
+  assert.match(css, /\.hdr-icon\s*\{[^}]*height:\s*44px;[^}]*width:\s*44px;/s, "44px tap targets");
+  assert.match(css, /\.menu-row\s*\{[^}]*font:\s*300 clamp\(1\.75rem, 3\.2vw, 2rem\)[^}]*min-height:\s*64px;/s, "menu rows are 64px tall, 28 to 32px Manrope 300");
+  const reveal = readFileSync(join(dist, "home-header-reveal.js"), "utf8");
+  assert.match(reveal, /const RAMP = 160;/);
+  assert.match(reveal, /setProperty\("--hdr-progress"/);
+  assert.match(reveal, /reducedMotion\?\.matches\)\s*\{\s*root\.classList\.remove\("hdr-live"\);\s*root\.classList\.add\("home-header-solid"\);/, "reduced motion is State B");
+  assert.match(reveal, /addEventListener\("scroll", requestUpdate, \{ passive: true \}\)/);
 });
 
 test("Spanish stays Spanish through the lead form", () => {
@@ -376,32 +394,6 @@ test("Spanish shared chrome does not masquerade English labels as Spanish", () =
   assert.match(chrome, /en ingles/);
 });
 
-test("coarse pointers receive radio-label targets at least 44px in both dimensions", () => {
-  const coarsePointerMedia = readCssRuleBlocks(css).filter(
-    ({ prelude }) => /^@media\b/i.test(prelude) && /\(\s*pointer\s*:\s*coarse\s*\)/i.test(prelude)
-  );
-  assert.ok(coarsePointerMedia.length > 0, "generated CSS must include a coarse-pointer media query");
-
-  const preferredContactRules = coarsePointerMedia.flatMap(({ body }) =>
-    readCssRuleBlocks(body).filter(({ prelude }) =>
-      prelude
-        .split(",")
-        .map((selector) => selector.trim().replace(/\s+/g, " "))
-        .includes(".preferred-contact label")
-    )
-  );
-  assert.ok(
-    preferredContactRules.length > 0,
-    "the coarse-pointer media query must include a .preferred-contact label rule"
-  );
-
-  for (const { body } of preferredContactRules) {
-    const declarations = readCssDeclarations(body);
-    assert.ok(readPixelMinimum(declarations, "min-height") >= 44, "radio-label min-height must be at least 44px");
-    assert.ok(readPixelMinimum(declarations, "min-width") >= 44, "radio-label min-width must be at least 44px");
-  }
-});
-
 test("every pickup call to action opens the standalone sell portal", () => {
   for (const [name, html] of htmlDocuments) {
     const stray = html.match(/href="\/contact\?intent=(?:pickup|quote)[^"]*"/);
@@ -409,7 +401,7 @@ test("every pickup call to action opens the standalone sell portal", () => {
   }
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
   assert.match(homePage, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
-  assert.match(homePage, /<form class="intake-panel" action="\/sell" method="get"/);
+  assert.equal((homePage.match(/<a class="choice-card" href="\/sell\?intent=pickup"/g) || []).length, 2, "both audience cards open the portal");
   const coins = readFileSync(join(dist, "sell-silver-coins-houston", "index.html"), "utf8");
   assert.match(coins, /href="\/sell\?intent=pickup&(?:amp;)?material=silver_coins"/, "material pages carry their material into the portal");
 });

@@ -135,11 +135,14 @@ test("the generated hero keeps the stable overlay behind the streamlined commerc
   assert.match(hero, /<p class="hero-lede">See the Weight\. You Decide\.<\/p>/);
   assert.doesNotMatch(hero, /Schedule a Free Pickup/i);
   assert.match(hero, /href="\/sell\?intent=pickup">Get Paid for Gold and Silver<\/a>/);
-  assert.equal((hero.match(/<a\b/g) || []).length, 1, "the hero must carry exactly one action");
+  assert.equal((hero.match(/<a\b[^>]*class="button/g) || []).length, 1, "the hero must carry exactly one action");
+  assert.match(hero, /<a class="hero-scroll" href="#spot" aria-label="Scroll down to live prices">/, "a small scroll arrow sits at the bottom centre of the film");
+  assert.match(hero, /<button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause background video" hidden>/, "the film needs a pause control (WCAG 2.2.2)");
   assert.doesNotMatch(hero, /href="tel:/, "the call link lives in the menu and lower on the page, not in the hero");
   assert.doesNotMatch(hero, /hero-proof-rail/, "the proof points live in the band below the hero");
-  assert.match(home.slice(heroEnd), /class="trust-ledger"[\s\S]*?Houston-Based[\s\S]*?Free Pickup[\s\S]*?On-Site Weighing[\s\S]*?Weigh and Pay in One Visit/, "the four proof points must stay on the page below the hero");
-  assert.ok(home.indexOf('<form class="intake-panel"') > heroEnd, "the material intake form must begin after the closing hero");
+  assert.ok(home.indexOf('data-spot-bar') > heroEnd, "the live spot strip comes right after the film");
+  assert.doesNotMatch(home, /<form class="intake-panel"/, "the inline intake form left the home page; the two audience cards open the portal");
+  assert.match(home.slice(heroEnd), /Who Are You Selling For\?[\s\S]*?I'm Selling Personal Items[\s\S]*?I'm a Business/);
 });
 
 test("the built stylesheet isolates layered hero media with stationary overlay and responsive framing", () => {
@@ -180,7 +183,10 @@ test("the built stylesheet isolates layered hero media with stationary overlay a
 test("the compact-desktop materials panel clears the complete sticky header", () => {
   const stylesheet = readFileSync(join(dist, "style.css"), "utf8");
   const compactDesktop = stylesheet.match(/@media \(max-width: 1100px\)\s*\{([\s\S]*?)\n\}\n\n@media \(max-width: 900px\)/)?.[1] || "";
-  assert.match(compactDesktop, /:root\s*\{[^}]*--header-height:\s*7rem;/, "901-1100px must reserve the rendered 2rem utility bar plus 5rem navigation row");
+  assert.doesNotMatch(compactDesktop, /--header-height/, "the header is one bar now: its height is set once, not per breakpoint");
+  assert.match(stylesheet, /:root\s*\{[^}]*--header-height:\s*64px;[^}]*--header-tall:\s*88px;/, "State B is 64px and State A is 88px on desktop");
+  assert.match(stylesheet, /@media \(max-width: 767px\)\s*\{\s*:root\s*\{\s*--header-height:\s*56px;\s*--header-tall:\s*64px;/, "State B is 56px and State A is 64px on phones");
+  assert.doesNotMatch(stylesheet, /utility-bar/, "the old utility bar is gone");
 });
 
 // Mutation killed: the eager poster disappears instantly while the first video is still fading in.

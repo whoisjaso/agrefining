@@ -99,7 +99,7 @@ function customerFacingText(html) {
 
 test("English headers keep exact primary labels and an adjacent Materials disclosure control", () => {
   const expectedLabels = new Map([
-    ["/accepted-materials", "Materials"],
+    ["/accepted-materials", "What We Buy"],
     ["/industries", "Industries"],
     ["/service-areas", "Service Areas"],
     ["/how-it-works", "How It Works"],
@@ -111,8 +111,8 @@ test("English headers keep exact primary labels and an adjacent Materials disclo
     const disclosure = disclosureOf(html);
     assert.match(
       disclosure,
-      /<a\b[^>]*href="\/accepted-materials"[^>]*>Materials<\/a>\s*<button\b[^>]*aria-expanded="false"[^>]*aria-controls="materials-panel"[^>]*>/,
-      "Materials must remain a direct link followed by its disclosure button"
+      /<a\b[^>]*href="\/accepted-materials"[^>]*>What We Buy<\/a>\s*<button\b[^>]*aria-expanded="false"[^>]*aria-controls="materials-panel"[^>]*>/,
+      "What We Buy must remain a direct link followed by its disclosure button"
     );
     assert.equal((header.match(/id="materials-panel"/g) || []).length, 1, "the controlled panel id must be unique");
     for (const [href, label] of expectedLabels) {
@@ -178,9 +178,10 @@ test("the sitemap contains every public route once", () => {
 });
 
 test("homepage material labels use the approved purchase taxonomy", () => {
-  assert.match(home, />Sterling and Flatware<\/h3>/);
-  assert.match(home, />Industrial NDT Film<\/h3>/);
-  assert.doesNotMatch(home, />Sterling and hollowware<\/h3>/);
+  // The home page shows three metals now; the material labels live in the menu and on What We Buy.
+  assert.match(home, /class="materials-panel"[\s\S]*?>Sterling and flatware<\/a>/i);
+  assert.match(home, /class="materials-panel"[\s\S]*?>Industrial NDT film<\/a>/i);
+  assert.doesNotMatch(home, />Sterling and hollowware</);
 });
 
 test("the industrial film page explains NDT consistently and expands the term once", () => {

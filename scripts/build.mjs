@@ -316,7 +316,7 @@ const materialPages = [
     description: "Sell scrap silver jewelry in Houston. AG Refining offers clear weighing, honest pricing, free pickup, and fast payment.",
     eyebrow: "Scrap silver jewelry",
     heading: "Sell scrap silver jewelry with a clear process.",
-    intro: "AG Refining buys silver jewelry from Houston businesses and commercial accounts. Tell us what you have, and we will explain the next step.",
+    intro: "AG Refining buys silver jewelry from Houston families and businesses. Tell us what you have, and we will explain the next step.",
     image: "material-silver-jewelry-1280.webp",
     imageAlt: "Sorted silver jewelry, flatware, wire, and silver scrap",
     answerHeading: "We buy silver for its recoverable metal.",
@@ -324,12 +324,12 @@ const materialPages = [
     details: [
       ["What we review", "Sterling jewelry, broken silver items, silver findings, flatware, coins, and other silver-bearing pieces."],
       ["What to share", "Tell us the weight, visible markings, condition, source, and whether the lot is sorted or mixed."],
-      ["How pickup works", "Free pickup may be available for commercial accounts in the Houston Metro Area. We confirm the material and schedule first."]
+      ["How pickup works", "Free pickup may be available in the Houston Metro Area. We confirm the material and schedule first."]
     ],
     faqs: [
-      ["Do you buy broken silver jewelry?", "Yes. Broken or worn jewelry may qualify if it contains recoverable silver."],
+      ["Do you buy broken silver jewelry?", "Yes. We buy broken or worn jewelry that contains recoverable silver."],
       ["Do markings matter?", "Yes. Marks such as sterling or 925 can help with the first review, but the material still needs to be checked."],
-      ["Can you pick up from my business?", "Free pickup may be available for commercial accounts in the Houston Metro Area."]
+      ["Can you pick up from my business?", "Free pickup may be available in the Houston Metro Area."]
     ]
   },
   {
@@ -466,7 +466,7 @@ const materialPages = [
     ],
     materialQuery: "laboratory_silver",
     ctaHeading: "Request a laboratory material review.",
-    ctaText: "Share the material name, form, amount, labels, and safety records. We will confirm whether it qualifies."
+    ctaText: "Share the material name, form, amount, labels, and safety records, and we will give you a quote on the spot."
   },
   {
     layout: "long-material",
@@ -536,7 +536,7 @@ const materialPages = [
       "Pallet and container quantities"
     ],
     audienceHeading: "A commercial recovery program.",
-    audienceText: "We serve watch repair shops, jewelry stores, hospitals, distributors, manufacturers, recycling companies, and other approved commercial accounts.",
+    audienceText: "We serve watch repair shops, jewelry stores, hospitals, distributors, manufacturers, recycling companies, and other Houston businesses.",
     audiences: ["Watch repair shops", "Jewelry stores", "Distributors", "Commercial recyclers"],
     guardrailHeading: "Separate damaged and unknown cells.",
     guardrailText: "Do not mix silver oxide cells with lithium, alkaline, recalled, leaking, swollen, damaged, or unknown batteries. Tell us the codes, chemistry, total weight, source, storage method, and condition before pickup.",
@@ -548,13 +548,13 @@ const materialPages = [
     ],
     faqs: [
       ["Do all watch batteries contain silver?", "No. Battery chemistry and markings must be confirmed."],
-      ["Do you take mixed button cells?", "Mixed, unknown, lithium, alkaline, damaged, or leaking cells need a separate review and may not qualify."],
+      ["Do you take mixed button cells?", "Mixed, unknown, lithium, alkaline, damaged, or leaking cells need a separate review."],
       ["How should batteries be stored?", "Keep cells dry, secure, identified, and separated by chemistry. Follow the battery maker and your organization’s storage rules."],
       ["Can you pick up a commercial lot?", "Pickup may be available after the battery codes, chemistry, quantity, condition, location, and schedule are confirmed."]
     ],
     materialQuery: "silver_oxide_batteries",
     ctaHeading: "Request a battery-lot review.",
-    ctaText: "Share the battery codes, chemistry, total weight, condition, and storage method. We will confirm whether the lot qualifies."
+    ctaText: "Share the battery codes, chemistry, total weight, condition, and storage method, and we will give you a quote on the spot."
   },
   {
     path: "medical-x-ray-recycling",
@@ -604,7 +604,7 @@ const materialPages = [
       "Obsolete silver inventory and components"
     ],
     audienceHeading: "Local service for Houston business.",
-    audienceText: "We work with manufacturers, medical and laboratory teams, industrial facilities, contractors, recyclers, and other approved commercial accounts.",
+    audienceText: "We work with manufacturers, medical and laboratory teams, industrial facilities, contractors, recyclers, and other Houston businesses.",
     audiences: ["Manufacturers", "Industrial facilities", "Medical and lab teams", "Commercial recyclers"],
     guardrailHeading: "Tell us what created the material.",
     guardrailText: "Mixed, dirty, chemical, powdered, liquid, or unknown material may need a separate review. Share the source, labels, weight, condition, container, and any safety records. Do not move unknown material until the path is confirmed.",
@@ -624,7 +624,7 @@ const materialPages = [
     ],
     materialQuery: "scrap_silver",
     ctaHeading: "Sell your scrap silver with a clear plan.",
-    ctaText: "Tell us what you have, how much there is, and where it is. We will confirm whether the lot qualifies for pickup."
+    ctaText: "Tell us what you have and we will give you a quote on the spot."
   },
   {
     layout: "long-material",
@@ -656,7 +656,7 @@ const materialPages = [
     guardrailHeading: "Keep patient information and clinical waste out.",
     guardrailText: "Do not include patient records, names, extracted teeth or biological material, sharps, liquids, amalgam, or unknown clinical waste in ordinary pickup. Your practice must confirm its own privacy, retention, safety, and disposal duties before transfer.",
     reasons: [
-      ["Clear evaluation", "We explain what material qualifies and what factors affect the offer."],
+      ["Clear evaluation", "We explain what we buy and what factors affect the offer."],
       ["Market-based pricing", "Approved material is priced from confirmed precious-metal content and current market values."],
       ["Practice-friendly service", "We plan around your schedule after the material and quantity are reviewed."],
       ["Long-term support", "We can discuss one-time cleanouts and approved recurring dental-lab material."]
@@ -875,7 +875,7 @@ const industryPages = [
   answerText: "We come to Houston accounts, weigh material on-site, explain the offer, and provide fast payment when available.",
   details: [
     ["Start with the material", `Tell us what you have, the normal quantity, its condition, and whether it is a one-time lot or a repeat stream.`],
-    ["Plan the pickup", "Free pickup may be available for commercial accounts in the Houston Metro Area. We confirm the lot and schedule first."],
+    ["Plan the pickup", "Free pickup may be available in the Houston Metro Area. We confirm the lot and schedule first."],
     ["Keep the process clear", "You can see the on-site weight before payment. Final pricing depends on the confirmed material and current silver market values."]
   ],
   faqs: [
@@ -904,8 +904,8 @@ const locationPages = [
   title: `Silver Buyer in ${city}, TX | Free Pickup | AG Refining`,
   description: `Sell silver in ${city}. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment.`,
   eyebrow: "Houston Metro service",
-  heading: `${city} silver buyer for commercial accounts.`,
-  intro: `AG Refining serves ${area}. Commercial accounts can ask for free pickup, on-site weighing, and fast payment.`,
+  heading: `${city} silver buyer for homes and businesses.`,
+  intro: `AG Refining serves ${area}. Ask about free pickup, on-site weighing, and fast payment.`,
   image: `${imageBase}-1280.webp`,
   imageBase,
   imageFocus,
@@ -914,16 +914,16 @@ const locationPages = [
   artifactScale,
   imageAlt,
   answerHeading: `We come to businesses in ${city}.`,
-  answerText: "You do not have to move a large lot before you know the process. Tell us what you have, and we will confirm whether the pickup qualifies.",
+  answerText: "You do not have to move a large lot before you know the process. Tell us what you have and we will give you a quote on the spot.",
   details: [
     ["What we buy", "Scrap silver, industrial silver, dental material, silver oxide batteries, X-ray film, coins, jewelry, and other silver-bearing material."],
-    ["How pickup works", `We review the material, amount, condition, and location. If the lot qualifies, we schedule pickup in ${city}.`],
-    ["How you get paid", "We weigh material on-site and provide an offer based on the material and current silver market values. Fast payment is available when the transaction qualifies."]
+    ["How pickup works", `We review the material, amount, condition, and location. We schedule your pickup in ${city}.`],
+    ["How you get paid", "We weigh material on-site and provide an offer based on the material and current silver market values. In most transactions, we can weigh and pay in one simple transaction."]
   ],
   faqs: [
-    [`Do you pick up silver in ${city}?`, `Yes. Free pickup may be available for commercial accounts in ${city}.`],
+    [`Do you pick up silver in ${city}?`, `Yes. Free pickup may be available in ${city}.`],
     ["Do you weigh the material at my location?", "Yes. On-site weighing is available for pickups."],
-    ["Do you buy from individuals?", "AG Refining reviews individual and business inquiries, but free pickup is focused on commercial accounts."]
+    ["Do you buy from individuals?", "Yes. We buy from individuals, families, and businesses."]
   ]
 }));
 
@@ -1007,8 +1007,8 @@ const languageNote = '<small class="language-note">en ingles</small>';
 function renderMaterialsDisclosure() {
   const groups = [...new Set(materialTaxonomyPages.map(({ group }) => group))];
   return `<div class="materials-disclosure" data-materials-disclosure>
-          <a class="materials-link" href="/accepted-materials">Materials</a>
-          <button class="materials-disclosure-toggle" type="button" aria-expanded="false" aria-controls="materials-panel" aria-label="Show material pages" data-materials-disclosure-toggle></button>
+          <a class="materials-link menu-row" href="/accepted-materials">What We Buy</a>
+          <button class="materials-disclosure-toggle" type="button" aria-expanded="false" aria-controls="materials-panel" aria-label="Show material pages" data-materials-disclosure-toggle>${iconChevron}</button>
           <div class="materials-panel" id="materials-panel" data-materials-panel>
             <a class="materials-panel-all" href="/accepted-materials">All materials</a>
             ${groups.map((group) => `<section><h2>${group}</h2><ul>${materialTaxonomyPages
@@ -1019,47 +1019,73 @@ function renderMaterialsDisclosure() {
         </div>`;
 }
 
+// Header icons: 24px line drawings, 1.5px stroke, drawn in the bar's current ink.
+const icon = (paths) => `<svg class="hdr-glyph" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
+const iconPhone = icon('<path d="M6.6 3.5h2.3l1.5 4-1.9 1.4a11.5 11.5 0 0 0 6.6 6.6l1.4-1.9 4 1.5v2.3a2.1 2.1 0 0 1-2.3 2.1A16.6 16.6 0 0 1 4.5 5.8a2.1 2.1 0 0 1 2.1-2.3z"/>');
+const iconPin = icon('<path d="M12 21s6.5-5.6 6.5-11A6.5 6.5 0 0 0 5.500 10c0 5.400 6.500 11 6.500 11z"/><circle cx="12" cy="10" r="2.4"/>');
+const iconPerson = icon('<circle cx="12" cy="8.200" r="3.700"/><path d="M4.800 20.500a7.200 7.200 0 0 1 14.400 0"/>');
+const iconClose = icon('<path d="M6 6l12 12M18 6L6 18"/>');
+const iconChevron = icon('<path d="M6 9.500l6 6 6-6"/>');
+const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${siteName}, ${street}, ${cityLine}`)}`;
+
+// The site header, the same on every page: Menu on the left, the logo in the middle, icons on
+// the right. Over the home film it is transparent with white ink (State A); once the film has
+// scrolled away, and on every other page, it is a solid paper bar with navy ink (State B).
+// home-header-reveal.js drives the ramp between the two with --hdr-progress.
 function renderNav(locale = "en", homepage = false) {
   const spanish = locale === "es";
-  const links = spanish
+  const t = spanish
+    ? { menu: "Menú", open: "Menú: abrir navegación", close: "Cerrar menú", nav: "Navegación principal", call: "Llamar a AG Refining", dir: "Cómo llegar a AG Refining", account: "Cuenta", paid: "Reciba Su Pago" }
+    : { menu: "Menu", open: "Menu: open navigation", close: "Close menu", nav: "Primary navigation", call: "Call AG Refining", dir: "Get directions to AG Refining", account: "Account", paid: "Get Paid" };
+  const sell = spanish ? "/vender" : "/contact?intent=pickup";
+  const en = spanish ? ' hreflang="en"' : "";
+  const note = spanish ? ` ${languageNote}` : "";
+  const directions = `href="${directionsHref}" target="_blank" rel="noopener" data-directions data-destination="${street}, ${cityLine}" data-place="${siteName}"`;
+  const rows = spanish
     ? `
-        <a href="/accepted-materials" hreflang="en">Materiales ${languageNote}</a>
-        <a href="/industries" hreflang="en">Industrias ${languageNote}</a>
-        <a href="/service-areas" hreflang="en">Áreas de servicio ${languageNote}</a>
-        <a href="/how-it-works" hreflang="en">Cómo funciona ${languageNote}</a>
-        <a href="/about" hreflang="en">Nuestra historia ${languageNote}</a>
-        <a class="button button-primary nav-review" href="/vender">${spanishPrimaryCta} ${arrow}</a>
-        <a class="nav-call" href="tel:${phoneHref}">Llame al ${phoneDisplay}</a>`
+          <a class="menu-row menu-row-primary" href="/vender">Reciba Su Pago</a>
+          <a class="menu-row" href="/accepted-materials"${en}>Lo Que Compramos${note}</a>
+          <a class="menu-row" href="/how-it-works"${en}>Cómo Funciona${note}</a>
+          <a class="menu-row" href="/service-areas"${en}>Áreas De Servicio${note}</a>
+          <a class="menu-row" href="/industries"${en}>Industrias${note}</a>
+          <a class="menu-row" href="/about"${en}>Nuestra Historia${note}</a>
+          <a class="menu-row" href="/faq"${en}>Preguntas${note}</a>`
     : `
-        ${renderMaterialsDisclosure()}
-        <a href="/industries">Industries</a>
-        <a href="/service-areas">Service Areas</a>
-        <a href="/how-it-works">How It Works</a>
-        <a href="/about">Our Story</a>
-        <a class="button button-primary nav-review" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
-        <a class="nav-call" href="tel:${phoneHref}">Call ${phoneDisplay}</a>`;
+          <a class="menu-row menu-row-primary" href="/contact?intent=pickup">Get Paid</a>
+          ${renderMaterialsDisclosure()}
+          <a class="menu-row" href="/how-it-works">How It Works</a>
+          <a class="menu-row" href="/service-areas">Service Areas</a>
+          <a class="menu-row" href="/industries">Industries</a>
+          <a class="menu-row" href="/about">Our Story</a>
+          <a class="menu-row" href="/faq">Questions</a>`;
   return `
   <header class="site-header" data-site-header>
-    <div class="utility-bar">
-      <div class="shell utility-inner">
-        <p class="utility-address">${street}, ${cityLine}</p>
-        <div>
-          <a class="utility-phone" href="tel:${phoneHref}">${phoneDisplay}</a><span></span>
-          <a href="mailto:${email}">${email}</a><span></span>
-          ${spanish ? '<a href="/" hreflang="en"><span lang="en">English</span></a>' : '<a href="/espanol" hreflang="es">Español</a>'}
-        </div>
-      </div>
-    </div>
-    <nav class="nav shell" aria-label="${spanish ? "Navegación principal" : "Primary navigation"}">
+    <div class="hdr-bar">
+      <button class="hdr-menu" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-menu" aria-label="${t.open}"><span class="hdr-burger" aria-hidden="true"><i></i><i></i></span><span class="hdr-menu-word" data-nav-toggle-label>${t.menu}</span></button>
       <a class="brand" href="${homepage ? "#top" : spanish ? "/espanol" : "/"}" aria-label="${homepage ? "AG Refining, Back to Top" : spanish ? "Inicio de AG Refining" : "AG Refining home"}">
-        <img src="/assets/ag-mark-path.svg" alt="" width="48" height="48">
+        <img class="brand-mark brand-mark-color" src="/assets/ag-mark-path.svg" alt="" width="48" height="48">
+        <img class="brand-mark brand-mark-white" src="/assets/ag-mark-white.svg" alt="" width="48" height="48">
         <span class="brand-word"><strong>AG</strong> Refining</span>
       </a>
-      <button class="nav-toggle" type="button" data-nav-toggle hidden aria-expanded="false" aria-controls="primary-links" aria-label="${spanish ? "Menú: abrir navegación" : "Menu: open navigation"}"><span class="nav-toggle-label" data-nav-toggle-label>${spanish ? "Menú" : "Menu"}</span><span class="nav-toggle-glyph" aria-hidden="true"><i></i><i></i></span></button>
-      <div class="nav-links" id="primary-links" data-nav>${links}
+      <div class="hdr-actions">
+        <a class="hdr-cta" href="${sell}">${t.paid}</a>
+        <a class="hdr-icon" href="tel:${phoneHref}" aria-label="${t.call}">${iconPhone}</a>
+        <a class="hdr-icon hdr-icon-directions" ${directions} aria-label="${t.dir}">${iconPin}</a>
+        <a class="hdr-icon" href="/account"${en} aria-label="${t.account}">${iconPerson}</a>
       </div>
-    </nav>
-    <button class="nav-scrim" type="button" data-nav-scrim hidden aria-label="${spanish ? "Cerrar navegación" : "Close navigation"}" tabindex="-1"></button>
+    </div>
+    <div class="menu-panel" id="site-menu" data-nav hidden>
+      <button class="menu-close" type="button" data-nav-close aria-label="${t.close}">${iconClose}</button>
+      <nav class="menu-rows" aria-label="${t.nav}">${rows}
+      </nav>
+      <div class="menu-foot">
+        <a href="/account"${en}>${t.account}${note}</a>
+        <a href="tel:${phoneHref}">${spanish ? "Llame al" : "Call"} ${phoneDisplay}</a>
+        <a class="menu-foot-address" ${directions}>${street}<br>${cityLine}</a>
+        ${spanish ? '<a href="/" hreflang="en" lang="en">English</a>' : '<a href="/espanol" hreflang="es" lang="es">Español</a>'}
+      </div>
+    </div>
+    <button class="nav-scrim" type="button" data-nav-scrim hidden aria-label="${t.close}" tabindex="-1"></button>
   </header>`;
 }
 
@@ -1204,7 +1230,7 @@ function renderFooter(locale = "en", path = "") {
     <div class="shell footer-grid">
       <div class="footer-brand">
         <a class="brand" href="/espanol"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word">AG Refining</span></a>
-        <p>Compra y recogida de plata en Houston para cuentas comerciales, industriales, médicas y empresariales que califican.</p>
+        <p>Compra y recogida de plata en Houston para cuentas comerciales, industriales, médicas y empresariales.</p>
       </div>
       <div class="footer-navigation">
         ${renderFooterGroups(spanishFooterNavigationGroups, true)}
@@ -1220,7 +1246,7 @@ function renderFooter(locale = "en", path = "") {
     <div class="shell footer-grid">
       <div class="footer-brand">
         <a class="brand" href="/"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word">AG Refining</span></a>
-        <p>Houston silver buying and pickup for commercial, industrial, medical, and business accounts.</p>
+        <p>Houston gold and silver buying for individuals, families, and businesses.</p>
       </div>
       <div class="footer-navigation">
         ${renderFooterGroups(footerGroupsFor(path))}
@@ -1558,8 +1584,8 @@ function document({
     <link rel="preload" href="/assets/fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
-    <link rel="stylesheet" href="/style.css?v=20261128-media-v2">
-    ${homepage ? '<script>document.documentElement.classList.add("home-header-pending");window.__agHeaderFailOpen=setTimeout(function(){document.documentElement.classList.remove("home-header-pending","home-header-ready","home-header-revealed");document.documentElement.classList.add("home-header-solid")},1500);if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
+    <link rel="stylesheet" href="/style.css?v=20261204-porsche">
+    ${homepage ? '<script>if(!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.classList.add("hdr-live")}if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
     ${schemaTag({ "@context": "https://schema.org", "@graph": schema })}
   </head>
   <body data-design="silver-atelier"${homepage ? ' id="top"' : ""}${bodyClass ? ` class="${bodyClass}"` : ""}>
@@ -1571,8 +1597,8 @@ function document({
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
-    <script src="/site.js?v=20261128-media-v2" defer></script>
-    ${homepage ? '<script src="/home-header-reveal.js?v=20261126-header" defer></script>' : ""}
+    <script src="/site.js?v=20261204-porsche" defer></script>
+    ${homepage ? '<script src="/home-header-reveal.js?v=20261204-porsche" defer></script>' : ""}
     ${homepage ? '<script type="module" src="/home-loader.js?v=20260813-loader"></script>' : ""}
     ${chrome ? '<script type="module" src="/materials-disclosure.js?v=20260810-materials"></script>' : ""}
     ${moduleScripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n    ")}
@@ -1592,7 +1618,7 @@ function withFormAnchor(html, locale = "en") {
 // Full-bleed map band. One static, muted street map image kept in the repo (no map service, no key),
 // a CSS pin, the address, and a Get Directions action. site.js points the links at the visitor's own
 // maps app: Apple Maps on iPhone, iPad and Mac, a geo: link on Android, Google Maps elsewhere.
-function renderMapBand() {
+function renderMapBand({ home = false } = {}) {
   const destination = `${street}, ${cityLine}`;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${siteName}, ${destination}`)}`;
   return `<section class="location-section map-band" aria-labelledby="map-band-title">
@@ -1604,12 +1630,14 @@ function renderMapBand() {
       <span class="map-band-pin" aria-hidden="true"></span>
     </a>
     <div class="map-band-card">
-      <p class="eyebrow">Visit</p>
-      <h2 id="map-band-title">Near Hobby Airport</h2>
+      ${home ? "" : '<p class="eyebrow">Visit</p>'}
+      <h2 id="map-band-title">${home ? "Visit Us Near Hobby Airport." : "Near Hobby Airport"}</h2>
       <address>${street}<br>${cityLine}</address>
       <p class="map-band-hours">${hoursLine}</p>
-      <a class="button button-primary" href="${directions}" target="_blank" rel="noopener" data-directions data-destination="${destination}" data-place="${siteName}">Get Directions ${arrow}</a>
-      <a class="phone-link map-band-call" href="tel:${phoneHref}">Call ${phoneDisplay}</a>
+      ${home
+        ? `<div class="map-band-actions"><a class="button button-primary" href="tel:${phoneHref}">Call ${phoneDisplay}</a><a class="button button-secondary" href="${directions}" target="_blank" rel="noopener" data-directions data-destination="${destination}" data-place="${siteName}">Get Directions</a></div>`
+        : `<a class="button button-primary" href="${directions}" target="_blank" rel="noopener" data-directions data-destination="${destination}" data-place="${siteName}">Get Directions ${arrow}</a>
+      <a class="phone-link map-band-call" href="tel:${phoneHref}">Call ${phoneDisplay}</a>`}
       <p class="location-note">Please call before visiting.</p>
     </div>
     <p class="map-band-credit">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>
@@ -1675,7 +1703,14 @@ const fourSteps = [
   ["Contact Us", "Call or send the short form. Tell us what you have: gold, silver, platinum, coins, or business material."],
   ["Schedule", "Pick a time to bring it to the shop, or a pickup time for a larger lot."],
   ["Weigh & Pay", `We weigh it in front of you and price it at the live market. ${payLine}`],
-  ["We Come to You", "For larger lots and business accounts, we pick up at your home, office, or facility in the Houston Metro Area."]
+  ["We Come to You", "For larger lots, we pick up at your home, office, or facility in the Houston Metro Area."]
+];
+// The home page keeps each step to one short line; How It Works carries the full copy.
+const fourStepShort = [
+  "Call or send the short form.",
+  "Pick a time that suits you.",
+  "See the weight. Get paid.",
+  "We pick up larger lots."
 ];
 // The accepted metals matrix: a plain yes or no, right on the page.
 const acceptedMatrix = [
@@ -1700,7 +1735,7 @@ function renderAcceptedMatrix() {
 function renderSpotBar(locale = "en") {
   const es = locale === "es";
   const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
-  return `<section class="spot-bar" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
+  return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
     <div class="shell spot-inner">
       <p class="spot-title">${es ? "Precio Spot" : "Live Spot"}<span>${es ? "USD / Onza" : "USD Per Ounce"}</span></p>
       <ul class="spot-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
@@ -1711,7 +1746,7 @@ function renderSpotBar(locale = "en") {
 const homeFaqs = [
   ["Where can I sell silver in Houston near Hobby Airport?", `AG Refining buys silver at ${street}, ${cityLine}, near William P. Hobby Airport. Hours are ${hoursLine}. Please call ${phoneDisplay} before visiting.`],
   ["What types of customers does AG Refining serve?", "We buy silver from individuals, families, and estates, and we work with commercial, industrial, medical, educational, manufacturing, and recycling businesses throughout the Houston Metro Area."],
-  ["Do you offer free pickup?", "Yes. We provide free pickup throughout the Houston Metro Area for commercial and industrial accounts."],
+  ["Do you offer free pickup?", "Yes. Free pickup may be available throughout the Houston Metro Area for larger lots."],
   ["Do you weigh materials on-site?", "Yes. We perform on-site weighing for pickups so you can see the weight before payment."],
   ["Do you buy gold and platinum too?", "Yes. We buy gold jewelry, gold coins, gold and silver charms, scrap gold, and platinum and palladium, along with silver."],
   ["When do I get paid?", `${payLine} Lots that need a lab assay are paid when the result is back.`],
@@ -1747,227 +1782,55 @@ const home = `
         </div>
       </div>
     </div>
+    <a class="hero-scroll" href="#spot" aria-label="Scroll down to live prices"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4.500v15M5.500 13l6.500 6.500 6.500-6.500"/></svg></a>
+    <button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause background video" hidden><svg class="hero-pause-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 6h2.500v12H8zM13.500 6H16v12h-2.500z"/></svg><svg class="hero-play-icon" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9 6.200v11.600L18 12z"/></svg></button>
   </section>
 
   ${renderSpotBar("en")}
 
-  <section class="hero-intake-section" aria-labelledby="hero-intake-title">
+  <section class="section home-who" aria-labelledby="who-title">
+    <div class="shell home-narrow">
+      <header class="home-head"><h2 id="who-title">Who Are You Selling For?</h2><p>Pick one. We take it from there.</p></header>
+      <div class="choice-cards">
+        <a class="choice-card" href="/contact?intent=pickup" data-card-cta><div class="choice-copy"><b>I'm Selling Personal Items</b><small>Flatware, jewelry, coins, estate.</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="choice-card" href="/contact?intent=pickup" data-card-cta><div class="choice-copy"><b>I'm a Business</b><small>Dental, labs, jewelers, imaging.</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section home-metals" aria-labelledby="metals-title">
     <div class="shell">
-      <form class="intake-panel" action="/contact" method="get" data-reveal>
-        <input type="hidden" name="intent" value="pickup">
-        <p class="hero-review-label">Start Here</p>
-        <h2 id="hero-intake-title">What Are You Selling?</h2>
-        <p>Choose the closest type. We will review the details and confirm the next step.</p>
-        <label for="hero-material">Material type
-          <select id="hero-material" name="material" required>
-            <option value="">Select a material</option>
-            <option value="gold">Gold</option>
-            <option value="scrap_silver">Silver</option>
-            <option value="platinum">Platinum or palladium</option>
-            <option value="silver_coins">Coins and bars</option>
-            <option value="industrial_silver">Industrial silver</option>
-            <option value="dental_material">Dental material</option>
-            <option value="silver_oxide_batteries">Watch batteries</option>
-            <option value="xray_film">X-ray film</option>
-            <option value="unknown">Not sure</option>
-          </select>
-        </label>
-        <button class="button button-primary" type="submit">${primaryCta} ${arrow}</button>
-      </form>
-    </div>
-  </section>
-
-  <div class="trust-ledger">
-    <div class="shell trust-line-inner trust-line-four">
-      <p>Houston-based</p>
-      <p>Free pickup</p>
-      <p>On-site weighing</p>
-      <p>Weigh and pay in one visit</p>
-    </div>
-  </div>
-
-  <section class="section answer-home">
-    <div class="shell answer-home-grid">
-      <div><p class="eyebrow">Houston's Trusted Gold and Silver Buyer</p><h2>Sell Gold, Silver And Platinum With Confidence.</h2></div>
-      <div>
-        <p class="answer-lede">Experience, honesty, and service matter when you sell precious metal.</p>
-        <p>AG Refining is a family-owned gold and silver buyer based at ${street}, ${cityLine}. We buy gold jewelry, gold coins, platinum, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from commercial, industrial, medical, and educational accounts across the Houston Metro Area.</p>
-        <p>AG Refining makes the process simple. We help with small commercial lots and large industrial loads. You see the weight, hear the offer, and choose what happens next.</p>
-        <div class="inline-actions">
-          <a class="text-link" href="/how-it-works">See how it works ${arrow}</a>
-          <a class="text-link" href="/about">Meet the family ${arrow}</a>
-        </div>
+      <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>
+      <div class="metal-trio">
+        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Au</div><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
+        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Ag</div><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
+        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Pt</div><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
       </div>
     </div>
   </section>
 
-  <section class="section metals-featured" aria-labelledby="metals-title">
-    <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">What We Buy</p><h2 id="metals-title">Gold, Silver and Platinum.</h2></div>
-        <p class="section-intro-small">Every metal is weighed in front of you and priced at the live market price per troy ounce.</p>
-      </div>
-      <div class="metal-cards">
-        <article class="metal-card metal-gold">
-          <p class="metal-symbol" aria-hidden="true">Au</p><h3>Gold</h3>
-          <ul><li>Gold jewelry, chains, and rings</li><li>Gold coins and bars</li><li>Gold and silver charms</li><li>Class rings and dental gold</li></ul>
-          <a class="text-link" href="/gold-buyer-houston">Sell gold ${arrow}</a>
-        </article>
-        <article class="metal-card metal-silver">
-          <p class="metal-symbol" aria-hidden="true">Ag</p><h3>Silver</h3>
-          <ul><li>Sterling flatware and tea sets</li><li>Silver coins and bars</li><li>Scrap and industrial silver</li><li>X-ray film and watch batteries</li></ul>
-          <a class="text-link" href="/houston-silver-buyer">Sell silver ${arrow}</a>
-        </article>
-        <article class="metal-card metal-platinum">
-          <p class="metal-symbol" aria-hidden="true">Pt</p><h3>Platinum Group Metals</h3>
-          <ul><li>Platinum jewelry</li><li>Platinum and palladium coins and bars</li><li>Dental and lab alloys</li><li>Industrial platinum group metals</li></ul>
-          <a class="text-link" href="#refining">See refining ${arrow}</a>
-        </article>
-      </div>
-      <div class="karat-strip" aria-labelledby="karat-title">
-        <h3 id="karat-title">Gold Content By Karat</h3>
-        <ol class="karat-list">
-          <li><b>24K</b><span>99.9% Gold</span></li>
-          <li><b>22K</b><span>91.7% Gold</span></li>
-          <li><b>18K</b><span>75.0% Gold</span></li>
-          <li><b>14K</b><span>58.5% Gold</span></li>
-          <li><b>10K</b><span>41.7% Gold</span></li>
-        </ol>
-        <p>Look for the stamp inside a ring band or near a clasp. No stamp? We test it before any offer.</p>
+  <section class="section home-steps" aria-labelledby="steps-title">
+    <div class="shell home-split">
+      <header class="home-head"><h2 id="steps-title">Four Simple Steps.</h2><p>${payLine}</p></header>
+      <div class="process-steps step-rows">
+        ${fourSteps.map(([h, p], i) => `<article><span>0${i + 1}</span><div><h3>${h}</h3><p>${fourStepShort[i]}</p></div></article>`).join("")}
       </div>
     </div>
   </section>
 
-  <section class="section refining-section" id="refining" aria-labelledby="refining-title">
-    <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">Refining</p><h2 id="refining-title">Silver, Gold And PGM Refining.</h2></div>
-        <p class="section-intro-small">From a single ring to a business lot, we confirm the metal and its content before we pay.</p>
-      </div>
-      <div class="refining-grid">
-        <div class="refining-columns">
-          <article><h3>Silver Refining</h3><p>Sterling, coin silver, bars, flake, solder, contacts, X-ray and NDT film, and silver oxide batteries from homes, shops, labs, and plants.</p></article>
-          <article><h3>Gold Refining</h3><p>Karat jewelry, scrap gold, dental gold, and gold-bearing shop scrap, paid on confirmed gold content.</p></article>
-          <article><h3>PGM Refining</h3><p>Platinum and palladium jewelry, bars, dental and lab alloys, and industrial material, paid on confirmed content.</p></article>
-        </div>
-        <div class="refining-matrix"><h3>Accepted Metals</h3>${renderAcceptedMatrix()}</div>
-      </div>
-    </div>
-  </section>
+  ${renderMapBand({ home: true })}
 
-  <section class="section material-editorial">
-    <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">Materials We Buy</p><h2>Start with What You Have.</h2></div>
-        <p class="section-intro-small">Each page explains what to share and how pickup works.</p>
-      </div>
-      <div class="featured-materials-grid">
-        ${featuredMaterials.map(([name, path, copy]) => {
-          const page = allServicePagesByPath.get(path);
-          if (!page?.imageBase) throw new Error(`Missing featured material image for ${path}`);
-          return `<a class="material-row" href="/${path}" data-reveal>
-          ${renderMaterialPicture({
-            basename: page.imageBase,
-            alt: `${name} prepared for review`,
-            focus: page.imageFocus || "50% 50%",
-            className: "featured-material-image",
-            sizes: "(max-width: 700px) calc(100vw - 2rem), (max-width: 900px) calc(100vw - 6rem), (max-width: 1200px) 48vw, 38rem"
-          })}
-          <div class="featured-material-copy"><h3>${name}</h3><p>${copy}</p><strong>View material ${arrow}</strong></div>
-        </a>`;
-        }).join("")}
-      </div>
-    </div>
-  </section>
-
-  <section class="section assay-process">
-    <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">A Simple Process</p><h2>Four Simple Steps.</h2></div>
-        <p class="section-intro-small">${payLine}</p>
-      </div>
-      <div class="process process-steps process-four" data-reveal>
-        ${fourSteps.map(([h, p], i) => `<article><span>0${i + 1}</span><h3>${h}</h3><p>${p}</p></article>`).join("")}
-      </div>
-      <a class="button button-secondary process-link" href="/how-it-works">See the full process ${arrow}</a>
-    </div>
-  </section>
-
-  <section class="facility-feature">
-    <div class="industrial-feature-grid">
-      <div class="industrial-feature-media">
-        <picture class="industrial-feature-picture"><source media="(max-width: 700px)" srcset="/assets/v2/hero-home-mobile-720.webp 720w, /assets/v2/hero-home-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/hero-home-1600.webp" srcset="/assets/v2/hero-home-800.webp 800w, /assets/v2/hero-home-1600.webp 1600w, /assets/v2/hero-home-2400.webp 2400w" sizes="100vw" alt="Sterling flatware and silver pieces on dark blue velvet" width="1600" height="900" loading="lazy" decoding="async"></picture>
-      </div>
-      <div class="industrial-feature-copy" data-reveal>
-        <p class="eyebrow">Why Businesses Choose AG Refining</p>
-        <h2>We Come to Your Facility.</h2>
-        <p>Houston accounts save time and avoid the trouble of moving valuable material before the process is clear.</p>
-        <ul class="plain-checks">
-          <li>Family-owned, Houston-based company</li>
-          <li>Free pickup for accounts</li>
-          <li>On-site weighing you can see</li>
-          <li>Honest, market-based pricing</li>
-          <li>Weigh and pay in one simple transaction, in most cases</li>
-          <li>Commercial and industrial accounts welcome</li>
-        </ul>
-        <a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section industry-index">
-    <div class="shell">
-      <div class="section-title-row">
-        <div><p class="eyebrow">Industries We Serve</p><h2>Built for Business Accounts.</h2></div>
-        <p class="section-intro-small">AG Refining works with organizations that create or store silver-bearing material.</p>
-      </div>
-      <div class="related-grid">
-        ${industryPages.slice(0, 6).map((page) => `<a class="related-card" href="/${page.path}"><span>Industry Page</span><h3>${page.heading.replace(" in Houston", "")}</h3><p>${page.intro}</p><b>${arrow}</b></a>`).join("")}
-      </div>
-    </div>
-  </section>
-
-  <section class="section service-area-section">
-    <div class="shell service-area-layout">
-      <div>
-        <p class="eyebrow">Serving the Houston Metro Area</p>
-        <h2>Local Pickup Across Southeast Texas.</h2>
-        <p>We serve Houston, Pearland, Pasadena, Sugar Land, Katy, Cypress, Spring, The Woodlands, Conroe, Humble, Baytown, League City, Friendswood, Missouri City, Richmond, Rosenberg, Tomball, Bellaire, Deer Park, La Porte, Texas City, Galveston, and nearby communities.</p>
-        <a class="button button-secondary" href="/service-areas">View service areas ${arrow}</a>
-      </div>
-      <div class="service-area-links">
-        ${locationPages.map((page) => `<a href="/${page.path}">${page.city} Silver Buyer ${arrow}</a>`).join("")}
-      </div>
-    </div>
-  </section>
-
-  <section class="section provenance-story">
-    <div class="shell legacy-editorial">
-      <div><p class="legacy-number">Ag</p><p class="legacy-caption">The Stevens Family</p></div>
-      <div>
-        <p class="eyebrow">A Family Legacy</p>
-        <blockquote>“My father taught us the importance of honesty, hard work, and respect.”</blockquote>
-        <cite>Dennis Stevens</cite>
-        <p>John Stevens built his name by treating customers fairly. Dennis carries that lesson into every silver transaction today.</p>
-        <a class="text-link" href="/about">Read the family story ${arrow}</a>
-      </div>
-    </div>
-  </section>
-
-  ${renderMapBand()}
-
-  <section class="section faq-section">
-    <div class="shell faq-grid">
-      <div><p class="eyebrow">Common Questions</p><h2>Clear Answers Before Pickup.</h2></div>
+  <section class="section faq-section home-faq" aria-labelledby="faq-title">
+    <div class="shell home-split">
+      <header class="home-head"><h2 id="faq-title">Questions.</h2><p>Short answers before you visit or call.</p></header>
       ${faqMarkup(homeFaqs)}
     </div>
   </section>
 
   <section class="conversion-band">
     <div class="shell" data-reveal>
-      <p class="eyebrow">Ready To Sell Gold, Silver Or Platinum?</p>
       <h2>Let Us Come to You.</h2>
-      <p>Tell us what you have, how much there is, and where it is located. We will confirm whether the lot qualifies for free pickup.</p>
+      <p>Tell us what you have and we will give you a quote on the spot.</p>
       <div class="hero-actions hero-actions-center">
         <a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a>
       </div>
@@ -1982,6 +1845,28 @@ writeFileSync(join(out, "index.html"), document({
   bodyClass: "home-page",
   pageSchema: [faqSchema(homeFaqs)],
   materialGuide: false
+}));
+
+// The Account icon in the header lands here. There is no customer login, so the page is two
+// plain choices and a quiet staff link. It is noindex and stays out of the sitemap.
+mkdirSync(join(out, "account"), { recursive: true });
+writeFileSync(join(out, "account", "index.html"), document({
+  title: "Account | AG Refining",
+  description: "Request a pickup or call AG Refining in Houston.",
+  path: "account",
+  robots: "noindex,follow",
+  materialGuide: false,
+  bodyClass: "account-page",
+  content: `<section class="section account-section" aria-labelledby="account-title">
+    <div class="shell home-narrow">
+      <header class="home-head"><h1 id="account-title">Welcome.</h1><p>How can we help today?</p></header>
+      <div class="choice-cards">
+        <a class="choice-card" href="/contact?intent=pickup" data-card-cta><div class="choice-copy"><b>Request a Pickup</b><small>Tell us what you have.</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+        <a class="choice-card" href="tel:${phoneHref}" data-card-cta><div class="choice-copy"><b>Call Us</b><small>${phoneDisplay}</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
+      </div>
+      <p class="account-team"><a href="/owner">Team Sign In</a></p>
+    </div>
+  </section>`
 }));
 
 function servicePage(page) {
@@ -2051,7 +1936,7 @@ function servicePage(page) {
         <div class="related-grid editorial-index">${related.map((item) => `<a class="related-card" href="/${item.path}"><span>${item.eyebrow}</span><h3>${item.heading}</h3><p>${item.intro}</p><b>${arrow}</b></a>`).join("")}</div>
       </div>
     </section>
-    <section class="conversion-band"><div class="shell" data-reveal><p class="eyebrow">Start with the material</p><h2>Schedule a Houston pickup.</h2><p>Tell us what you have and where it is. We will confirm whether the lot qualifies.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
+    <section class="conversion-band"><div class="shell" data-reveal><p class="eyebrow">Start with the material</p><h2>Schedule a Houston pickup.</h2><p>Tell us what you have and we will give you a quote on the spot.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
   const dir = join(out, page.path);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "index.html"), document({
@@ -2217,7 +2102,7 @@ function coinServicePage(page) {
 function longMaterialPage(page) {
   const process = [
     ["Share the material", "Tell us what it is, how much you have, its condition, and where it is stored."],
-    ["Complete the review", "We confirm the records, handling needs, and whether the lot qualifies."],
+    ["Complete the review", "We confirm the records and handling needs."],
     ["Plan the service", "If approved, we set the evaluation, pickup, weighing, and timing."],
     ["Review the offer", "You decide after we explain the confirmed material, market-based offer, and payment terms."]
   ];
@@ -2306,7 +2191,7 @@ function longMaterialPage(page) {
       <div class="shell">
         <div class="section-title-row">
           <div><p class="eyebrow">How it works</p><h2>Four steps. No guesswork.</h2></div>
-          <p class="section-intro-small">Pickup, on-site weighing, and prompt payment are available when the approved material, account, location, and schedule qualify.</p>
+          <p class="section-intro-small">Pickup, on-site weighing, and prompt payment are available for most materials, locations, and schedules.</p>
         </div>
         <ol class="material-process">
           ${process.map(([heading, text], index) => `<li><span>${String(index + 1).padStart(2, "0")}</span><div><h3>${heading}</h3><p>${text}</p></div></li>`).join("")}
@@ -2481,8 +2366,8 @@ function xrayHubPage(page) {
 function houstonHubPage(page) {
   const advantages = [
     "Family-owned and Houston-based",
-    "Free pickup for accounts",
-    "We come to your facility",
+    "Free pickup for larger lots",
+    "We come to you",
     "On-site weighing when available",
     "Prompt payment for approved sales",
     "Honest, market-based pricing",
@@ -2505,7 +2390,7 @@ function houstonHubPage(page) {
   const process = [
     ["Contact AG Refining", "Tell us the material, amount, condition, and location."],
     ["Confirm the material", "We review the details and any records needed for safe handling."],
-    ["Schedule service", "If the lot qualifies, we plan the pickup or evaluation."],
+    ["Schedule service", "We plan the pickup or evaluation."],
     ["Review the weight and offer", "Lots can be weighed on-site before you accept."],
     ["Get paid", "Payment timing is confirmed with the approved offer and transaction."]
   ];
@@ -2540,9 +2425,9 @@ function houstonHubPage(page) {
     <section class="section houston-advantages-section">
       <div class="shell material-types-layout">
         <div class="material-types-intro">
-          <p class="eyebrow">Why businesses choose AG Refining</p>
-          <h2>Houston service built around your facility.</h2>
-          <p>We focus on clear facts, professional handling, and a process your team can understand.</p>
+          <p class="eyebrow">Why customers choose AG Refining</p>
+          <h2>Houston service built around you.</h2>
+          <p>We focus on clear facts, professional handling, and a process anyone can understand.</p>
         </div>
         <ul class="material-types-list">${advantages.map((item) => `<li><span aria-hidden="true"></span>${item}</li>`).join("")}</ul>
       </div>
@@ -2619,7 +2504,7 @@ allServicePages.forEach((page) => {
   servicePage(page);
 });
 
-function taxonomyPage({ path, title, description, eyebrow, heading, intro, items }) {
+function taxonomyPage({ path, title, description, eyebrow, heading, intro, items, extra = "" }) {
   const firstRegularIndex = items.findIndex((item) => !item.featured);
   const cards = items.map((item, index) => {
     const page = item.page || item;
@@ -2644,6 +2529,7 @@ function taxonomyPage({ path, title, description, eyebrow, heading, intro, items
   const content = `
     <section class="page-hero page-intro"><div class="shell">${breadcrumbs([["Home", "/"], [eyebrow, null]])}<div class="page-intro-grid"><div><p class="eyebrow">${eyebrow}</p><h1>${heading}</h1></div><p>${intro}</p></div></div></section>
     <section class="section decision-section"><div class="shell"><div class="editorial-index taxonomy-grid">${cards}</div></div></section>
+    ${extra}
     <section class="conversion-band"><div class="shell"><p class="eyebrow">Not sure?</p><h2>Tell us what you have.</h2><p>We will help you find the right material page and pickup path.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
   const dir = join(out, path);
   mkdirSync(dir, { recursive: true });
@@ -2668,18 +2554,18 @@ function serviceAreasPage() {
   const content = `
     <section class="page-hero page-intro service-area-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Service areas", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Service areas</p><h1>Silver pickup across the Houston Metro Area.</h1></div><p>Free pickup may be available for commercial and industrial accounts. Choose your closest service area.</p></div></div></section>
     <section class="section service-artifacts-section" aria-labelledby="featured-service-areas"><div class="shell">
-      <div class="service-artifacts-heading"><h2 id="featured-service-areas">Choose your <span class="service-area-heading-emphasis">service area</span>.</h2><p>Each local route keeps the same clear weighing, offer, and qualification process.</p></div>
+      <div class="service-artifacts-heading"><h2 id="featured-service-areas">Choose your <span class="service-area-heading-emphasis">service area</span>.</h2><p>Each local route keeps the same clear weighing, offer, and payment process.</p></div>
       <div class="city-artifact-field" data-featured-service-areas>${cityArtifacts}</div>
     </div></section>
     <section class="section service-coverage" aria-labelledby="service-coverage-title"><div class="shell service-coverage-grid">
-      <div><h2 id="service-coverage-title">Houston Metro coverage</h2><p>Free pickup may be available for commercial accounts. We confirm the material, location, and schedule first.</p></div>
+      <div><h2 id="service-coverage-title">Houston Metro coverage</h2><p>Free pickup may be available. We confirm the material, location, and schedule first.</p></div>
       <ul data-service-coverage>${serviceCoverageLinks.map(([city, href]) => `<li><a href="${href}">${city}</a></li>`).join("")}</ul>
     </div></section>
     <section class="section service-coverage" aria-labelledby="southeast-areas-title"><div class="shell service-coverage-grid">
       <div><h2 id="southeast-areas-title">Near our Hobby Airport office</h2><p>Directions, landmarks, and local answers for the areas closest to 9125 Airport Blvd.</p></div>
       <ul>${areaPages.map((page) => `<li><a href="/${page.path}">${page.heading}</a></li>`).join("")}</ul>
     </div></section>
-    <section class="conversion-band"><div class="shell"><h2>Tell us where the material is.</h2><p>We will confirm whether the lot and location qualify for pickup.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
+    <section class="conversion-band"><div class="shell"><h2>Tell us where the material is.</h2><p>Tell us what you have and we will give you a quote on the spot.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
   const path = "service-areas";
   mkdirSync(join(out, path), { recursive: true });
   writeFileSync(join(out, path, "index.html"), document({
@@ -2697,8 +2583,27 @@ taxonomyPage({
   description: "See the scrap silver, X-ray film, silver oxide batteries, coins, jewelry, dental material, and industrial silver AG Refining reviews.",
   eyebrow: "Materials",
   heading: "We purchase.",
-  intro: "Choose the closest material. Each page explains what to share, what may qualify, and how pickup works.",
-  items: materialTaxonomyPages
+  intro: "Choose the closest material. Each page explains what to share, what we buy, and how pickup works.",
+  items: materialTaxonomyPages,
+  extra: `<section class="section refining-section" id="refining" aria-labelledby="refining-title">
+      <div class="shell">
+        <div class="section-title-row"><div><h2 id="refining-title">Accepted Metals.</h2></div><p class="section-intro-small">A plain yes or no for the things people ask about most.</p></div>
+        <div class="refining-grid">
+          <div class="karat-strip" aria-labelledby="karat-title">
+            <h3 id="karat-title">Gold Content By Karat</h3>
+            <ol class="karat-list">
+              <li><b>24K</b><span>99.9% Gold</span></li>
+              <li><b>22K</b><span>91.7% Gold</span></li>
+              <li><b>18K</b><span>75.0% Gold</span></li>
+              <li><b>14K</b><span>58.5% Gold</span></li>
+              <li><b>10K</b><span>41.7% Gold</span></li>
+            </ol>
+            <p>Look for the stamp inside a ring band or near a clasp. No stamp? We test it before any offer.</p>
+          </div>
+          <div class="refining-matrix"><h3>What We Buy</h3>${renderAcceptedMatrix()}</div>
+        </div>
+      </div>
+    </section>`
 });
 
 taxonomyPage({
@@ -2855,9 +2760,9 @@ writeFileSync(join(out, "contact", "index.html"), document({
 }));
 
 const spanish = `
-  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("espanol")}<div class="shell"><nav class="breadcrumbs" aria-label="Migas de pan"><ol><li><a href="/" hreflang="en">Inicio ${languageNote}</a></li><li>Español</li></ol></nav><div class="page-intro-grid"><div><p class="eyebrow">Servicio en español</p><h1>Venda su plata en Houston.</h1></div><p>AG Refining ofrece recogida gratis para cuentas comerciales que califican, pesaje en su local y precios claros.</p></div></div></section>
+  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("espanol")}<div class="shell"><nav class="breadcrumbs" aria-label="Migas de pan"><ol><li><a href="/" hreflang="en">Inicio ${languageNote}</a></li><li>Español</li></ol></nav><div class="page-intro-grid"><div><p class="eyebrow">Servicio en español</p><h1>Venda su plata en Houston.</h1></div><p>AG Refining ofrece recogida gratis, pesaje en su local y precios claros.</p></div></div></section>
   <section class="section"><div class="shell spanish-materials">
-    <article><h2>Recogida</h2><p>Cuéntenos qué material tiene, cuánto pesa y dónde está. Confirmaremos si la recogida califica.</p></article>
+    <article><h2>Recogida</h2><p>Cuéntenos qué material tiene, cuánto pesa y dónde está. Le daremos una cotización en el momento.</p></article>
     <article><h2>Pesaje</h2><p>Pesamos el material en su presencia para que pueda ver el peso antes del pago.</p></article>
     <article><h2>Condiciones de pago</h2><p>El plazo de pago se confirma con la oferta y depende del material aprobado y de la transacción.</p></article>
     <article><h2>Llame primero</h2><p>No envíe material ni visite sin confirmar el siguiente paso. Llame al ${phoneDisplay}.</p></article>
@@ -2866,7 +2771,7 @@ const spanish = `
 mkdirSync(join(out, "espanol"), { recursive: true });
 writeFileSync(join(out, "espanol", "index.html"), document({
   title: "Comprador de Plata en Houston | AG Refining",
-  description: "Venda plata en Houston con AG Refining. Recogida gratis para cuentas que califican, pesaje en su local y precios claros.",
+  description: "Venda plata en Houston con AG Refining. Recogida gratis, pesaje en su local y precios claros.",
   path: "espanol",
   lang: "es",
   content: spanish
@@ -2904,7 +2809,7 @@ function collectFaqs(label, intro, sources) {
   if (items.length) faqGroups.push({ label, intro, items });
 }
 collectFaqs("General questions", "How AG Refining works with Houston accounts.", [homeFaqs, allServicePagesByPath.get("houston-silver-buyer").faqs]);
-collectFaqs("Material questions", "What qualifies, what to share, and how each material is reviewed.", materialPages);
+collectFaqs("Material questions", "What we buy, what to share, and how we review it.", materialPages);
 collectFaqs("Industry questions", "How hospitals, dental labs, manufacturers, universities, and energy companies work with us.", industryPages);
 collectFaqs("Service area questions", "Pickup coverage across the Houston Metro Area.", locationPages.filter((page) => page.path !== "houston-silver-buyer"));
 const allFaqItems = faqGroups.flatMap((group) => group.items);
@@ -2914,7 +2819,7 @@ const quickFacts = [
   ["Where AG Refining is located", `${street}, ${cityLine}. Call first before shipping or visiting so we can confirm the material, pickup option, and next step.`],
   ["How to reach AG Refining", `Phone ${phoneDisplay} or email ${email}. Service is available in English and Spanish.`],
   ["Who runs AG Refining", "AG Refining is run by the Stevens family. Owner Dennis Stevens returned to silver refining after years of family experience in the trade."],
-  ["Where AG Refining picks up", `Free pickup may be available for commercial accounts in ${serviceCities.slice(0, -1).join(", ")}, and ${serviceCities.at(-1)}.`],
+  ["Where AG Refining picks up", `Free pickup may be available in ${serviceCities.slice(0, -1).join(", ")}, and ${serviceCities.at(-1)}.`],
   ["How pricing works", "Offers depend on the confirmed material, recoverable silver, weight, condition, and current silver market values. Payment timing is confirmed with the offer."]
 ];
 
@@ -2926,7 +2831,7 @@ const faqContent = `
     <div class="detail-copy">${quickFacts.map(([heading, text]) => `<article><h3>${heading}</h3><p>${text}</p></article>`).join("")}</div>
   </div></section>
   ${faqGroups.map((group) => `<section class="section faq-section"><div class="shell faq-grid"><div><p class="eyebrow">${group.label}</p><h2>${group.intro}</h2></div>${faqMarkup(group.items)}</div></section>`).join("")}
-  <section class="conversion-band"><div class="shell"><p class="eyebrow">Still have a question?</p><h2>Tell us what silver you have.</h2><p>We will confirm whether the lot qualifies and explain the next step.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
+  <section class="conversion-band"><div class="shell"><p class="eyebrow">Still have a question?</p><h2>Tell us what silver you have.</h2><p>Tell us what you have and we will give you a quote on the spot.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
 mkdirSync(join(out, "faq"), { recursive: true });
 writeFileSync(join(out, "faq", "index.html"), document({
   title: "Silver Selling FAQ | Houston Silver Buyer Questions | AG Refining",
@@ -3035,7 +2940,7 @@ const guidePaths = ["guides", ...guides.map((g) => g.path), ...builtPendingPages
 // crawlers, answer engines, and people can reach any page in one hop.
 const siteIndexGroups = [
   ["Core pages", "Start here.", [["Home", "/"], ["Materials We Buy", "/accepted-materials"], ["Industries We Serve", "/industries"], ["Service Areas", "/service-areas"], ["How It Works", "/how-it-works"], ["Our Story", "/about"], ["FAQ", "/faq"], ["Contact and Pickup", "/contact"], ["Español", "/espanol"], ["Privacy", "/privacy"]]],
-  ["Material pages", "Each page explains what qualifies and how pickup works.", materialPages.map((page) => [page.title.split(" | ")[0], `/${page.path}`])],
+  ["Material pages", "Each page explains what we buy and how pickup works.", materialPages.map((page) => [page.title.split(" | ")[0], `/${page.path}`])],
   ["Industry pages", "Silver service by the kind of business you run.", industryPages.map((page) => [page.heading, `/${page.path}`])],
   ["Service area pages", "Pickup routes across the Houston Metro Area.", [...locationPages.map((page) => [`${page.city} silver buyer`, `/${page.path}`]), ...areaPages.map((page) => [`${page.city} silver buyer`, `/${page.path}`])]],
   ["Guides", "Sourced answers for sellers and businesses.", [["All Guides", "/guides"], ...guides.map((g) => [g.heading, `/${g.path}`]), ...builtPendingPages.map((p) => [p.heading, `/${p.path}`])]],
@@ -3095,7 +3000,7 @@ const llmsHeader = [
   `- Website: ${siteUrl}/`,
   "- Languages: English and Spanish",
   `- Service area: ${serviceCities.join(", ")}, and nearby Houston Metro communities`,
-  "- Customers: commercial, industrial, medical, dental, educational, manufacturing, recycling, and other approved accounts; individual inquiries are reviewed, but free pickup is focused on commercial accounts",
+  "- Customers: commercial, industrial, medical, dental, educational, manufacturing, recycling, and other businesses, plus individuals and families",
   "- Metals: gold (jewelry, coins, bars, charms, dental and scrap gold), silver, platinum, and palladium; silver-plated items are not bought",
   "- Process: four steps: contact us, schedule, weigh and pay, and we come to you for larger lots; in most transactions, we can weigh and pay in one simple transaction",
   "- Pricing: offers depend on confirmed metal content, weight, condition, and the live market price per troy ounce",
@@ -3171,7 +3076,7 @@ const llmsFull = [
   "",
   "1. Tell us what you have: material type, amount, condition, location, and whether it is a one-time or repeat lot.",
   "2. We review the details and may ask for markings, weights, photos, or box counts.",
-  "3. If the lot qualifies, we schedule the pickup. Free pickup is available for Houston Metro commercial accounts.",
+  "3. We schedule the pickup. Free pickup may be available in the Houston Metro Area.",
   "4. We weigh on-site so you see the weight before payment.",
   "5. You review the offer, which depends on confirmed material, recoverable silver, weight, condition, and current silver market values.",
   "6. You get paid. Fast payment is available for transactions, with timing confirmed in the offer.",

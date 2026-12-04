@@ -105,119 +105,139 @@ async function verifyMobileChrome(browser, baseUrl) {
   assert.equal(await page.locator("[data-home-loader]").getAttribute("aria-hidden"), "true");
   assert.equal(await page.locator("[data-site-header]").getAttribute("data-nav-enhanced"), "true");
 
-  const homepageColors = await page.evaluate(() => ({
-    root: getComputedStyle(document.documentElement).backgroundColor,
-    body: getComputedStyle(document.body).backgroundColor,
-    header: getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor
-  }));
-  assert.deepEqual(homepageColors, {
+  // State A: at the top of Home the bar is transparent with white ink and reserves no space.
+  const stateA = await page.evaluate(() => {
+    const bar = document.querySelector(".hdr-bar");
+    const style = getComputedStyle(bar);
+    const toggle = document.querySelector("[data-nav-toggle]").getBoundingClientRect();
+    return {
+      root: getComputedStyle(document.documentElement).backgroundColor,
+      body: getComputedStyle(document.body).backgroundColor,
+      position: getComputedStyle(document.querySelector("[data-site-header]")).position,
+      background: style.backgroundColor,
+      color: style.color,
+      height: Math.round(bar.getBoundingClientRect().height - 1),
+      heroTop: document.querySelector(".atelier-hero").getBoundingClientRect().top,
+      toggle: [toggle.width >= 44, toggle.height >= 44],
+      icons: [...document.querySelectorAll(".hdr-icon")].filter((icon) => getComputedStyle(icon).display !== "none").map((icon) => { const r = icon.getBoundingClientRect(); return [icon.getAttribute("aria-label"), r.width, r.height].join(":"); }),
+      overflow: document.documentElement.scrollWidth - window.innerWidth
+    };
+  });
+  assert.deepEqual(stateA, {
     root: "rgb(0, 0, 0)",
     body: "rgb(0, 0, 0)",
-    header: "rgba(0, 0, 0, 0)"
-  });
+    position: "fixed",
+    background: "rgba(250, 248, 242, 0)",
+    color: "rgb(255, 255, 255)",
+    height: 64,
+    heroTop: 0,
+    toggle: [true, true],
+    icons: ["Call AG Refining:44:44", "Account:44:44"],
+    overflow: 0
+  }, "the header is transparent over the film at the top of Home");
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
-    ["intake", ".hero-intake-section"],
-    ["answer", ".answer-home"],
-    ["materials", ".material-editorial"],
-    ["process", ".assay-process"],
-    ["industries", ".industry-index"],
-    ["service", ".service-area-section"],
-    ["story", ".provenance-story"],
+    ["who", ".home-who"],
+    ["metals", ".home-metals"],
+    ["steps", ".home-steps"],
     ["location", ".location-section"],
     ["faq", ".faq-section"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    intake: "rgb(241, 237, 228)",
-    answer: "rgb(241, 237, 228)",
-    materials: "rgb(250, 248, 242)",
-    process: "rgb(16, 42, 67)",
-    industries: "rgb(250, 248, 242)",
-    service: "rgb(16, 42, 67)",
-    story: "rgb(250, 248, 242)",
+    who: "rgb(241, 237, 228)",
+    metals: "rgb(250, 248, 242)",
+    steps: "rgb(241, 237, 228)",
     location: "rgb(241, 237, 228)",
     faq: "rgb(250, 248, 242)"
   });
 
   const heroHeight = await page.locator(".atelier-hero").evaluate((hero) => hero.getBoundingClientRect().height);
   assert.ok(heroHeight >= 844, `mobile hero must fill the 844px viewport, received ${heroHeight}px`);
+  // The one button, the scroll arrow and the pause circle all sit inside the first screen.
+  const heroControls = await page.evaluate(() => [".atelier-hero .button", ".hero-scroll", ".hero-pause"].map((selector) => {
+    const r = document.querySelector(selector).getBoundingClientRect();
+    return r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth;
+  }));
+  assert.deepEqual(heroControls, [true, true, true], "the hero button, arrow and pause circle are fully on the first screen");
+  assert.equal(await page.locator(".hero-pause").getAttribute("aria-pressed"), "false");
+  await page.locator(".hero-pause").click();
+  assert.equal(await page.locator(".hero-pause").getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator(".hero-pause").getAttribute("aria-label"), "Play background video");
+  await page.locator(".hero-pause").click();
 
-  await page.evaluate((y) => window.scrollTo(0, y), heroHeight + 80);
+  // Mid-ramp: within the last 160px of the film the bar is part way to solid.
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), heroHeight - 56 - 120);
   await page.waitForFunction(() => {
-    const header = document.querySelector("[data-site-header]");
-    return document.documentElement.classList.contains("home-header-solid")
-      && getComputedStyle(header).backgroundColor === "rgb(250, 248, 242)";
+    const p = Number(document.querySelector("[data-site-header]").style.getPropertyValue("--hdr-progress"));
+    return p > 0.1 && p < 0.9;
   });
-  await page.evaluate(() => window.scrollTo(0, 0));
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("home-header-solid")), false);
+
+  // State B: once the film has scrolled away the bar is solid paper with navy ink and a hairline.
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), heroHeight + 80);
+  await page.waitForFunction(() => document.documentElement.classList.contains("home-header-solid"));
+  await page.waitForTimeout(350);
+  const stateB = await page.evaluate(() => {
+    const bar = document.querySelector(".hdr-bar");
+    const style = getComputedStyle(bar);
+    return { background: style.backgroundColor, color: style.color, border: style.borderBottomColor, shadow: style.boxShadow, blur: style.backdropFilter, height: Math.round(bar.getBoundingClientRect().height - 1), brand: getComputedStyle(document.querySelector("[data-site-header] .brand")).visibility };
+  });
+  assert.deepEqual(stateB, { background: "rgb(250, 248, 242)", color: "rgb(16, 42, 67)", border: "rgba(16, 42, 67, 0.14)", shadow: "none", blur: "none", height: 56, brand: "visible" });
+  assert.equal(await page.locator("[data-site-header] .brand").getAttribute("href"), "#top");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForFunction(() => !document.documentElement.classList.contains("home-header-solid"));
 
-  await page.evaluate(() => window.scrollTo(0, 120));
-  await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
-  // Over the film the phone header is only a floating MENU control: no logo and no box.
-  const floatingHeader = await page.evaluate(() => {
-    const toggle = document.querySelector("[data-nav-toggle]");
-    const toggleStyle = getComputedStyle(toggle);
-    const rect = toggle.getBoundingClientRect();
-    return {
-      brand: getComputedStyle(document.querySelector("[data-site-header] .brand")).visibility,
-      background: toggleStyle.backgroundColor,
-      color: toggleStyle.color,
-      width: rect.width,
-      height: rect.height
-    };
-  });
-  assert.equal(floatingHeader.brand, "hidden", "the logo must not sit over the phone hero film");
-  assert.equal(floatingHeader.background, "rgba(0, 0, 0, 0)", "the MENU control must have no box over the film");
-  assert.equal(floatingHeader.color, "rgb(255, 255, 255)", "the MENU label must be white over the film");
-  assert.ok(floatingHeader.width >= 44 && floatingHeader.height >= 44, "the MENU tap target must stay at least 44px");
-
-  // The logo returns with the solid bar after the hero.
-  await page.evaluate((y) => window.scrollTo(0, y), heroHeight + 80);
-  await page.waitForFunction(() => document.documentElement.classList.contains("home-header-solid"));
-  assert.equal(await page.locator("[data-site-header] .brand").evaluate((brand) => getComputedStyle(brand).visibility), "visible");
-  assert.equal(await page.locator("[data-site-header] .brand").getAttribute("href"), "#top");
-  await page.locator("[data-site-header] .brand").click();
-  assert.ok(await page.evaluate(() => window.scrollY > 0), "homepage brand must animate rather than jump immediately");
-  await page.waitForFunction(() => window.scrollY === 0);
-  await page.evaluate(() => window.scrollTo(0, 120));
+  // The menu: full screen on a phone, focus trapped, Escape closes and focus returns to Menu.
   await page.locator("[data-nav-toggle]").focus();
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.body.classList.contains("nav-open"));
+  await page.waitForTimeout(400);
   const navState = await page.evaluate(() => {
     const panel = document.querySelector("[data-nav]");
-    const scrim = document.querySelector("[data-nav-scrim]");
     const rect = panel.getBoundingClientRect();
-    const scrimStyle = getComputedStyle(scrim);
+    const style = getComputedStyle(panel);
     return {
-      panel: { top: rect.top, right: rect.right, bottom: rect.bottom, left: rect.left, width: rect.width },
-      scrim: { background: scrimStyle.backgroundColor, backdropFilter: scrimStyle.backdropFilter, filter: scrimStyle.filter },
+      panel: [rect.left, rect.top, rect.width, rect.bottom],
+      background: style.backgroundColor,
+      opacity: style.opacity,
+      focusInside: panel.contains(document.activeElement),
+      rows: [...panel.querySelectorAll(".menu-row")].map((row) => `${row.textContent.trim()}:${Math.round(row.getBoundingClientRect().height)}`),
+      close: (() => { const r = panel.querySelector("[data-nav-close]").getBoundingClientRect(); return [r.width, r.height]; })(),
       mainInert: document.querySelector("main").inert,
-      dockInert: document.querySelector(".mobile-actions").inert
+      barInert: document.querySelector(".hdr-bar").inert,
+      dockInert: document.querySelector(".mobile-actions").inert,
+      bodyOverflow: getComputedStyle(document.body).overflow
     };
   });
-  assert.deepEqual(
-    [navState.panel.left, navState.panel.top, navState.panel.width, navState.panel.bottom],
-    [0, 0, 390, 844],
-    "the open menu must cover the whole screen"
-  );
-  assert.equal(await page.locator("[data-site-header] .brand").evaluate((brand) => getComputedStyle(brand).visibility), "hidden", "no logo inside the open menu");
-  assert.equal(await page.evaluate(() => getComputedStyle(document.body).overflow), "hidden", "the page must not scroll behind the menu");
-  await page.waitForTimeout(1300);
-  const menuTargets = await page.evaluate(() => [...document.querySelectorAll("[data-nav] > a, [data-nav] .materials-link, [data-nav-toggle]")].map((item) => {
-    const rect = item.getBoundingClientRect();
-    return { height: rect.height, opacity: Number(getComputedStyle(item.closest("[data-nav] > *") || item).opacity) };
-  }));
-  assert.ok(menuTargets.every((item) => item.height >= 44), "every menu item and the Close control must be at least 44px tall");
-  assert.ok(menuTargets.every((item) => item.opacity === 1), "every menu item must finish its fade-in");
-  assert.equal(navState.scrim.background, "rgba(0, 0, 0, 0)");
-  assert.equal(navState.scrim.backdropFilter, "none");
-  assert.equal(navState.scrim.filter, "none");
-  assert.equal(navState.mainInert, true);
-  assert.equal(navState.dockInert, true);
+  assert.deepEqual(navState, {
+    panel: [0, 0, 390, 844],
+    background: "rgb(255, 255, 255)",
+    opacity: "1",
+    focusInside: true,
+    rows: ["Get Paid:64", "What We Buy:64", "How It Works:64", "Service Areas:64", "Industries:64", "Our Story:64", "Questions:64"],
+    close: [48, 48],
+    mainInert: true,
+    barInert: true,
+    dockInert: true,
+    bodyOverflow: "hidden"
+  });
+  // Tab never leaves the panel.
+  for (let step = 0; step < 16; step += 1) {
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.querySelector("[data-nav]").contains(document.activeElement)), true, "focus stays inside the open menu");
+  }
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await page.evaluate(() => document.querySelector("[data-nav]").contains(document.activeElement)), true);
+  // What We Buy expands the materials list in place.
+  await page.locator("[data-materials-disclosure-toggle]").click();
+  assert.equal(await page.locator("[data-materials-panel]").isVisible(), true);
+  assert.ok(await page.locator("[data-materials-panel] a").count() >= 15);
 
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => !document.body.classList.contains("nav-open"));
   assert.equal(await page.evaluate(() => document.activeElement === document.querySelector("[data-nav-toggle]")), true);
+  await page.waitForFunction(() => document.querySelector("[data-nav]").hidden === true);
 
   // Hidden over the first screen, then it rises in once most of the hero has scrolled away.
   await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
@@ -265,11 +285,10 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
 
-  // A link in the pill's resting place sends it away.
+  // The pill never sits on the map: it steps aside while the map band is under it.
   await page.evaluate(() => {
-    const link = document.querySelector(".service-area-links a");
-    const rect = link.getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + rect.top - (window.innerHeight - 60), behavior: "instant" });
+    const rect = document.querySelector(".map-band").getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + rect.top - 200, behavior: "instant" });
   });
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "false");
 
@@ -289,10 +308,46 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.goto(`${baseUrl}/`, { waitUntil: "load" });
   await page.waitForTimeout(1200);
 
-  // Desktop gets the same pill.
+  // Desktop: the same pill, a left menu panel over a dimmed page, and the compact Get Paid button in State B only.
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForFunction(() => !document.documentElement.classList.contains("home-header-solid"));
+  const desktopA = await page.evaluate(() => ({ height: Math.round(document.querySelector(".hdr-bar").getBoundingClientRect().height - 1), cta: getComputedStyle(document.querySelector(".hdr-cta")).visibility, directions: getComputedStyle(document.querySelector(".hdr-icon-directions")).display }));
+  assert.deepEqual(desktopA, { height: 88, cta: "hidden", directions: "grid" });
   await scrollUntilDockVisible();
+  const desktopB = await page.evaluate(() => ({ height: Math.round(document.querySelector(".hdr-bar").getBoundingClientRect().height - 1), cta: getComputedStyle(document.querySelector(".hdr-cta")).visibility, filled: getComputedStyle(document.querySelector(".hdr-cta")).backgroundColor }));
+  assert.deepEqual(desktopB, { height: 64, cta: "visible", filled: "rgb(16, 42, 67)" });
+  await page.locator("[data-nav-toggle]").click();
+  await page.waitForFunction(() => document.body.classList.contains("nav-open"));
+  await page.waitForTimeout(400);
+  const desktopMenu = await page.evaluate(() => { const r = document.querySelector("[data-nav]").getBoundingClientRect(); return { left: r.left, width: r.width, scrim: getComputedStyle(document.querySelector("[data-nav-scrim]")).backgroundColor }; });
+  assert.deepEqual(desktopMenu, { left: 0, width: 520, scrim: "rgba(8, 12, 18, 0.5)" });
+  await page.locator("[data-nav-scrim]").click({ position: { x: 1200, y: 450 } });
+  await page.waitForFunction(() => !document.body.classList.contains("nav-open"));
   await page.setViewportSize({ width: 390, height: 844 });
+
+  // No sideways scroll at 375, on Home or on an inner page, and the Account page loads.
+  await page.setViewportSize({ width: 375, height: 667 });
+  for (const route of ["/", "/gold-buyer-houston/", "/account/"]) {
+    const response = await page.goto(`${baseUrl}${route}`, { waitUntil: "load" });
+    assert.equal(response.status(), 200, `${route} returns 200`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${route}: no horizontal overflow at 375`);
+  }
+  assert.equal(await page.locator("h1").textContent(), "Welcome.");
+  assert.deepEqual(await page.locator(".choice-card").evaluateAll((cards) => cards.map((card) => card.getAttribute("href"))), ["/sell?intent=pickup", "tel:+12818982719"]);
+  assert.equal(await page.locator(".account-team a").getAttribute("href"), "/owner");
+  // Inner pages are State B from the top, with their content starting below the bar.
+  await page.goto(`${baseUrl}/gold-buyer-houston/`, { waitUntil: "load" });
+  const inner = await page.evaluate(() => ({ background: getComputedStyle(document.querySelector(".hdr-bar")).backgroundColor, color: getComputedStyle(document.querySelector(".hdr-bar")).color, next: Math.round(document.querySelector("[data-site-header]").nextElementSibling.getBoundingClientRect().top) }));
+  assert.deepEqual(inner, { background: "rgb(250, 248, 242)", color: "rgb(16, 42, 67)", next: 56 });
+  // On a 375x667 phone the hero button is still fully on the first screen.
+  await page.goto(`${baseUrl}/`, { waitUntil: "load" });
+  await page.waitForTimeout(1200);
+  const smallHero = await page.evaluate(() => { const r = document.querySelector(".atelier-hero .button").getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; });
+  assert.equal(smallHero, true, "the hero button is fully visible at 375x667");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${baseUrl}/`, { waitUntil: "load" });
+  await page.waitForTimeout(1200);
 
   await page.locator(".footer").scrollIntoViewIfNeeded();
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "false");
@@ -349,18 +404,21 @@ async function verifyNoJsFallback(browser, baseUrl) {
   const page = await homepage(context, baseUrl);
   const state = await page.evaluate(() => {
     const loader = document.querySelector("[data-home-loader]");
-    const nav = document.querySelector("[data-nav]");
+    const bar = document.querySelector(".hdr-bar");
     return {
       loaderDisplay: getComputedStyle(loader).display,
       loaderState: document.documentElement.dataset.loaderState ?? null,
-      navDisplay: getComputedStyle(nav).display,
-      navHeight: nav.getBoundingClientRect().height
+      barBackground: getComputedStyle(bar).backgroundColor,
+      barColor: getComputedStyle(bar).color,
+      footerLinks: document.querySelectorAll(".footer a").length
     };
   });
   assert.equal(state.loaderDisplay, "none");
   assert.equal(state.loaderState, null);
-  assert.notEqual(state.navDisplay, "none");
-  assert.ok(state.navHeight > 200, "the no-JavaScript mobile navigation must remain exposed");
+  // Without script the header is State B, and every destination is still in the footer.
+  assert.equal(state.barBackground, "rgb(250, 248, 242)");
+  assert.equal(state.barColor, "rgb(16, 42, 67)");
+  assert.ok(state.footerLinks > 20);
   await context.close();
 }
 
@@ -383,6 +441,9 @@ async function verifyReducedMotion(browser, baseUrl) {
   assert.equal(state.loader, "none");
   assert.equal(state.headerOpacity, "1");
   assert.equal(state.headerPosition, "fixed");
+  // Reduced motion: no ramp, State B from the top.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".hdr-bar")).backgroundColor), "rgb(250, 248, 242)");
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("hdr-live")), false);
   assert.equal(state.hero.top, 0);
   assert.ok(state.hero.height >= 844, `reduced-motion hero must fill the 844px viewport, received ${state.hero.height}px`);
   await context.close();

@@ -2,21 +2,20 @@ const siteHeader = document.querySelector("[data-site-header]");
 const toggle = document.querySelector("[data-nav-toggle]");
 const nav = document.querySelector("[data-nav]");
 const navScrim = document.querySelector("[data-nav-scrim]");
-const toggleLabel = toggle?.querySelector("[data-nav-toggle-label]");
-const navBackground = Array.from(document.querySelectorAll("main, .material-guide, .mobile-actions, .footer"));
-const navMedia = window.matchMedia("(min-width: 901px)");
+const navClose = document.querySelector("[data-nav-close]");
+const headerBar = siteHeader?.querySelector(".hdr-bar");
+const navBackground = Array.from(document.querySelectorAll("main, .material-guide, .mobile-actions, .footer, .hdr-bar, .skip"));
 const materialsResetEvent = "materials-disclosure-reset";
 const spanish = document.documentElement.lang.startsWith("es");
 let navReturnFocus = null;
-let navEnhanced = false;
-const navTabIndexes = new Map();
+let navHideTimer = 0;
 
-function navControls() {
-  return Array.from(nav?.querySelectorAll("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]") || []);
-}
-
+// The menu is one panel on every page and every width: full screen on a phone, a left panel
+// over a dimmed page on a desktop. While it is open, focus stays inside it and the page behind
+// it is inert.
 function navFocusables() {
-  return [toggle, ...navControls()].filter((control) => control && !control.hidden);
+  return Array.from(nav?.querySelectorAll("a[href], button:not([disabled])") || [])
+    .filter((control) => !control.closest("[hidden], [inert]"));
 }
 
 function setNavBackgroundInert(inert) {
@@ -27,100 +26,59 @@ function setNavBackgroundInert(inert) {
   });
 }
 
-function setNavControlsEnabled(enabled) {
-  navControls().forEach((control) => {
-    if (!enabled) {
-      if (!navTabIndexes.has(control)) {
-        navTabIndexes.set(control, {
-          present: control.hasAttribute("tabindex"),
-          value: control.getAttribute("tabindex")
-        });
-      }
-      control.setAttribute("tabindex", "-1");
-      return;
-    }
-    const original = navTabIndexes.get(control);
-    if (!original) return;
-    if (original.present) control.setAttribute("tabindex", original.value ?? "");
-    else control.removeAttribute("tabindex");
-    navTabIndexes.delete(control);
-  });
-}
-
-function resetMaterialsDisclosure() {
-  window.dispatchEvent(new Event(materialsResetEvent));
-}
-
-function syncNavState({ open = false, restoreFocus = false, resetMaterials = true } = {}) {
-  if (!navEnhanced || !toggle || !nav) return;
-  const mobile = !navMedia.matches;
-  const menuOpen = mobile && open;
+function setNavOpen(open, { restoreFocus = false } = {}) {
+  if (!toggle || !nav) return;
   const wasOpen = document.body.classList.contains("nav-open");
-  const interactive = !mobile || menuOpen;
-  document.body.classList.toggle("nav-open", menuOpen);
-  toggle.setAttribute("aria-expanded", String(menuOpen));
-  toggle.setAttribute("aria-label", menuOpen
-    ? (spanish ? "Cerrar navegación" : "Close navigation")
+  if (open === wasOpen) return;
+  window.clearTimeout(navHideTimer);
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.setAttribute("aria-label", open
+    ? (spanish ? "Cerrar menú" : "Close menu")
     : (spanish ? "Menú: abrir navegación" : "Menu: open navigation"));
-  if (toggleLabel) toggleLabel.textContent = menuOpen
-    ? (spanish ? "Cerrar" : "Close")
-    : (spanish ? "Menú" : "Menu");
-  nav.inert = !interactive;
-  if (interactive) {
-    nav.removeAttribute("inert");
-    nav.removeAttribute("aria-hidden");
+  if (open) {
+    navReturnFocus = document.activeElement;
+    nav.hidden = false;
+    if (navScrim) navScrim.hidden = false;
+    // One frame so the panel can slide in from its hidden position.
+    void nav.offsetWidth;
+    document.body.classList.add("nav-open");
+    setNavBackgroundInert(true);
+    (navClose || navFocusables()[0])?.focus({ preventScroll: true });
   } else {
-    nav.setAttribute("inert", "");
-    nav.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("nav-open");
+    setNavBackgroundInert(false);
+    window.dispatchEvent(new Event(materialsResetEvent));
+    navHideTimer = window.setTimeout(() => {
+      nav.hidden = true;
+      if (navScrim) navScrim.hidden = true;
+    }, 320);
+    if (restoreFocus) (navReturnFocus && navReturnFocus !== document.body ? navReturnFocus : toggle).focus?.({ preventScroll: true });
+    navReturnFocus = null;
   }
-  setNavControlsEnabled(interactive);
-  setNavBackgroundInert(menuOpen);
-  if (wasOpen && !menuOpen && resetMaterials) resetMaterialsDisclosure();
-  if (wasOpen && !menuOpen && restoreFocus) (navReturnFocus || toggle).focus?.();
-  if (!menuOpen) navReturnFocus = null;
-}
-
-function openNav() {
-  if (!navEnhanced || !toggle || !nav || navMedia.matches) return;
-  navReturnFocus = document.activeElement;
-  syncNavState({ open: true });
-  window.requestAnimationFrame(() => nav.querySelector("a[href]")?.focus());
+  updateChrome();
 }
 
 function initializeNav() {
-  if (!siteHeader || !toggle || !nav || !navScrim) return;
-
-  toggle.addEventListener("click", () => {
-    if (document.body.classList.contains("nav-open")) {
-      syncNavState({ open: false, restoreFocus: true });
-      updateChrome();
-    }
-    else {
-      openNav();
-      updateChrome();
-    }
-  });
-  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => {
-    syncNavState({ open: false });
-    updateChrome();
-  }));
-  navScrim.addEventListener("click", () => {
-    syncNavState({ open: false, restoreFocus: true });
-    updateChrome();
-  });
+  if (!siteHeader || !toggle || !nav) return;
+  toggle.addEventListener("click", () => setNavOpen(!document.body.classList.contains("nav-open"), { restoreFocus: true }));
+  navClose?.addEventListener("click", () => setNavOpen(false, { restoreFocus: true }));
+  navScrim?.addEventListener("click", () => setNavOpen(false, { restoreFocus: true }));
+  nav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setNavOpen(false)));
   document.addEventListener("keydown", (event) => {
     if (!document.body.classList.contains("nav-open")) return;
     if (event.key === "Escape") {
       event.preventDefault();
-      syncNavState({ open: false, restoreFocus: true });
-      updateChrome();
+      setNavOpen(false, { restoreFocus: true });
       return;
     }
     if (event.key !== "Tab") return;
     const focusables = navFocusables();
     const first = focusables[0];
     const last = focusables.at(-1);
-    if (event.shiftKey && document.activeElement === first) {
+    if (!nav.contains(document.activeElement)) {
+      event.preventDefault();
+      first?.focus();
+    } else if (event.shiftKey && document.activeElement === first) {
       event.preventDefault();
       last?.focus();
     } else if (!event.shiftKey && document.activeElement === last) {
@@ -128,17 +86,7 @@ function initializeNav() {
       first?.focus();
     }
   });
-  navMedia.addEventListener?.("change", () => {
-    syncNavState({ open: false, resetMaterials: false });
-    resetMaterialsDisclosure();
-    updateChrome();
-  });
-
-  navEnhanced = true;
-  syncNavState({ open: false });
   siteHeader.dataset.navEnhanced = "true";
-  toggle.hidden = false;
-  navScrim.hidden = false;
 }
 
 initializeNav();
@@ -285,7 +233,7 @@ document.querySelectorAll('input[type="tel"]').forEach((input) => bindPhoneInput
 const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
 const closingBand = document.querySelector("main > .conversion-band:last-child");
-const dockClear = [...document.querySelectorAll(".trust-ledger")];
+const dockClear = [...document.querySelectorAll(".trust-ledger, .map-band")];
 const firstSection = document.querySelector("main > section");
 const reviewFormZone = document.querySelector("[data-review-form]");
 let chromeTicking = false;

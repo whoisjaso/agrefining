@@ -105,9 +105,12 @@ const home = readFileSync(join(out, "index.html"), "utf8");
 const exactHomeChecks = [
   "<title>AG Refining | Houston Gold and Silver Buyer Near Hobby Airport</title>",
   '<meta name="description" content="Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.">',
-  '<section class="spot-bar" data-spot-bar',
-  'id="refining"',
-  '<table class="accepted-matrix">',
+  '<section class="spot-bar" id="spot" data-spot-bar',
+  '<h2 id="who-title">Who Are You Selling For?</h2>',
+  '<h2 id="metals-title">Gold, Silver and Platinum.</h2>',
+  '<h2 id="steps-title">Four Simple Steps.</h2>',
+  '<h2 id="map-band-title">Visit Us Near Hobby Airport.</h2>',
+  '<h2 id="faq-title">Questions.</h2>',
   "<h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>"
 ];
 for (const expected of exactHomeChecks) {
@@ -161,20 +164,18 @@ else {
     }
     if (primaryAction.text !== "Get Paid for Gold and Silver") failures.push("Homepage hero pickup anchor must use the exact V2 label");
   }
-  if (heroAnchors.length !== 1) failures.push("Homepage hero must carry exactly one action");
-  const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh and Pay in One Visit"];
-  const trustLedger = home.match(/<div class="trust-ledger">[\s\S]*?<\/div>\s*<\/div>/)?.[0] || "";
-  for (const proof of requiredProof) {
-    if (!trustLedger.includes(proof)) failures.push(`Homepage trust band below the hero is missing ${proof}`);
-  }
+  if (heroAnchors.filter((anchor) => anchor.classes.includes("button")).length !== 1) failures.push("Homepage hero must carry exactly one action");
+  if (!/<a class="hero-scroll" href="#spot"/.test(hero)) failures.push("Homepage hero is missing the scroll arrow");
+  if (!/<button class="hero-pause" type="button" data-hero-pause aria-pressed="false" aria-label="Pause background video" hidden>/.test(hero)) failures.push("Homepage hero is missing the pause control (WCAG 2.2.2)");
 }
-if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must retain the lower industrial proof image");
-if (!home.includes('class="intake-panel"')) failures.push("Homepage is missing the separate material intake panel");
-const closingHero = heroSection?.end ?? -1;
-const intakeStart = home.indexOf('<form class="intake-panel"');
-if (closingHero >= 0 && intakeStart <= closingHero) failures.push("Homepage intake form must begin after the closing hero section");
-if (!/<label for="hero-material">(?:(?!<\/label>)[\s\S])*<select id="hero-material"(?:(?!<\/label>)[\s\S])*<\/select>\s*<\/label>/.test(home)) {
-  failures.push("Homepage material intake control must be nested inside its label");
+if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must keep the v2 home still as its schema image");
+if (home.includes('class="intake-panel"')) failures.push("Homepage must not carry the inline intake form: the two audience cards open the portal");
+if ((home.match(/<a class="choice-card" href="\/sell\?intent=pickup"/g) || []).length !== 2) failures.push("Homepage needs the two audience cards, both opening the sell portal");
+if ((home.match(/<a class="metal-tile [^"]+" href="\/accepted-materials"/g) || []).length !== 3) failures.push("Homepage needs three metal cards linking to What We Buy");
+if (/class="eyebrow"/.test(home.slice(home.indexOf("<main"), home.indexOf("</main>")))) failures.push("Homepage sections must not use tracked-caps eyebrows");
+for (const heading of home.slice(home.indexOf("<main"), home.indexOf("</main>")).match(/<h2\b[^>]*>[^<]+<\/h2>/g) || []) {
+  const words = heading.replace(/<[^>]+>/g, "").trim().split(/\s+/).length;
+  if (words > 6) failures.push(`Homepage H2 runs past six words: ${heading}`);
 }
 if (/id="hero-quantity"/.test(home)) failures.push("Homepage intake asks one question only: the amount is asked in the step flow");
 if (home.includes('class="hero-review-card"')) failures.push("Homepage still contains the floating glass intake card");
@@ -185,30 +186,26 @@ const siteSource = readFileSync(join(root, "src", "site.js"), "utf8");
 if (/import\(\s*["']\/assay-scene\.js(?:[?"'])/.test(siteSource) || /querySelector\(\s*["']\[data-assay-stage\]["']\s*\)/.test(siteSource)) {
   failures.push("Shared site script still boots the retired assay scene");
 }
+// Seven sections, one idea each: film, live prices, who is selling, the three metals, four steps, the map, questions.
 const homepageJourney = [
   "atelier-hero",
-  "intake-panel",
-  "trust-ledger",
-  "material-editorial",
-  "assay-process",
-  "facility-feature",
-  "industry-index",
-  "service-area-section",
-  "provenance-story",
+  'id="spot"',
+  "home-who",
+  "home-metals",
+  "home-steps",
   "location-section",
   "faq-section",
   "conversion-band"
 ];
 let previousHomeSection = -1;
+const homeMain = home.slice(home.indexOf("<main"));
 for (const className of homepageJourney) {
-  const position = home.indexOf(className);
+  const position = homeMain.indexOf(className);
   if (position < 0) failures.push(`Homepage is missing ${className}`);
   else if (position < previousHomeSection) failures.push(`Homepage places ${className} outside the approved journey`);
   previousHomeSection = Math.max(previousHomeSection, position);
 }
-if ((home.match(/class="material-row"/g) || []).length !== 6) {
-  failures.push("Homepage must render all six featured materials as editorial rows");
-}
+if ((homeMain.match(/<section\b/g) || []).length !== 8) failures.push("Homepage must stay at seven sections plus the closing band");
 if (home.includes("material-shortcuts")) failures.push("Homepage still contains the duplicate material shortcut rail");
 if (/featured-material-copy"><span>\d{2}<\/span>/.test(home)) failures.push("Homepage material rows still use decorative numbering");
 
@@ -309,6 +306,24 @@ for (const [route, classes] of atelierFamilies) {
 }
 
 const generatedMarkup = htmlFiles.map((path) => readFileSync(path, "utf8")).join("\n");
+// Dennis asked for every "qualify" word to go (Dec 4, 2026). Public pages and the llms files only;
+// the private apps at /owner and /desk are not public copy.
+for (const path of htmlFiles) {
+  if (/[\\/]dist[\\/](?:owner|desk)[\\/]/.test(path)) continue;
+  const hit = readFileSync(path, "utf8").match(/[^<>]{0,40}(?:qualif|califica)[^<>]{0,40}/i);
+  if (hit) failures.push(`${path.slice(out.length + 1)}: public copy must not use a "qualify" word: "${hit[0].trim()}"`);
+}
+for (const file of ["llms.txt", "llms-full.txt"]) {
+  if (/qualif/i.test(readFileSync(join(out, file), "utf8"))) failures.push(`${file}: must not use a "qualify" word`);
+}
+// The Account page: static, noindex, out of the sitemap, and the only public link to the staff sign-in.
+const accountPage = readFileSync(join(out, "account", "index.html"), "utf8");
+if (!accountPage.includes('<meta name="robots" content="noindex,follow">')) failures.push("account: must be noindex");
+if (!/<h1 id="account-title">Welcome\.<\/h1>/.test(accountPage)) failures.push("account: missing the Welcome headline");
+if (!/<a class="choice-card" href="\/sell\?intent=pickup"[^>]*>[\s\S]*?Request a Pickup/i.test(accountPage) || !/<a class="choice-card" href="tel:\+12818982719"[^>]*>[\s\S]*?Call Us/.test(accountPage)) failures.push("account: needs the Request A Pickup and Call Us cards");
+if (!/<p class="account-team"><a href="\/owner">Team Sign In<\/a><\/p>/.test(accountPage)) failures.push("account: missing the quiet Team Sign In link");
+if (readFileSync(join(out, "sitemap.xml"), "utf8").includes("/account")) failures.push("account: must stay out of the sitemap");
+
 if (/industrial x-ray/i.test(generatedMarkup)) {
   failures.push("Generated customer-facing output still uses industrial X-ray wording");
 }

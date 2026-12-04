@@ -104,11 +104,19 @@ Photography is operational evidence.
 
 ### Header
 
-- Slim information rail for Houston, phone, email, and Spanish.
-- Cream navigation surface with one compact mark and wordmark.
-- Five stable destinations: Materials, Industries, Service areas, How it works, Our story.
-- One ink-blue `Schedule a Free Pickup` action.
-- Accessible mobile sheet with focus management and Escape handling.
+One bar on every public page: Menu on the left, the mark and wordmark in the center, icons on the right. No utility rail and no inline nav row.
+
+- **State A (top of Home only):** transparent bar, white ink, white mark, a 140px dark scrim behind it. 88px tall on desktop, 64px on phones. The film runs to the top edge under it.
+- **Ramp:** over the last 160px of the hero `src/home-header-reveal.js` writes `--hdr-progress` (0 to 1) on `[data-site-header]`. Background, hairline and height follow it; ink flips to navy at 0.3 (`html.home-header-ink`). Color changes take 240ms on `cubic-bezier(.22,1,.36,1)`.
+- **State B (after the hero, and always on inner pages, without script, and under reduced motion):** solid paper `#faf8f2`, navy ink, one 1px hairline `rgba(16,42,67,.14)`, no shadow and no blur. 64px on desktop, 56px on phones.
+- **Icons:** Call, Directions (desktop only) and Account (`/account`), each a 44px target. From 1024px a compact filled Get Paid button shows in State B only.
+- **Menu:** a white panel (full screen on phones, 520px from the left on desktop over a dimmed page) with a round Close button. Seven 64px rows in Manrope 300: Get Paid, What We Buy (expands the materials list in place), How It Works, Service Areas, Industries, Our Story, Questions. Below a hairline: Account, Call with the number, the address, Español. Focus is trapped, Escape closes, the page behind is inert and focus returns to Menu.
+- The public header never links to `/owner` or `/desk`. `/account` (noindex, not in the sitemap) carries a quiet Team Sign In link.
+
+### Hero controls
+
+- A scroll arrow at the bottom center (links to the live price strip) and a 44px pause and play circle at the bottom right.
+- The hero is `100svh` and its one button is fully on the first screen at 390x844 and 375x667.
 
 ### Footer
 

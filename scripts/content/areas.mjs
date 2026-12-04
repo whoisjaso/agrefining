@@ -71,7 +71,7 @@ export const areaPages = [
       ["How To Get Here From the Bay Area", "<p>Take the Gulf Freeway (I-45) north toward downtown Houston and exit toward Airport Blvd. Turn west onto Airport Blvd. Our office is about half a mile west of the freeway.</p><ul><li><strong>Baybrook Mall area:</strong> about 10 miles</li><li><strong>Clear Lake City, via Bay Area Blvd.:</strong> about 12.5 miles</li><li><strong>Space Center Houston, NASA Parkway:</strong> about 15 miles</li></ul><p>Distances are map estimates. Most of these drives take about 15 to 20 minutes without traffic, longer at rush hour.</p>"],
       ["Why Call Before You Drive", "<p>The Bay Area is a longer trip, so call first. Describe what you have, what the marks say, and roughly how much there is. We will tell you whether it is worth the drive and what to bring.</p>"],
       ["What We Review", "<ul><li>Estate sterling, tea sets, and flatware</li><li>Silver coins and coin collections</li><li>Silver bars and rounds</li><li>For businesses: X-ray and NDT film, silver solder, contacts, lab silver, and silver oxide batteries</li></ul>"],
-      ["Business Pickup in the Bay Area", "<p>Labs, clinics, dental offices, and manufacturers in the Clear Lake area may qualify for pickup. Call with the material type, amount, and location.</p>"],
+      ["Business Pickup in the Bay Area", "<p>Labs, clinics, dental offices, and manufacturers in the Clear Lake area can ask about pickup. Call with the material type, amount, and location.</p>"],
       ["What To Bring", bring],
       ["Hours and Location", visit]
     ],

@@ -79,22 +79,6 @@ test("the material taxonomy renders 16 lazy responsive cards with route-specific
   }
 });
 
-test("homepage material cards are separated boxes with lazy 4:3 responsive imagery", () => {
-  const home = readFileSync(join(dist, "index.html"), "utf8");
-  assert.equal((home.match(/class="material-row"/g) || []).length, 6);
-  for (const [route, basename] of homeMaterials) {
-    assertResponsiveImage(cardForRoute(home, route), basename, { lazy: true });
-  }
-
-  const gridRule = css.match(/\.featured-materials-grid\s*\{([^}]*)\}/)?.[1] || "";
-  const cardRule = css.match(/\.material-row\s*\{([^}]*)\}/)?.[1] || "";
-  assert.match(gridRule, /gap:\s*(?:clamp\(|[1-9])/);
-  assert.doesNotMatch(gridRule, /border-(?:top|bottom|left|right):/);
-  assert.match(cardRule, /background:\s*var\(--paper\)/);
-  assert.match(cardRule, /border:\s*1px solid var\(--line\)/);
-  assert.match(css, /\.featured-material-image\s*\{[^}]*aspect-ratio:\s*4\s*\/\s*3/s);
-});
-
 test("every consumed material derivative is a nonempty exact 4:3 WebP", async () => {
   const basenames = [...new Set(Object.values(materialManifest))];
   for (const basename of basenames) {

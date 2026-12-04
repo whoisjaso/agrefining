@@ -86,7 +86,10 @@ test("the deployable homepage hero presents its single approved action", () => {
   assert.ok(primary.classes.includes("button"), "the primary pickup CTA must use the shared button class");
   assert.ok(primary.classes.includes("button-primary"), "the primary pickup CTA must use the primary button class");
   assert.equal(primary.text, "Get Paid for Gold and Silver");
-  assert.equal(anchors.length, 1, "the minimal hero carries exactly one action");
+  const actions = anchors.filter((anchor) => anchor.classes.includes("button"));
+  assert.equal(actions.length, 1, "the minimal hero carries exactly one action");
+  assert.equal(anchors.length, 2, "the only other link in the hero is the scroll arrow");
+  assert.ok(anchors.some((anchor) => anchor.href === "#spot" && anchor.classes.includes("hero-scroll")));
 });
 
 test("the deployable homepage hero uses a permanent cinematic poster and two deferred video layers", () => {
@@ -109,22 +112,14 @@ test("the deployable homepage hero uses a permanent cinematic poster and two def
   assert.doesNotMatch(hero, /\/assets\/ag-refining-hero-v2-[^"']+\.webp/);
 });
 
-test("the deployable homepage keeps its supported proof points in the band below the hero", () => {
-  const { hero } = homepageHero();
-  const requiredProof = ["Houston-Based", "Free Pickup", "On-Site Weighing", "Weigh and Pay in One Visit"];
-  const ledger = readFileSync(join(dist, "index.html"), "utf8").match(/<div class="trust-ledger">[\s\S]*?<\/div>\s*<\/div>/)?.[0] || "";
+test("the deployable homepage follows the hero with the live price strip and the two-way question", () => {
+  const { home, hero, heroEnd } = homepageHero();
 
   assert.doesNotMatch(hero, /hero-proof-rail/, "the hero stays minimal");
-  for (const proof of requiredProof) {
-    assert.match(ledger, new RegExp(`>\\s*${proof}\\s*<`));
-  }
-});
-
-test("the material intake form begins after the closing homepage hero", () => {
-  const { home, heroEnd } = homepageHero();
-  const intakeStart = home.indexOf('<form class="intake-panel"');
-
-  assert.ok(intakeStart > heroEnd, "the intake form must follow the closing hero section");
+  assert.doesNotMatch(home, /class="trust-ledger"|class="intake-panel"/, "the proof band and the inline form are off the home page");
+  const spot = home.indexOf('id="spot"');
+  const who = home.indexOf('id="who-title"');
+  assert.ok(spot > heroEnd && who > spot, "the price strip, then Who Are You Selling For?, follow the hero");
 });
 
 test("the generated homepage removes all assay-stage enhancement markup", () => {
@@ -161,10 +156,10 @@ test("the permanent hero poster decodes at its first-paint dimensions within bud
   assert.ok(statSync(path).size <= 300 * 1024, `${name} exceeds the 300 KiB first-paint budget`);
 });
 
-test("build output keeps authoring state private and retains the 60-document route contract", () => {
+test("build output keeps authoring state private and retains the 61-document route contract", () => {
   const files = walk(dist);
   const html = files.filter((path) => path.endsWith(".html") && !isPrivateApp(path));
-  assert.equal(html.length, 60);
+  assert.equal(html.length, 61);
   assert.ok(existsSync(join(root, "assets", "material-masters")), "committed source masters must remain available to authors");
   assert.equal(existsSync(join(dist, "assets", "material-masters")), false, "source masters must not be published");
 

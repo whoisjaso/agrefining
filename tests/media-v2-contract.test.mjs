@@ -64,7 +64,9 @@ test("the home film stays and its facility still is the v2 hero still", () => {
   const home = page("");
   assert.match(home, /cinematic-hero/, "the process film is still the hero");
   assert.doesNotMatch(home, /loop-flatware/);
-  assert.match(home, /<picture class="industrial-feature-picture"><source media="\(max-width: 700px\)" srcset="\/assets\/v2\/hero-home-mobile-720\.webp 720w, \/assets\/v2\/hero-home-mobile\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="\/assets\/v2\/hero-home-1600\.webp"[^>]*width="1600" height="900" loading="lazy"/);
+  // The "We Come to Your Facility" band left the home page with the Dec 4 rebuild; the still remains the schema image.
+  assert.doesNotMatch(home, /industrial-feature-picture/);
+  assert.match(home, /"image":"https:\/\/www\.agrefining\.com\/assets\/v2\/hero-home-1600\.webp"|hero-home-1600\.webp/);
 });
 
 test("the Reviews page shows the same Google button for every star rating", () => {
@@ -137,7 +139,7 @@ test("silver-plated material is gone and its old address redirects", () => {
     assert.doesNotMatch(readFileSync(join(dist, file), "utf8"), /silver-plated-materials-buyer-houston/, `${file} must not list the plated page`);
   }
   assert.doesNotMatch(page("sell"), /silver_plated|plateado|Silver-Plated/i, "no plated option in the form");
-  assert.doesNotMatch(page("accepted-materials"), /plated/i);
+  assert.equal((page("accepted-materials").match(/plated/gi) || []).length, 1, "plate appears once, as a No row in the accepted metals table");
   assert.match(page("silver-flatware-buyer-houston"), /Plated flatware has only a thin layer of silver over another metal, so it is not something we buy\./);
   assert.match(page("guides/sterling-vs-silver-plate"), /AG Refining does not buy silver-plated items\./);
 });
