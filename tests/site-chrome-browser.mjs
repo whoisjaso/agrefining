@@ -113,8 +113,20 @@ async function verifyMobileChrome(browser, baseUrl) {
   assert.deepEqual(homepageColors, {
     root: "rgb(247, 243, 234)",
     body: "rgb(247, 243, 234)",
-    header: "rgb(255, 253, 249)"
+    header: "rgba(0, 0, 0, 0)"
   });
+  // Dec 4: on phones the home film takes the whole first screen. The header rides over it, clear, and
+  // turns solid as soon as the page scrolls. The prices sit right under the film.
+  await page.evaluate(() => window.scrollTo(0, 300));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("[data-site-header]")).backgroundColor === "rgb(255, 253, 249)");
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.waitForFunction(() => window.scrollY === 0 && document.querySelector("[data-site-header]").dataset.stuck === "false");
+  const phonePrices = await page.evaluate(() => ({
+    top: getComputedStyle(document.querySelector(".spot-bar:not(.spot-bar-under-film)")).display,
+    underFilm: getComputedStyle(document.querySelector(".spot-bar-under-film")).display,
+    follows: document.querySelector(".atelier-hero").nextElementSibling.classList.contains("spot-bar-under-film")
+  }));
+  assert.deepEqual(phonePrices, { top: "none", underFilm: "block", follows: true });
 
   const sectionColors = await page.evaluate(() => Object.fromEntries([
     ["intake", ".hero-intake-section"],
@@ -158,8 +170,7 @@ async function verifyMobileChrome(browser, baseUrl) {
   });
   assert.ok(firstScreenChrome.headerBottom > 0 && firstScreenChrome.headerBottom < 844, "the header sits at the top of the first screen");
   assert.equal(firstScreenChrome.brandVisible, "visible", "the logo shows from the first viewport, not hidden over the film");
-  assert.ok(firstScreenChrome.spotTop >= 0 && firstScreenChrome.spotTop < 844, "the live spot ledger shows in the first screen");
-  assert.ok(firstScreenChrome.heroTop > 0, "the film hero sits below the chrome, not under a floating header");
+  assert.ok(Math.abs(firstScreenChrome.heroTop) <= 1, `the film starts at the very top of the phone screen (top ${firstScreenChrome.heroTop})`);
 
   await page.locator("[data-nav-toggle]").waitFor({ state: "visible" });
   const menuTap = await page.locator("[data-nav-toggle]").evaluate((toggle) => {
@@ -384,7 +395,7 @@ async function verifyReducedMotion(browser, baseUrl) {
   assert.equal(state.loader, "none");
   assert.equal(state.headerOpacity, "1");
   assert.equal(state.headerPosition, "sticky");
-  assert.ok(state.hero.top > 0, "the film hero sits below the light chrome under reduced motion");
+  assert.ok(Math.abs(state.hero.top) <= 1, `the film starts at the very top under reduced motion too (top ${state.hero.top})`);
   assert.ok(state.hero.height >= 844, `reduced-motion hero must fill the 844px viewport, received ${state.hero.height}px`);
   await context.close();
 }

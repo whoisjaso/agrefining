@@ -239,8 +239,9 @@ function initializeProcessSteps() {
 // Green when a metal is up on the day, red when it is down. The site's own /api/spot?metals=all comes first;
 // if that is not answering (or an older server gives silver only), gold-api.com is asked straight from the browser.
 function initializeSpotBar() {
-  const bar = document.querySelector("[data-spot-bar]");
-  if (!bar) return;
+  // The home page carries a second copy for phones, under the hero film; one feed fills both.
+  const bars = [...document.querySelectorAll("[data-spot-bar]")];
+  if (!bars.length) return;
   const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
   const usd = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const getJson = async (url) => {
@@ -253,15 +254,15 @@ function initializeSpotBar() {
     } finally { window.clearTimeout(timer); }
   };
   const paint = (metals) => {
-    bar.querySelectorAll("[data-metal]").forEach((cell) => {
+    bars.forEach((bar) => bar.querySelectorAll("[data-metal]").forEach((cell) => {
       const info = metals[cell.dataset.metal];
       if (!info || !(info.price > 0)) return;
       const pct = Number.isFinite(info.changePct) ? info.changePct : null;
       cell.dataset.dir = pct == null || pct === 0 ? "flat" : pct > 0 ? "up" : "down";
       cell.querySelector("[data-price]").textContent = usd(info.price) + "/oz";
       cell.querySelector("[data-change]").textContent = pct == null ? "" : (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
-    });
-    bar.dataset.state = "live";
+    }));
+    bars.forEach((bar) => { bar.dataset.state = "live"; });
   };
   const load = async () => {
     try {
@@ -273,7 +274,7 @@ function initializeSpotBar() {
     }));
     const found = Object.fromEntries(pairs.filter(Boolean));
     if (Object.keys(found).length) paint(found);
-    else bar.dataset.state = "off";
+    else bars.forEach((bar) => { bar.dataset.state = "off"; });
   };
   load();
   window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);

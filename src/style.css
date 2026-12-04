@@ -5966,3 +5966,48 @@ html.portal-locked .portal.is-typing .portal-body {
   color: var(--muted);
   margin: 0;
 }
+
+/* ===================================================================================
+   Dec 4, 2026: the phone home hero is the full-screen film again (Jason: "prefer the old
+   hero section with the video [taking] the whole place"). Everything else on phones is as
+   on main. On phones the home film runs edge to edge from the very top, the header rides
+   over it (clear until the page scrolls), and the live prices sit right under the film,
+   as they did before. Desktop and every other page are untouched.
+   =================================================================================== */
+.spot-bar-under-film {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .home-page .spot-bar:not(.spot-bar-under-film) {
+    display: none;
+  }
+
+  .home-page .spot-bar-under-film {
+    display: block;
+  }
+
+  .home-page .atelier-hero {
+    margin-top: calc(-1 * var(--header-height));
+  }
+
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"]) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 100%);
+    border-bottom-color: transparent;
+    box-shadow: none;
+  }
+
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"]) .brand-word,
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"]) .brand-word strong,
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"])[data-nav-enhanced="true"] .nav-toggle,
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"])[data-nav-enhanced="true"] .nav-toggle-label {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+
+  body.home-page:not(.nav-open) .site-header:not([data-stuck="true"])[data-nav-enhanced="true"] .nav-toggle-glyph i {
+    background: #ffffff;
+  }
+}
