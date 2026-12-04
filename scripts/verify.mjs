@@ -305,7 +305,7 @@ for (const [route, classes] of atelierFamilies) {
 }
 
 const generatedMarkup = htmlFiles.map((path) => readFileSync(path, "utf8")).join("\n");
-// Dennis asked for every "qualify" word to go (Dec 4, 2026). Public pages and the llms files only;
+// Site copy avoids the word "qualify" in any form. Public pages and the llms files only;
 // the private apps at /owner and /desk are not public copy.
 for (const path of htmlFiles) {
   if (/[\\/]dist[\\/](?:owner|desk)[\\/]/.test(path)) continue;
@@ -320,7 +320,7 @@ const accountPage = readFileSync(join(out, "account", "index.html"), "utf8");
 if (!accountPage.includes('<meta name="robots" content="noindex,follow">')) failures.push("account: must be noindex");
 if (!/<h1 id="account-title">Welcome\.<\/h1>/.test(accountPage)) failures.push("account: missing the Welcome headline");
 if (!/<a class="choice-card" href="\/sell\?intent=pickup"[^>]*>[\s\S]*?Request a Pickup/i.test(accountPage) || !/<a class="choice-card" href="tel:\+12818982719"[^>]*>[\s\S]*?Call Us/.test(accountPage)) failures.push("account: needs the Request A Pickup and Call Us cards");
-if (!/<p class="account-team"><a href="\/owner">Team Sign In<\/a><\/p>/.test(accountPage)) failures.push("account: missing the quiet Team Sign In link");
+if (!/<p class="account-team"><a class="button account-team-button" href="\/owner">Team Sign In<\/a><\/p>/.test(accountPage) || /data-spot-bar/.test(accountPage)) failures.push("account: needs the quiet Team Sign In button and no price strip");
 if (readFileSync(join(out, "sitemap.xml"), "utf8").includes("/account")) failures.push("account: must stay out of the sitemap");
 
 if (/industrial x-ray/i.test(generatedMarkup)) {

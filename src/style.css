@@ -717,7 +717,7 @@ html[data-loader-state="ready"] .home-loader {
 .footer-navigation {
   display: grid;
   gap: 2.5rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .footer-group {
@@ -5338,4 +5338,111 @@ body.nav-open .nav-scrim {
   font-family: var(--sans);
   font-weight: 300;
   letter-spacing: -0.035em;
+}
+
+/* Blue leads below the hero: navy bands carry the page, cream stays as the calm accent. */
+.spot-bar {
+  background: var(--navy);
+  border-bottom: 0;
+}
+
+.spot-title,
+.spot-price {
+  color: var(--paper);
+}
+
+.spot-title span,
+.spot-name {
+  color: rgba(250, 248, 242, 0.72);
+}
+
+.spot-list li {
+  border-left-color: rgba(250, 248, 242, 0.14);
+}
+
+.spot-list li[data-dir="up"] .spot-price,
+.spot-list li[data-dir="up"] .spot-change {
+  color: #8fe0b0;
+}
+
+.spot-list li[data-dir="down"] .spot-price,
+.spot-list li[data-dir="down"] .spot-change {
+  color: #ffb0a6;
+}
+
+.home-who,
+.home-steps,
+.account-section {
+  background: var(--navy);
+}
+
+.home-who .home-head h2,
+.home-steps .home-head h2,
+.account-section .home-head h1 {
+  color: var(--paper);
+}
+
+.home-who .home-head p,
+.home-steps .home-head p,
+.account-section .home-head p {
+  color: rgba(250, 248, 242, 0.8);
+}
+
+.home-who {
+  border-top: 1px solid rgba(250, 248, 242, 0.12);
+}
+
+.step-rows article {
+  background: rgba(250, 248, 242, 0.07);
+}
+
+.step-rows article > span {
+  color: #dcbd7a;
+}
+
+.step-rows h3 {
+  color: var(--paper);
+}
+
+.step-rows p {
+  color: rgba(250, 248, 242, 0.78);
+}
+
+.footer {
+  background: #0b1f33;
+}
+
+/* Account: no price strip, a short page, and a quiet outlined Team Sign In button. */
+.account-section {
+  padding-bottom: clamp(56px, 7vw, 88px);
+}
+
+.account-team {
+  margin: 32px 0 0;
+}
+
+.account-team .account-team-button {
+  background: transparent;
+  border: 1px solid rgba(250, 248, 242, 0.42);
+  color: var(--paper);
+  font-weight: 500;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.account-team .account-team-button:hover {
+  background: rgba(250, 248, 242, 0.08);
+}
+
+/* One Get Paid at a time: from 1024px the solid header carries it, so the floating pill stays away. */
+@media (min-width: 1024px) {
+  .get-paid-dock {
+    display: none;
+  }
+}
+
+/* A short footer: three small groups. */
+.footer-grid {
+  padding-bottom: clamp(40px, 5vw, 64px);
+  padding-top: clamp(56px, 7vw, 88px);
 }

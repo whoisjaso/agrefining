@@ -115,7 +115,7 @@ One bar on every public page: Menu on the left, the mark and wordmark in the cen
 
 ### Hero
 
-- The film, one headline, one short line in sentence case, one button. No scroll arrow and no pause control (owner's call, Dec 4).
+- The film, one headline, one short line in sentence case, one button. No scroll arrow and no pause control.
 - The first clip starts from a small inline script placed right after the media shell, so the request leaves while the HTML is still parsing. `src/cinematic-hero-video.js` then adopts that playback instead of starting it again.
 - The hero is `100svh` and its button is fully on the first screen at 390x844 and 375x667.
 
@@ -124,11 +124,20 @@ One bar on every public page: Menu on the left, the mark and wordmark in the cen
 - Words are Manrope: light (300) and tight for headings, regular for body. Newsreader is for figures only (prices, Au / Ag / Pt, step numbers).
 - No tracked capitals on the home page.
 
+### Color below the hero
+
+- Blue leads. The live price strip, Who Are You Selling For?, Four Simple Steps, the closing band, the Account page and the footer are navy; the footer is one step deeper (`#0b1f33`).
+- Cream (`#f1ede4`, `#faf8f2`) is the calm accent: the cards on navy bands, and the metals, map and Questions sections.
+- Text on navy is paper or paper at 72 to 80 percent; price moves use `#8fe0b0` (up) and `#ffb0a6` (down). All AA.
+
 ### Footer
 
-- One ink-blue footer composition.
-- Contact details, high-intent material links, service qualification, privacy, and legal copy remain visible.
-- No separate collection of competing dark promotional bands.
+- One deep navy footer: the mark, one line, and three short groups (What We Buy, Company, Contact).
+- Service Areas is one link to the hub. Every page stays reachable from the hubs and the Site Index.
+
+### Get Paid
+
+- Only one Get Paid shows at a time. From 1024px the solid header carries it and the floating pill is off; below 1024px the pill rises after the hero.
 
 ### Mobile action model
 

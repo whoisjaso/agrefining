@@ -199,8 +199,7 @@ test("all customer-facing output removes industrial X-ray wording while preservi
   assert.doesNotMatch(output, /industrial x[ -]?ray/i);
   assert.ok(htmlDocuments.some((html) => html.includes('href="/industrial-x-ray-silver-recycling"')));
 
-  assert.match(customerFacingText(home), /Industrial NDT Film/);
-  assert.match(customerFacingText(readFileSync(join(dist, "espanol", "index.html"), "utf8")), /Película Industrial NDT/);
+  assert.match(customerFacingText(home), /Industrial NDT Film/i);
   assert.match(customerFacingText(readFileSync(join(dist, "oil-gas-silver-recovery", "index.html"), "utf8")), /industrial NDT film/i);
   assert.match(customerFacingText(readFileSync(join(dist, "houston-silver-buyer", "index.html"), "utf8")), /Medical and NDT film/i);
   assert.match(customerFacingText(xrayHub), /Industrial NDT Film Silver Recycling/);

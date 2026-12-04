@@ -1091,55 +1091,31 @@ function renderNav(locale = "en", homepage = false) {
 
 const footerNavigationGroups = [
   {
-    label: "Materials",
+    label: "What We Buy",
     links: [
       ["All Materials", "/accepted-materials"],
-      ["Silver Oxide Watch Batteries", "/silver-oxide-watch-battery-recycling-houston"],
-      ["Scrap Silver", "/scrap-silver-buyer-houston"],
-      ["Scrap Silver Jewelry", "/scrap-silver-jewelry"],
+      ["Gold", "/gold-buyer-houston"],
       ["Silver Coins", "/sell-silver-coins-houston"],
-      ["Silver Bars", "/sell-silver-bars-houston"],
       ["Sterling and Flatware", "/silver-flatware-buyer-houston"],
-      ["Industrial Silver", "/industrial-silver-scrap"],
-      ["Electronics Silver Recovery", "/electronics-silver-recovery"],
-      ["Silver Flake", "/silver-flake-buyer-houston"],
-      ["Silver Solder", "/silver-solder-buyer-houston"],
-      ["Laboratory Silver", "/laboratory-silver-buyer-houston"],
-      ["Industrial NDT Film", "/industrial-x-ray-silver-recycling"],
-      ["Medical X-Ray Film", "/medical-x-ray-recycling"],
-      ["Dental Scrap", "/dental-scrap-buyer-houston"],
-      ["X-Ray Recycling Services", "/x-ray-recycling-services-houston"],
-      ["Jewelry-Store Silver Recycling", "/jewelry-store-silver-recycling-houston"]
+      ["Dental Scrap", "/dental-scrap-buyer-houston"]
     ]
   },
   {
-    label: "Industries",
+    label: "Company",
     links: [
-      ["All Industries", "/industries"],
-      ["Hospital Silver Recycling", "/hospital-silver-recycling"],
-      ["Dental Lab Silver Recycling", "/dental-lab-silver-recycling"],
-      ["Oil and Gas Silver Recovery", "/oil-gas-silver-recovery"],
-      ["Manufacturing Silver Recovery", "/manufacturing-silver-recovery"],
-      ["University Silver Recycling", "/university-silver-recycling"]
-    ]
-  },
-  {
-    label: "Service Areas",
-    links: [
-      ["All Service Areas", "/service-areas"],
-      ...serviceCoverageLinks
-    ]
-  },
-  {
-    label: "Company and Contact",
-    links: [
-      ["Our Story", "/about"],
       ["How It Works", "/how-it-works"],
-      ["Contact AG Refining", "/contact"],
+      ["Our Story", "/about"],
+      ["Industries", "/industries"],
+      ["Service Areas", "/service-areas"],
+      ["FAQ", "/faq"]
+    ]
+  },
+  {
+    label: "Contact",
+    links: [
       [primaryCta, "/contact?intent=pickup"],
       [phoneDisplay, `tel:${phoneHref}`],
       [email, `mailto:${email}`],
-      ["FAQ", "/faq"],
       ["Site Index", "/sitemap"],
       ["Privacy", "/privacy"]
     ]
@@ -1148,55 +1124,31 @@ const footerNavigationGroups = [
 
 const spanishFooterNavigationGroups = [
   {
-    label: "Materiales",
+    label: "Qué Compramos",
     links: [
       [`Todos los Materiales ${languageNote}`, "/accepted-materials"],
-      [`Baterías de Reloj de Óxido de Plata ${languageNote}`, "/silver-oxide-watch-battery-recycling-houston"],
-      [`Plata para Reciclaje ${languageNote}`, "/scrap-silver-buyer-houston"],
-      [`Recortes de Joyería de Plata ${languageNote}`, "/scrap-silver-jewelry"],
+      [`Oro ${languageNote}`, "/gold-buyer-houston"],
       [`Monedas de Plata ${languageNote}`, "/sell-silver-coins-houston"],
-      [`Barras de Plata ${languageNote}`, "/sell-silver-bars-houston"],
       [`Plata de Ley y Cubiertos ${languageNote}`, "/silver-flatware-buyer-houston"],
-      [`Plata Industrial ${languageNote}`, "/industrial-silver-scrap"],
-      [`Recuperación de Plata de Electrónica ${languageNote}`, "/electronics-silver-recovery"],
-      [`Escamas de Plata ${languageNote}`, "/silver-flake-buyer-houston"],
-      [`Soldadura de Plata ${languageNote}`, "/silver-solder-buyer-houston"],
-      [`Plata de Laboratorio ${languageNote}`, "/laboratory-silver-buyer-houston"],
-      [`Película Industrial NDT ${languageNote}`, "/industrial-x-ray-silver-recycling"],
-      [`Película Médica de Rayos X ${languageNote}`, "/medical-x-ray-recycling"],
-      [`Material Dental ${languageNote}`, "/dental-scrap-buyer-houston"],
-      [`Servicios de Reciclaje de Rayos X ${languageNote}`, "/x-ray-recycling-services-houston"],
-      [`Reciclaje de Plata para Joyerías ${languageNote}`, "/jewelry-store-silver-recycling-houston"]
+      [`Material Dental ${languageNote}`, "/dental-scrap-buyer-houston"]
     ]
   },
   {
-    label: "Industrias",
+    label: "Empresa",
     links: [
-      [`Todas las Industrias ${languageNote}`, "/industries"],
-      [`Reciclaje de Plata para Hospitales ${languageNote}`, "/hospital-silver-recycling"],
-      [`Reciclaje de Plata para Laboratorios Dentales ${languageNote}`, "/dental-lab-silver-recycling"],
-      [`Recuperación de Plata de Petróleo y Gas ${languageNote}`, "/oil-gas-silver-recovery"],
-      [`Recuperación de Plata para Manufactura ${languageNote}`, "/manufacturing-silver-recovery"],
-      [`Reciclaje de Plata para Universidades ${languageNote}`, "/university-silver-recycling"]
-    ]
-  },
-  {
-    label: "Áreas de Servicio",
-    links: [
-      [`Todas las Áreas de Servicio ${languageNote}`, "/service-areas"],
-      ...serviceCoverageLinks.map(([city, href]) => [`${city} ${languageNote}`, href])
-    ]
-  },
-  {
-    label: "Empresa y Contacto",
-    links: [
-      [`Nuestra historia ${languageNote}`, "/about"],
       [`Cómo funciona ${languageNote}`, "/how-it-works"],
-      [`Contacto AG Refining ${languageNote}`, "/contact"],
+      [`Nuestra historia ${languageNote}`, "/about"],
+      [`Industrias ${languageNote}`, "/industries"],
+      [`Áreas de Servicio ${languageNote}`, "/service-areas"],
+      [`Preguntas Frecuentes ${languageNote}`, "/faq"]
+    ]
+  },
+  {
+    label: "Contacto",
+    links: [
       [spanishPrimaryCta, "/vender"],
       [phoneDisplay, `tel:${phoneHref}`],
       [email, `mailto:${email}`],
-      [`Preguntas Frecuentes ${languageNote}`, "/faq"],
       [`Índice del Sitio ${languageNote}`, "/sitemap"],
       [`Privacidad ${languageNote}`, "/privacy"]
     ]
@@ -1212,14 +1164,9 @@ function renderFooterGroups(groups, spanish = false) {
       </details>`).join("\n      ");
 }
 
-// A city page talks only about its own city, so its footer lists the Service Areas hub and that
-// city, not the other routes. Every other page keeps the full list.
-function footerGroupsFor(path) {
-  const cityPage = [...locationPages, ...areaPages].find((page) => page.path === path);
-  if (!cityPage) return footerNavigationGroups;
-  return footerNavigationGroups.map((group) => group.links.some(([, href]) => href === "/service-areas")
-    ? { ...group, links: group.links.filter(([label, href]) => href === "/service-areas" || (href === `/${path}` && label === cityPage.city)) }
-    : group);
+// The footer is short on every page: three small groups, with Service Areas as one link to the hub.
+function footerGroupsFor() {
+  return footerNavigationGroups;
 }
 
 function renderFooter(locale = "en", path = "") {
@@ -1592,7 +1539,7 @@ function document({
     ${chrome ? `<a class="skip" href="#main">${locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>` : ""}
     ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
-    ${chrome && !homepage ? renderSpotBar(locale) : ""}
+    ${chrome && !homepage && path !== "account" ? renderSpotBar(locale) : ""}
     <main id="main">${content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
@@ -1863,7 +1810,7 @@ writeFileSync(join(out, "account", "index.html"), document({
         <a class="choice-card" href="/contact?intent=pickup" data-card-cta><div class="choice-copy"><b>Request a Pickup</b><small>Tell us what you have.</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
         <a class="choice-card" href="tel:${phoneHref}" data-card-cta><div class="choice-copy"><b>Call Us</b><small>${phoneDisplay}</small></div><span class="choice-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>
       </div>
-      <p class="account-team"><a href="/owner">Team Sign In</a></p>
+      <p class="account-team"><a class="button account-team-button" href="/owner">Team Sign In</a></p>
     </div>
   </section>`
 }));

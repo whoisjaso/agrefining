@@ -144,9 +144,9 @@ async function verifyMobileChrome(browser, baseUrl) {
     ["faq", ".faq-section"]
   ].map(([name, selector]) => [name, getComputedStyle(document.querySelector(selector)).backgroundColor])));
   assert.deepEqual(sectionColors, {
-    who: "rgb(241, 237, 228)",
+    who: "rgb(16, 42, 67)",
     metals: "rgb(250, 248, 242)",
-    steps: "rgb(241, 237, 228)",
+    steps: "rgb(16, 42, 67)",
     location: "rgb(241, 237, 228)",
     faq: "rgb(250, 248, 242)"
   });
@@ -315,7 +315,11 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.waitForFunction(() => !document.documentElement.classList.contains("home-header-solid"));
   const desktopA = await page.evaluate(() => ({ height: Math.round(document.querySelector(".hdr-bar").getBoundingClientRect().height - 1), cta: getComputedStyle(document.querySelector(".hdr-cta")).visibility, directions: getComputedStyle(document.querySelector(".hdr-icon-directions")).display }));
   assert.deepEqual(desktopA, { height: 88, cta: "hidden", directions: "grid" });
-  await scrollUntilDockVisible();
+  await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
+  await page.waitForFunction(() => document.documentElement.classList.contains("home-header-solid"));
+  await page.waitForTimeout(350);
+  // One Get Paid at a time: the solid header carries it on desktop, so the floating pill is off.
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".get-paid-dock")).display), "none");
   const desktopB = await page.evaluate(() => ({ height: Math.round(document.querySelector(".hdr-bar").getBoundingClientRect().height - 1), cta: getComputedStyle(document.querySelector(".hdr-cta")).visibility, filled: getComputedStyle(document.querySelector(".hdr-cta")).backgroundColor }));
   assert.deepEqual(desktopB, { height: 64, cta: "visible", filled: "rgb(16, 42, 67)" });
   await page.locator("[data-nav-toggle]").click();
@@ -336,7 +340,9 @@ async function verifyMobileChrome(browser, baseUrl) {
   }
   assert.equal(await page.locator("h1").textContent(), "Welcome.");
   assert.deepEqual(await page.locator(".choice-card").evaluateAll((cards) => cards.map((card) => card.getAttribute("href"))), ["/sell?intent=pickup", "tel:+12818982719"]);
-  assert.equal(await page.locator(".account-team a").getAttribute("href"), "/owner");
+  assert.equal(await page.locator(".account-team a.button").getAttribute("href"), "/owner");
+  assert.equal(await page.locator("[data-spot-bar]").count(), 0, "the Account page has no price strip");
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".spot-bar, .account-section")).backgroundColor), "rgb(16, 42, 67)");
   // Inner pages are State B from the top, with their content starting below the bar.
   await page.goto(`${baseUrl}/gold-buyer-houston/`, { waitUntil: "load" });
   const inner = await page.evaluate(() => ({ background: getComputedStyle(document.querySelector(".hdr-bar")).backgroundColor, color: getComputedStyle(document.querySelector(".hdr-bar")).color, next: Math.round(document.querySelector("[data-site-header]").nextElementSibling.getBoundingClientRect().top) }));
@@ -419,7 +425,7 @@ async function verifyNoJsFallback(browser, baseUrl) {
   // Without script the header is State B, and every destination is still in the footer.
   assert.equal(state.barBackground, "rgb(250, 248, 242)");
   assert.equal(state.barColor, "rgb(16, 42, 67)");
-  assert.ok(state.footerLinks > 20);
+  assert.ok(state.footerLinks >= 12);
   await context.close();
 }
 
