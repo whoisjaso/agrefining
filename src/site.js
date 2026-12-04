@@ -233,7 +233,6 @@ document.querySelectorAll('input[type="tel"]').forEach((input) => bindPhoneInput
 const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
 const closingBand = document.querySelector("main > .conversion-band:last-child");
-const dockClear = [...document.querySelectorAll(".trust-ledger, .map-band")];
 const firstSection = document.querySelector("main > section");
 const reviewFormZone = document.querySelector("[data-review-form]");
 let chromeTicking = false;
@@ -244,45 +243,40 @@ function revealOffset() {
   return Math.max(320, Math.round(height * 0.6));
 }
 
-const DOCK_CLEAR_DELAY = 320;
-// The last two entries are the action line inside a card ("View City Service"): the card itself is
-// one tall link and does not count, but its visible action text does.
-const DOCK_PROTECTED = "a, button, summary, label, input, select, textarea, h1, h2, h3, h4, h5, h6, strong, b, th, dt, [data-card-cta], .city-artifact-action";
-let dockBlockedUntil = 0;
-let dockRecheck = 0;
+const heroButton = document.querySelector(".atelier-hero .hero-actions .button");
+const dockPill = actionDock?.querySelector(".get-paid-pill");
+const calmMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let dockShown = false;
+let dockFlight = null;
 
-// Looks at what sits under the pill's resting place (a grid of points across it, with a small
-// margin). Card-sized links do not count on their own: the words and controls inside them do.
-function dockCoversContent(viewportHeight) {
-  const pill = actionDock.querySelector(".get-paid-pill") || actionDock;
-  const width = pill.offsetWidth;
-  const height = pill.offsetHeight;
-  if (!width || !height) return false;
-  const gap = Number.parseFloat(window.getComputedStyle(actionDock).bottom) || 16;
-  const margin = 10;
-  const left = (window.innerWidth - width) / 2 - margin;
-  const right = (window.innerWidth + width) / 2 + margin;
-  const bottom = Math.min(viewportHeight - gap + margin, viewportHeight - 1);
-  const top = viewportHeight - gap - height - margin;
-  for (let row = 0; row < 8; row += 1) {
-    const y = top + ((bottom - top) * row) / 7;
-    for (let column = 0; column < 9; column += 1) {
-      const x = Math.max(1, Math.min(window.innerWidth - 1, left + ((right - left) * column) / 8));
-      const hit = document.elementsFromPoint(x, y).find((element) => !actionDock.contains(element));
-      if (!hit || hit === document.documentElement || hit === document.body) continue;
-      const protectedElement = hit.closest(DOCK_PROTECTED);
-      if (protectedElement && !actionDock.contains(protectedElement)) {
-        const isCard = protectedElement.matches("a") && protectedElement.getBoundingClientRect().height > 160;
-        if (!isCard) return true;
-      }
-      const picture = hit.closest("picture, img, figure");
-      if (picture) {
-        const edge = picture.getBoundingClientRect().bottom;
-        if (edge > top && edge < bottom + 24) return true;
-      }
-    }
-  }
-  return false;
+// On Home the pill does not just rise: it leaves the hero button's place, travels to the bottom
+// center and lands with one soft ring. Everywhere else, and under reduced motion, it rises as before.
+function flyDockFromHero() {
+  if (!heroButton || !dockPill || calmMotion.matches || typeof dockPill.animate !== "function") return;
+  const from = heroButton.getBoundingClientRect();
+  const viewportHeight = window.innerHeight;
+  if (!from.width || from.bottom < -from.height || from.top > viewportHeight) return;
+  actionDock.classList.add("from-hero");
+  const to = dockPill.getBoundingClientRect();
+  if (!to.width) { actionDock.classList.remove("from-hero"); return; }
+  const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+  const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+  const sx = Math.max(0.8, Math.min(1.6, from.width / to.width));
+  dockFlight?.cancel();
+  actionDock.classList.remove("landed");
+  dockFlight = dockPill.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(${sx}, 1)`, opacity: 0.4 },
+    { opacity: 1, offset: 0.25 },
+    { transform: "translate(0, 0) scale(1.06, 1.06)", offset: 0.82 },
+    { transform: "translate(0, 0) scale(1, 1)", opacity: 1 }
+  ], { duration: 760, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  const flight = dockFlight;
+  flight.finished.then(() => {
+    if (dockFlight !== flight) return;
+    actionDock.classList.remove("from-hero");
+    actionDock.classList.add("landed");
+    window.setTimeout(() => actionDock.classList.remove("landed"), 900);
+  }).catch(() => actionDock.classList.remove("from-hero"));
 }
 
 function updateChrome() {
@@ -299,27 +293,19 @@ function updateChrome() {
   const navOpen = document.body.classList.contains("nav-open");
   const typing = document.activeElement?.matches?.("input, select, textarea") ?? false;
   const formOnScreen = reviewFormZone ? reviewFormZone.getBoundingClientRect().top < viewportHeight && reviewFormZone.getBoundingClientRect().bottom > 0 : false;
-  // The pill never sits on top of the trust ledger: it steps aside while that grid is under it.
-  const dockZone = viewportHeight - 112;
-  const overLedger = dockClear.some((element) => {
-    const rect = element.getBoundingClientRect();
-    return rect.top < viewportHeight && rect.bottom > dockZone;
-  });
-  const candidate = offset > revealOffset() && !navOpen && !typing && !formOnScreen && !overLedger && darkCloseTop > viewportHeight + 24;
-  // The pill never covers a link, a button, a heading or the edge of a picture. When it would, it
-  // steps aside, and it comes back only once the space under it has stayed clear for a moment.
-  if (candidate && dockCoversContent(viewportHeight)) dockBlockedUntil = performance.now() + DOCK_CLEAR_DELAY;
-  const blocked = performance.now() < dockBlockedUntil;
-  if (candidate && blocked) {
-    window.clearTimeout(dockRecheck);
-    dockRecheck = window.setTimeout(updateChrome, DOCK_CLEAR_DELAY + 20);
-  }
-  const visible = candidate && !blocked;
+  // The pill follows the visitor down the page. It steps aside only for the open menu, a field
+  // being typed in, and the close of the page, which has its own button.
+  const visible = offset > revealOffset() && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight + 24;
   actionDock.setAttribute("data-visible", visible ? "true" : "false");
   actionDock.setAttribute("aria-hidden", visible ? "false" : "true");
   actionDock.inert = !visible;
   if (visible) actionDock.removeAttribute("inert");
   else actionDock.setAttribute("inert", "");
+  // One Get Paid at a time: while the pill is up, the header's compact button and the hero button rest.
+  document.documentElement.classList.toggle("pill-up", visible);
+  if (visible && !dockShown) flyDockFromHero();
+  if (!visible && dockShown) { dockFlight?.cancel(); actionDock.classList.remove("from-hero", "landed"); }
+  dockShown = visible;
 }
 
 window.addEventListener("scroll", () => {

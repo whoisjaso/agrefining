@@ -145,11 +145,15 @@ test("the home header starts transparent with script and solid without it", () =
   assert.match(css, /html\.hdr-live:not\(\.home-header-solid\) \.hdr-cta \{\s*opacity:\s*0;\s*visibility:\s*hidden;/, "the compact Get Paid button belongs to State B, from 1024px up");
 });
 
-test("the Get Paid pill steps aside for the menu, the map, forms and the closing band", () => {
+test("the Get Paid pill follows the page and steps aside only for the menu, forms and the closing band", () => {
   const script = readFileSync(join(dist, "site.js"), "utf8");
   assert.match(script, /const darkCloseTop = Math\.min\(footerTop, closingBand \? /, "the closing band counts as the dark close of the page");
-  assert.match(script, /querySelectorAll\("\.trust-ledger, \.map-band"\)/, "the pill never sits on the map");
-  assert.match(script, /&& !overLedger &&/);
+  assert.match(script, /const visible = offset > revealOffset\(\) && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight \+ 24;/);
+  assert.doesNotMatch(script, /dockCoversContent|overLedger/, "the pill no longer hides over page content");
+  assert.match(script, /function flyDockFromHero\(\)/, "on Home the pill travels from the hero button");
+  assert.match(script, /calmMotion\.matches/, "no travel under reduced motion");
+  assert.match(css, /html\.pill-up \.hdr-cta \{\s*opacity:\s*0;\s*visibility:\s*hidden;/, "one Get Paid at a time");
+  assert.match(css, /#8fc1f0[^;]*#f3d892/, "the orbit is blue and gold");
   assert.doesNotMatch(css.match(/\.atelier-hero \.hero-actions \.button \{[^}]*\}/)[0], /text-transform/, "the hero button is Title Case like every other button");
 });
 

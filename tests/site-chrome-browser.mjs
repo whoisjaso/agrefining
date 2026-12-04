@@ -244,26 +244,17 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
   await page.waitForTimeout(200);
   assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false");
-  // The pill steps aside over links and headings, so find a stretch of the page where it is up.
-  const scrollUntilDockVisible = async () => {
-    for (let top = 1400; top < 9000; top += 90) {
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
-      await page.waitForTimeout(520);
-      if (await page.locator(".mobile-actions").getAttribute("data-visible") === "true") return top;
-    }
-    throw new Error("the Get Paid pill never appeared while scrolling the page");
-  };
-  await scrollUntilDockVisible();
-  await page.waitForTimeout(600);
-  const coveredByPill = await page.evaluate(() => {
-    const pill = document.querySelector(".get-paid-pill").getBoundingClientRect();
-    return [...document.querySelectorAll("main a, main button, main h1, main h2, main h3, main h4, main summary")].filter((element) => {
-      const rect = element.getBoundingClientRect();
-      if (element.matches("a") && rect.height > 160) return false;
-      return rect.width && rect.height && rect.left < pill.right && rect.right > pill.left && rect.top < pill.bottom && rect.bottom > pill.top;
-    }).map((element) => element.textContent.trim().slice(0, 40));
-  });
-  assert.deepEqual(coveredByPill, [], "the visible pill must not cover a link or a heading");
+  // Past the hero the pill is up and stays up down the page, over the map band too.
+  for (const top of [1400, 2300, 3200]) {
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+    await page.waitForTimeout(250);
+    const closeTop = await page.evaluate(() => document.querySelector("main > .conversion-band:last-child").getBoundingClientRect().top);
+    if (closeTop < 900) break;
+    assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "true", `the pill follows at ${top}px`);
+  }
+  await page.evaluate(() => window.scrollTo({ top: 1400, behavior: "instant" }));
+  await page.waitForTimeout(1000);
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains("pill-up")), true);
   const visibleDock = await page.evaluate(() => {
     const dock = document.querySelector(".mobile-actions");
     const pill = dock.querySelector(".get-paid-pill").getBoundingClientRect();
@@ -286,28 +277,25 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.keyboard.press("Escape");
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "true");
 
-  // The pill never sits on the map: it steps aside while the map band is under it.
-  await page.evaluate(() => {
-    const rect = document.querySelector(".map-band").getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + rect.top - 200, behavior: "instant" });
-  });
+  // The trip from the hero: the pill starts where the hero button is and lands at the bottom center.
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForFunction(() => document.querySelector(".mobile-actions")?.dataset.visible === "false");
-
-  // The action line inside a tall city card is protected too, though the card link around it is not.
-  await page.goto(`${baseUrl}/service-areas/`, { waitUntil: "load" });
-  await page.addStyleTag({ content: "[data-reveal]{opacity:1!important;transform:none!important}" });
-  assert.equal(await page.locator(".city-artifact-action[data-card-cta]").count(), 7);
-  for (const index of [0, 3, 6]) {
-    await page.evaluate((cardIndex) => {
-      const action = document.querySelectorAll("[data-card-cta]")[cardIndex];
-      const rect = action.getBoundingClientRect();
-      window.scrollTo({ top: window.scrollY + rect.top + rect.height / 2 - (window.innerHeight - 45), behavior: "instant" });
-    }, index);
-    await page.waitForTimeout(700);
-    assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false", "the pill must not sit on a card's View City Service line");
-  }
-  await page.goto(`${baseUrl}/`, { waitUntil: "load" });
-  await page.waitForTimeout(1200);
+  const flightStart = await page.evaluate(async () => {
+    const reveal = Math.max(320, Math.round(document.querySelector("main > section").offsetHeight * 0.6));
+    window.scrollTo({ top: reveal + 10, behavior: "instant" });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const dock = document.querySelector(".mobile-actions");
+    const hero = document.querySelector(".atelier-hero .hero-actions .button").getBoundingClientRect();
+    const pill = dock.querySelector(".get-paid-pill").getBoundingClientRect();
+    return { fromHero: dock.classList.contains("from-hero"), gap: Math.abs(hero.top + hero.height / 2 - (pill.top + pill.height / 2)), running: dock.querySelector(".get-paid-pill").getAnimations().length };
+  });
+  assert.equal(flightStart.fromHero, true, "the pill leaves from the hero button");
+  assert.ok(flightStart.gap < 220, `the pill starts near the hero button (gap ${flightStart.gap})`);
+  assert.ok(flightStart.running >= 1);
+  await page.waitForFunction(() => !document.querySelector(".mobile-actions").classList.contains("from-hero"));
+  const landed = await page.evaluate(() => { const r = document.querySelector(".get-paid-pill").getBoundingClientRect(); return { centered: Math.abs(r.left + r.width / 2 - innerWidth / 2) <= 1, low: innerHeight - r.bottom < 40 }; });
+  assert.deepEqual(landed, { centered: true, low: true });
+  await page.waitForTimeout(600);
 
   // Desktop: the same pill, a left menu panel over a dimmed page, and the compact Get Paid button in State B only.
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -318,10 +306,10 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
   await page.waitForFunction(() => document.documentElement.classList.contains("home-header-solid"));
   await page.waitForTimeout(350);
-  // One Get Paid at a time: the solid header carries it on desktop, so the floating pill is off.
-  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".get-paid-dock")).display), "none");
+  // One Get Paid at a time: the pill follows on desktop too, and the header's compact button rests while it is up.
+  assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "true");
   const desktopB = await page.evaluate(() => ({ height: Math.round(document.querySelector(".hdr-bar").getBoundingClientRect().height - 1), cta: getComputedStyle(document.querySelector(".hdr-cta")).visibility, filled: getComputedStyle(document.querySelector(".hdr-cta")).backgroundColor }));
-  assert.deepEqual(desktopB, { height: 64, cta: "visible", filled: "rgb(16, 42, 67)" });
+  assert.deepEqual(desktopB, { height: 64, cta: "hidden", filled: "rgb(16, 42, 67)" });
   await page.locator("[data-nav-toggle]").click();
   await page.waitForFunction(() => document.body.classList.contains("nav-open"));
   await page.waitForTimeout(400);
