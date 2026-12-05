@@ -4142,7 +4142,7 @@ html.portal-locked .portal.is-typing .portal-body {
   display: grid;
   flex: 1 1 auto;
   gap: 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
@@ -4437,25 +4437,27 @@ html.portal-locked .portal.is-typing .portal-body {
   }
 
   .spot-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .spot-list li {
     border-left: 0;
-    padding: 0.35rem 0.25rem;
+    grid-template-areas: "name" "price" "change";
+    grid-template-columns: 1fr;
+    padding: 0.5rem 0.25rem;
+    text-align: center;
   }
 
-  .spot-list li:nth-child(odd) {
-    border-right: 1px solid var(--line);
-    padding-right: 0.75rem;
+  .spot-list li + li {
+    border-left: 1px solid rgba(250, 248, 242, 0.14);
   }
 
-  .spot-list li:nth-child(even) {
-    padding-left: 0.75rem;
+  .spot-change {
+    justify-self: center;
   }
 
   .spot-price {
-    font-size: 1.35rem;
+    font-size: clamp(1.02rem, 4.6vw, 1.3rem);
   }
 }
 
@@ -5477,4 +5479,93 @@ html.pill-up .atelier-hero .hero-actions .button {
 .footer-grid {
   padding-bottom: clamp(40px, 5vw, 64px);
   padding-top: clamp(56px, 7vw, 88px);
+}
+
+/* What We Buy in the menu slides open and shut; its groups follow one after another. */
+[data-materials-enhanced] .materials-panel {
+  max-height: var(--materials-h, 80rem);
+  overflow: hidden;
+  transition: max-height 520ms var(--ease), opacity 320ms ease, padding 520ms var(--ease), visibility 0s;
+}
+
+[data-materials-enhanced] .materials-panel[hidden] {
+  display: grid !important;
+  max-height: 0;
+  opacity: 0;
+  padding-block: 0;
+  transition: max-height 420ms var(--ease), opacity 220ms ease, padding 420ms var(--ease), visibility 0s 420ms;
+  visibility: hidden;
+}
+
+[data-materials-enhanced] .materials-panel > * {
+  transition: opacity 380ms ease, transform 520ms var(--ease);
+}
+
+[data-materials-enhanced] .materials-panel > :nth-child(2) { transition-delay: 60ms; }
+[data-materials-enhanced] .materials-panel > :nth-child(3) { transition-delay: 120ms; }
+[data-materials-enhanced] .materials-panel > :nth-child(4) { transition-delay: 180ms; }
+[data-materials-enhanced] .materials-panel > :nth-child(n + 5) { transition-delay: 240ms; }
+
+[data-materials-enhanced] .materials-panel[hidden] > * {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition-delay: 0ms;
+}
+
+/* Home: the price strip stays out of sight on the first screen and arrives on the first scroll. */
+.spot-bar.is-held {
+  visibility: hidden;
+}
+
+.spot-bar.is-arriving {
+  animation: spot-band-in 520ms var(--ease) both;
+  position: relative;
+}
+
+.spot-bar.is-arriving::before {
+  animation: spot-rule-in 900ms var(--ease) 120ms both;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  content: "";
+  height: 1px;
+  inset: 0 0 auto;
+  position: absolute;
+  transform-origin: left center;
+}
+
+.spot-bar.is-arriving .spot-title,
+.spot-bar.is-arriving .spot-list li {
+  animation: spot-cell-in 620ms var(--ease) both;
+}
+
+.spot-bar.is-arriving .spot-list li:nth-child(1) { animation-delay: 140ms; }
+.spot-bar.is-arriving .spot-list li:nth-child(2) { animation-delay: 260ms; }
+.spot-bar.is-arriving .spot-list li:nth-child(3) { animation-delay: 380ms; }
+
+@keyframes spot-band-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spot-rule-in {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes spot-cell-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-materials-enhanced] .materials-panel,
+  [data-materials-enhanced] .materials-panel > * {
+    transition: none;
+  }
+
+  .spot-bar.is-arriving,
+  .spot-bar.is-arriving::before,
+  .spot-bar.is-arriving .spot-title,
+  .spot-bar.is-arriving .spot-list li {
+    animation: none;
+  }
 }

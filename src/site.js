@@ -155,6 +155,7 @@ function initializeProcessSteps() {
   const finals = nums.map((num) => (num ? num.textContent : ""));
   let timers = [];
   let playing = false;
+  let rang = false;
   const later = (fn, ms) => { timers.push(window.setTimeout(fn, ms)); };
   const reset = () => {
     timers.forEach((id) => window.clearTimeout(id));
@@ -167,11 +168,14 @@ function initializeProcessSteps() {
   const play = () => {
     if (playing || quiet.matches) return;
     playing = true;
+    const ring = soundAllowed && !rang;          // the bells ring once a visit, not on every pass
+    if (ring) rang = true;
     box.classList.add("is-playing");
     steps.forEach((step, i) => later(() => {
       if (i > 0 && nums[i]) { nums[i].textContent = finals[i - 1]; later(() => { nums[i].textContent = finals[i]; }, 150); }
       step.classList.add("is-in");
-    }, 140 + i * 260));
+      if (ring) flowSound.ding(i);
+    }, 140 + i * 320));
   };
   arm();
   if (quiet.addEventListener) quiet.addEventListener("change", arm);
@@ -183,13 +187,25 @@ function initializeProcessSteps() {
   }, { threshold: [0, 0.25] }).observe(box);
 }
 
-// Live spot prices under the header: gold, silver, platinum and palladium in dollars per troy ounce.
+// Live spot prices under the header: gold, silver and platinum in dollars per troy ounce.
 // Green when a metal is up on the day, red when it is down. The site's own /api/spot?metals=all comes first;
 // if that is not answering (or an older server gives silver only), gold-api.com is asked straight from the browser.
 function initializeSpotBar() {
   const bar = document.querySelector("[data-spot-bar]");
   if (!bar) return;
-  const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
+  const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT" };
+  // On Home the strip waits out of sight while the visitor is on the first screen, then its prices
+  // rise in one after another on the first scroll. Reduced motion and inner pages show it at once.
+  if (bar.previousElementSibling?.classList.contains("atelier-hero") && window.scrollY < 8 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    bar.classList.add("is-held");
+    const release = () => {
+      if (window.scrollY < 8) return;
+      window.removeEventListener("scroll", release);
+      bar.classList.remove("is-held");
+      bar.classList.add("is-arriving");
+    };
+    window.addEventListener("scroll", release, { passive: true });
+  }
   const usd = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const getJson = async (url) => {
     const controller = new AbortController();
@@ -686,6 +702,8 @@ function bindPhoneInput(input) {
 // Quiet interface sounds, built with Web Audio: a soft tick on Next, a fuller chime on submit.
 // They only ever play after a tap or key press, stay silent under reduced motion, follow the phone's
 // silent switch (Web Audio is muted by it), and any failure is swallowed.
+let soundAllowed = false;
+["pointerdown", "keydown", "touchend"].forEach((type) => window.addEventListener(type, () => { soundAllowed = true; }, { capture: true, passive: true }));
 const flowSound = (() => {
   let context = null;
   const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -720,6 +738,18 @@ const flowSound = (() => {
       try {
         const audio = ready();
         if (audio) tone(audio, { frequency: 1250, start: 0, length: 0.07, peak: 0.035, type: "triangle", glide: 0.7 });
+      } catch { /* sound is optional */ }
+    },
+    // One soft bell per step, each a note higher than the last. Browsers only allow sound after the
+    // visitor has tapped or pressed a key on the page, so before that the steps arrive in silence.
+    ding(step) {
+      try {
+        if (!soundAllowed) return;
+        const audio = ready();
+        if (!audio) return;
+        const note = [783.99, 987.77, 1174.66, 1567.98][Math.min(step, 3)];
+        tone(audio, { frequency: note, start: 0, length: 0.55, peak: 0.04 });
+        tone(audio, { frequency: note * 2, start: 0, length: 0.3, peak: 0.012 });
       } catch { /* sound is optional */ }
     },
     chime() {
@@ -1237,3 +1267,14 @@ document.addEventListener("click", (event) => {
   const field = target.querySelector("select[name='material']");
   if (material && field && Array.from(field.options).some((option) => option.value === material)) field.value = material;
 });
+
+// What We Buy in the menu: the list slides open and shut. The height it opens to is measured from the
+// list itself, so the motion is the same length whatever the screen.
+(() => {
+  const root = document.querySelector("[data-materials-disclosure]");
+  const panel = root?.querySelector("[data-materials-panel]");
+  if (!root || !panel) return;
+  const measure = () => { if (panel.scrollHeight > 0) panel.style.setProperty("--materials-h", `${panel.scrollHeight + 24}px`); };
+  ["pointerenter", "pointerdown", "focusin"].forEach((type) => root.addEventListener(type, measure, true));
+  window.addEventListener("resize", measure, { passive: true });
+})();

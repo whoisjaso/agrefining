@@ -1082,7 +1082,7 @@ function renderNav(locale = "en", homepage = false) {
         <a href="/account"${en}>${t.account}${note}</a>
         <a href="tel:${phoneHref}">${spanish ? "Llame al" : "Call"} ${phoneDisplay}</a>
         <a class="menu-foot-address" ${directions}>${street}<br>${cityLine}</a>
-        ${spanish ? '<a href="/" hreflang="en" lang="en">English</a>' : '<a href="/espanol" hreflang="es" lang="es">Español</a>'}
+        ${spanish ? '<a href="/" hreflang="en" lang="en">English</a>' : '<a class="menu-foot-team" href="/owner">Team Sign In</a>'}
       </div>
     </div>
     <button class="nav-scrim" type="button" data-nav-scrim hidden aria-label="${t.close}" tabindex="-1"></button>
@@ -1678,14 +1678,14 @@ function renderAcceptedMatrix() {
     <thead><tr><th scope="col">Material</th><th scope="col">We Buy It</th></tr></thead>
     <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}"><span aria-hidden="true">${yes ? "&#10003;" : "&#10005;"}</span> ${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
 }
-// The live spot price bar: gold, silver, platinum and palladium in dollars per troy ounce, filled in by site.js.
+// The live spot price bar: gold, silver and platinum in dollars per troy ounce, filled in by site.js.
 function renderSpotBar(locale = "en") {
   const es = locale === "es";
-  const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
+  const names = es ? ["Oro", "Plata", "Platino"] : ["Gold", "Silver", "Platinum"];
   return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
     <div class="shell spot-inner">
       <p class="spot-title">${es ? "Precio Spot" : "Live Spot"}<span>${es ? "USD / Onza" : "USD Per Ounce"}</span></p>
-      <ul class="spot-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+      <ul class="spot-list">${["gold", "silver", "platinum"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
     </div>
   </section>`;
 }
