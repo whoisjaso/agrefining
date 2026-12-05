@@ -1744,9 +1744,9 @@ const home = `
     <div class="shell">
       <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>
       <div class="metal-trio">
-        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Au</div><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
-        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Ag</div><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Pt</div><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
+        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true"><i>79</i>Au</div><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
+        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true"><i>47</i>Ag</div><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
+        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true"><i>78</i>Pt</div><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
       </div>
     </div>
   </section>

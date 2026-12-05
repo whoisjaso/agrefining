@@ -5925,3 +5925,50 @@ html.pill-up .atelier-hero .hero-actions .button {
     transition: none;
   }
 }
+
+/* Cleanup round (Dec 5, 2026): the three metal cards carry the same periodic-table tile as the
+   live strip, and Home and the footer hold less empty space between their bands. */
+.metal-tile .metal-symbol {
+  align-items: flex-end;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 10px;
+  display: flex;
+  font: 500 1.5rem/1 var(--serif);
+  height: 3.5rem;
+  justify-content: center;
+  margin-bottom: 18px;
+  padding-bottom: 0.5rem;
+  position: relative;
+  width: 3.5rem;
+}
+
+.metal-tile .metal-symbol i {
+  font: 650 0.62rem/1 var(--sans);
+  font-style: normal;
+  left: 0.4rem;
+  position: absolute;
+  top: 0.36rem;
+}
+
+.metal-tile.metal-silver .metal-symbol,
+.metal-tile.metal-platinum .metal-symbol {
+  color: var(--navy);
+}
+
+.home-page .section {
+  padding-block: clamp(64px, 8vw, 112px);
+}
+
+.footer {
+  padding-top: clamp(8px, 2vw, 24px);
+}
+
+.footer-bottom {
+  margin-top: clamp(8px, 2vw, 24px);
+}
+
+@media (max-width: 767px) {
+  .metal-tile {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+}
