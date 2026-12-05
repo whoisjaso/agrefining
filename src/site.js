@@ -155,6 +155,7 @@ function initializeProcessSteps() {
   const finals = nums.map((num) => (num ? num.textContent : ""));
   let timers = [];
   let playing = false;
+  let rang = false;
   const later = (fn, ms) => { timers.push(window.setTimeout(fn, ms)); };
   const reset = () => {
     timers.forEach((id) => window.clearTimeout(id));
@@ -167,11 +168,14 @@ function initializeProcessSteps() {
   const play = () => {
     if (playing || quiet.matches) return;
     playing = true;
+    const ring = soundAllowed && !rang;          // the bells ring once a visit, not on every pass
+    if (ring) rang = true;
     box.classList.add("is-playing");
     steps.forEach((step, i) => later(() => {
       if (i > 0 && nums[i]) { nums[i].textContent = finals[i - 1]; later(() => { nums[i].textContent = finals[i]; }, 150); }
       step.classList.add("is-in");
-    }, 140 + i * 260));
+      if (ring) flowSound.ding(i);
+    }, 140 + i * 320));
   };
   arm();
   if (quiet.addEventListener) quiet.addEventListener("change", arm);
@@ -183,13 +187,31 @@ function initializeProcessSteps() {
   }, { threshold: [0, 0.25] }).observe(box);
 }
 
-// Live spot prices under the header: gold, silver, platinum and palladium in dollars per troy ounce.
+// Live spot prices under the header: gold, silver and platinum in dollars per troy ounce.
 // Green when a metal is up on the day, red when it is down. The site's own /api/spot?metals=all comes first;
 // if that is not answering (or an older server gives silver only), gold-api.com is asked straight from the browser.
 function initializeSpotBar() {
   const bar = document.querySelector("[data-spot-bar]");
   if (!bar) return;
   const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let held = false;
+  // On Home the strip waits out of sight while the visitor is on the first screen, then its prices
+  // rise in one after another on the first scroll. Reduced motion and inner pages show it at once.
+  if (bar.previousElementSibling?.classList.contains("atelier-hero") && window.scrollY < 8 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    bar.classList.add("is-held");
+    held = true;
+    const release = () => {
+      if (window.scrollY < 8) return;
+      window.removeEventListener("scroll", release);
+      held = false;
+      bar.classList.remove("is-held");
+      bar.classList.add("is-arriving");
+      // The figures count up to the live price as the strip arrives.
+      bar.querySelectorAll("[data-metal]").forEach((cell, i) => { if (cell.spotPrice > 0) roll(cell, cell.spotPrice * 0.94, cell.spotPrice, 1100, 140 + i * 120); });
+    };
+    window.addEventListener("scroll", release, { passive: true });
+  }
   const usd = (n) => "$" + Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const getJson = async (url) => {
     const controller = new AbortController();
@@ -200,14 +222,38 @@ function initializeSpotBar() {
       return await response.json();
     } finally { window.clearTimeout(timer); }
   };
+  // Runs a figure from one price to another; under reduced motion it lands at once.
+  const roll = (cell, from, to, ms = 700, wait = 0) => {
+    const out = cell.querySelector("[data-price]");
+    window.cancelAnimationFrame(cell.spotFrame);
+    if (calm.matches || !(from > 0) || from === to) { out.textContent = usd(to); return; }
+    out.textContent = usd(from);
+    let start = 0;
+    const step = (now) => {
+      if (!start) start = now + wait;
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      out.textContent = usd(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) cell.spotFrame = window.requestAnimationFrame(step);
+    };
+    cell.spotFrame = window.requestAnimationFrame(step);
+  };
   const paint = (metals) => {
     bar.querySelectorAll("[data-metal]").forEach((cell) => {
       const info = metals[cell.dataset.metal];
       if (!info || !(info.price > 0)) return;
       const pct = Number.isFinite(info.changePct) ? info.changePct : null;
+      const before = cell.spotPrice;
+      cell.spotPrice = info.price;
       cell.dataset.dir = pct == null || pct === 0 ? "flat" : pct > 0 ? "up" : "down";
-      cell.querySelector("[data-price]").textContent = usd(info.price) + "/oz";
+      cell.dataset.live = "";
       cell.querySelector("[data-change]").textContent = pct == null ? "" : (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+      if (held || !before) { cell.querySelector("[data-price]").textContent = usd(info.price); return; }
+      if (before === info.price) return;
+      // A price that moved runs to its new figure and the cell lights for a moment.
+      roll(cell, before, info.price);
+      cell.dataset.tick = info.price > before ? "up" : "down";
+      window.clearTimeout(cell.spotTick);
+      cell.spotTick = window.setTimeout(() => { delete cell.dataset.tick; }, 1200);
     });
     bar.dataset.state = "live";
   };
@@ -686,6 +732,8 @@ function bindPhoneInput(input) {
 // Quiet interface sounds, built with Web Audio: a soft tick on Next, a fuller chime on submit.
 // They only ever play after a tap or key press, stay silent under reduced motion, follow the phone's
 // silent switch (Web Audio is muted by it), and any failure is swallowed.
+let soundAllowed = false;
+["pointerdown", "keydown", "touchend"].forEach((type) => window.addEventListener(type, () => { soundAllowed = true; }, { capture: true, passive: true }));
 const flowSound = (() => {
   let context = null;
   const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -720,6 +768,18 @@ const flowSound = (() => {
       try {
         const audio = ready();
         if (audio) tone(audio, { frequency: 1250, start: 0, length: 0.07, peak: 0.035, type: "triangle", glide: 0.7 });
+      } catch { /* sound is optional */ }
+    },
+    // One soft bell per step, each a note higher than the last. Browsers only allow sound after the
+    // visitor has tapped or pressed a key on the page, so before that the steps arrive in silence.
+    ding(step) {
+      try {
+        if (!soundAllowed) return;
+        const audio = ready();
+        if (!audio) return;
+        const note = [783.99, 987.77, 1174.66, 1567.98][Math.min(step, 3)];
+        tone(audio, { frequency: note, start: 0, length: 0.55, peak: 0.04 });
+        tone(audio, { frequency: note * 2, start: 0, length: 0.3, peak: 0.012 });
       } catch { /* sound is optional */ }
     },
     chime() {
@@ -1237,3 +1297,14 @@ document.addEventListener("click", (event) => {
   const field = target.querySelector("select[name='material']");
   if (material && field && Array.from(field.options).some((option) => option.value === material)) field.value = material;
 });
+
+// What We Buy in the menu: the list slides open and shut. The height it opens to is measured from the
+// list itself, so the motion is the same length whatever the screen.
+(() => {
+  const root = document.querySelector("[data-materials-disclosure]");
+  const panel = root?.querySelector("[data-materials-panel]");
+  if (!root || !panel) return;
+  const measure = () => { if (panel.scrollHeight > 0) panel.style.setProperty("--materials-h", `${panel.scrollHeight + 24}px`); };
+  ["pointerenter", "pointerdown", "focusin"].forEach((type) => root.addEventListener(type, measure, true));
+  window.addEventListener("resize", measure, { passive: true });
+})();
