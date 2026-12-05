@@ -5972,3 +5972,60 @@ html.pill-up .atelier-hero .hero-actions .button {
     grid-template-columns: 3.5rem minmax(0, 1fr);
   }
 }
+
+/* Cleanup round: on phones the material and industry cards are compact rows (a square picture,
+   the name and the headline), so What We Buy is a short list to scan and not a long scroll. */
+@media (max-width: 700px) {
+  .taxonomy-grid {
+    gap: 10px;
+  }
+
+  .taxonomy-card,
+  .taxonomy-card-featured {
+    align-items: center;
+    border-radius: 18px;
+    column-gap: 14px;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 10px;
+  }
+
+  .taxonomy-card .taxonomy-image {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    height: 96px;
+    margin: 0;
+    min-height: 0;
+    overflow: hidden;
+    width: 96px;
+  }
+
+  .taxonomy-card .taxonomy-image img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+
+  .taxonomy-card > div {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .taxonomy-card .eyebrow {
+    margin-bottom: 4px;
+  }
+
+  .taxonomy-card h2 {
+    font-size: 1.12rem;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .taxonomy-card > div > p:not(.eyebrow),
+  .taxonomy-card b {
+    display: none;
+  }
+}
