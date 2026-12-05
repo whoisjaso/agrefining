@@ -6029,3 +6029,73 @@ html.pill-up .atelier-hero .hero-actions .button {
     display: none;
   }
 }
+
+/* No icons on the metals: each one is marked by a slim bar in its own brushed tone, and the type
+   carries the rest. This replaces the periodic tiles on the live strip and on the Home cards. */
+.spot-list li,
+.spot-list li + li {
+  column-gap: 1rem;
+}
+
+.spot-bar-mark,
+.metal-bar {
+  --m1: #f3f1ec;
+  --m2: #b9c0c8;
+  --m3: #8d97a3;
+  background: linear-gradient(180deg, var(--m1), var(--m2) 45%, var(--m3) 55%, var(--m2));
+  border-radius: 2px;
+  display: block;
+}
+
+.spot-bar-mark {
+  align-self: stretch;
+  grid-area: tile;
+  min-height: 2.6rem;
+  width: 3px;
+}
+
+[data-metal="gold"] .spot-bar-mark,
+.metal-gold .metal-bar { --m1: #f6e3b0; --m2: #d2ab57; --m3: #a67c2c; }
+[data-metal="silver"] .spot-bar-mark,
+.metal-silver .metal-bar { --m1: #ffffff; --m2: #cfd5dc; --m3: #98a2ae; }
+[data-metal="platinum"] .spot-bar-mark,
+.metal-platinum .metal-bar { --m1: #eef3f8; --m2: #b4c3d3; --m3: #7f93a8; }
+[data-metal="palladium"] .spot-bar-mark { --m1: #f1ece4; --m2: #c9c0b3; --m3: #9b9184; }
+
+.metal-tile {
+  align-content: start;
+  gap: 6px;
+  overflow: hidden;
+  padding: 0 clamp(22px, 3vw, 32px) 30px;
+}
+
+.metal-bar {
+  background: linear-gradient(90deg, var(--m1), var(--m2) 45%, var(--m3) 55%, var(--m2));
+  height: 3px;
+  margin: 0 0 26px;
+  width: 56px;
+}
+
+.metal-tile b {
+  font: 300 clamp(1.7rem, 2.4vw, 2.1rem)/1.1 var(--sans);
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 767px) {
+  .metal-tile {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding-bottom: 24px;
+  }
+
+  .metal-bar {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 359px) {
+  .spot-list li,
+  .spot-list li + li {
+    column-gap: 0.6rem;
+  }
+}

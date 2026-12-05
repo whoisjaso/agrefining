@@ -1681,7 +1681,7 @@ function renderAcceptedMatrix() {
 // The live spot price bar: gold, silver and platinum in dollars per troy ounce, filled in by site.js.
 function renderSpotBar(locale = "en") {
   const es = locale === "es";
-  // Each metal carries its periodic-table tile (atomic number and symbol), echoing the Ag mark.
+  // Each metal is marked by one slim bar in its own brushed tone. No icons.
   const metals = [
     ["gold", es ? "Oro" : "Gold", "Au", 79],
     ["silver", es ? "Plata" : "Silver", "Ag", 47],
@@ -1691,7 +1691,7 @@ function renderSpotBar(locale = "en") {
   return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
     <div class="shell spot-inner">
       <p class="spot-title"><span class="spot-live"><i class="spot-dot" aria-hidden="true"></i>${es ? "Mercado en Vivo" : "Live Market"}</span><span class="spot-unit">${es ? "USD por Onza Troy" : "USD per Troy Ounce"}</span></p>
-      <ul class="spot-list">${metals.map(([m, name, symbol, number]) => `<li data-metal="${m}" data-dir="flat"><span class="spot-tile" aria-hidden="true"><i>${number}</i>${symbol}</span><span class="spot-name">${name}</span><b class="spot-price"><span data-price>${es ? "Cargando" : "Loading"}</span><small>/oz</small></b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+      <ul class="spot-list">${metals.map(([m, name, symbol, number]) => `<li data-metal="${m}" data-dir="flat"><span class="spot-bar-mark" aria-hidden="true"></span><span class="spot-name">${name}</span><b class="spot-price"><span data-price>${es ? "Cargando" : "Loading"}</span><small>/oz</small></b><span class="spot-change" data-change></span></li>`).join("")}</ul>
     </div>
   </section>`;
 }
@@ -1744,9 +1744,9 @@ const home = `
     <div class="shell">
       <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>
       <div class="metal-trio">
-        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true"><i>79</i>Au</div><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
-        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true"><i>47</i>Ag</div><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true"><i>78</i>Pt</div><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
+        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
+        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
+        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
       </div>
     </div>
   </section>
