@@ -5569,3 +5569,359 @@ html.pill-up .atelier-hero .hero-actions .button {
     animation: none;
   }
 }
+
+/* Live market strip, redrawn: four metals, each with its periodic-table tile (echoing the Ag mark),
+   a white serif figure with a quiet unit, and the day's change in green or red. One row of four on
+   wide screens, two by two on phones. The figure stays white; only the change takes the colour. */
+.spot-bar {
+  background:
+    linear-gradient(180deg, rgba(250, 248, 242, 0.045), rgba(250, 248, 242, 0) 62%),
+    var(--navy);
+  border-top: 1px solid rgba(250, 248, 242, 0.1);
+  position: relative;
+}
+
+.spot-inner {
+  align-items: center;
+  display: flex;
+  gap: clamp(1.25rem, 2.4vw, 2.5rem);
+  min-height: 0;
+  padding-block: 1.15rem;
+}
+
+.spot-title {
+  color: var(--paper);
+  display: grid;
+  flex: 0 0 auto;
+  font-family: var(--sans);
+  gap: 0.3rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.spot-title .spot-live {
+  align-items: center;
+  color: var(--paper);
+  display: inline-flex;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  gap: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.spot-title .spot-unit {
+  color: rgba(250, 248, 242, 0.68);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding-left: 1.1rem;
+}
+
+.spot-dot {
+  background: rgba(250, 248, 242, 0.4);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  height: 0.55rem;
+  position: relative;
+  width: 0.55rem;
+}
+
+.spot-bar[data-state="live"] .spot-dot {
+  background: #8fe0b0;
+}
+
+.spot-bar[data-state="live"] .spot-dot::after {
+  animation: spot-pulse 2.4s ease-out infinite;
+  border: 1px solid #8fe0b0;
+  border-radius: 50%;
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+@keyframes spot-pulse {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.8); }
+}
+
+.spot-list {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.spot-list li,
+.spot-list li + li {
+  align-items: center;
+  border-left: 1px solid rgba(250, 248, 242, 0.12);
+  column-gap: 0.85rem;
+  display: grid;
+  flex: none;
+  grid-template-areas: "tile name change" "tile price price";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 0.3rem clamp(0.8rem, 1.2vw, 1.1rem);
+  row-gap: 0.15rem;
+  text-align: left;
+  transition: background-color 600ms ease;
+}
+
+.spot-tile {
+  --tile: rgba(250, 248, 242, 0.82);
+  align-items: flex-end;
+  border: 1px solid color-mix(in srgb, var(--tile) 55%, transparent);
+  border-radius: 9px;
+  color: var(--tile);
+  display: flex;
+  font-family: var(--serif);
+  font-size: 1.28rem;
+  font-weight: 500;
+  grid-area: tile;
+  height: 3rem;
+  justify-content: center;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  padding-bottom: 0.42rem;
+  position: relative;
+  width: 3rem;
+}
+
+.spot-tile i {
+  font-family: var(--sans);
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 650;
+  left: 0.36rem;
+  letter-spacing: 0.02em;
+  position: absolute;
+  top: 0.3rem;
+}
+
+.spot-list li[data-metal="gold"] .spot-tile { --tile: #e2c27a; }
+.spot-list li[data-metal="silver"] .spot-tile { --tile: #e9edf2; }
+.spot-list li[data-metal="platinum"] .spot-tile { --tile: #c3d2e2; }
+.spot-list li[data-metal="palladium"] .spot-tile { --tile: #d3cfc6; }
+
+.spot-name {
+  color: rgba(250, 248, 242, 0.74);
+  font-size: 0.7rem;
+  font-weight: 700;
+  grid-area: name;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.spot-price,
+.spot-list li[data-dir="up"] .spot-price,
+.spot-list li[data-dir="down"] .spot-price {
+  align-items: baseline;
+  color: var(--paper);
+  display: flex;
+  font-family: var(--serif);
+  font-size: clamp(1.45rem, 1.9vw, 1.8rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+  gap: 0.3rem;
+  grid-area: price;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.spot-price small {
+  color: rgba(250, 248, 242, 0.66);
+  display: none;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.spot-list li[data-live] .spot-price small {
+  display: inline;
+}
+
+/* Before the first price lands the figure is a quiet word, not a headline. */
+.spot-list li:not([data-live]) .spot-price {
+  color: rgba(250, 248, 242, 0.66);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+}
+
+.spot-change {
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  grid-area: change;
+  justify-self: end;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.spot-change:empty {
+  display: none;
+}
+
+.spot-list li[data-dir="up"] .spot-change,
+.spot-list li[data-dir="down"] .spot-change {
+  padding: 0.28rem 0.5rem;
+}
+
+.spot-list li[data-dir="up"] .spot-change {
+  background: rgba(143, 224, 176, 0.13);
+  color: #8fe0b0;
+}
+
+.spot-list li[data-dir="down"] .spot-change {
+  background: rgba(255, 176, 166, 0.13);
+  color: #ffb0a6;
+}
+
+.spot-list li[data-dir="flat"] .spot-change {
+  color: rgba(250, 248, 242, 0.7);
+}
+
+.spot-list li[data-tick="up"] { background-color: rgba(143, 224, 176, 0.1); }
+.spot-list li[data-tick="down"] { background-color: rgba(255, 176, 166, 0.1); }
+
+.spot-bar.is-arriving .spot-list li:nth-child(4) { animation-delay: 500ms; }
+
+/* Tablets and small laptops: the label sits above, the four metals keep one row. */
+@media (max-width: 1399px) {
+  .spot-inner {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .spot-title {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .spot-title .spot-unit {
+    padding-left: 0;
+  }
+
+  .spot-list li:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 1179px) {
+  .spot-price small,
+  .spot-list li[data-live] .spot-price small {
+    display: none;
+  }
+
+  .spot-list li,
+  .spot-list li + li {
+    column-gap: 0.6rem;
+    grid-template-areas: "tile name" "tile price" "tile change";
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: 0.7rem;
+  }
+
+  .spot-change {
+    justify-self: start;
+    margin-top: 0.25rem;
+  }
+
+  .spot-tile {
+    align-self: start;
+  }
+}
+
+/* Phones and small tablets: two by two, hairlines between, the tile beside the figure. */
+@media (max-width: 899px) {
+  .spot-inner {
+    gap: 0.7rem;
+    padding-block: 1rem 0.35rem;
+  }
+
+  .spot-title {
+    display: flex;
+  }
+
+  .spot-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .spot-list li,
+  .spot-list li + li {
+    border-left: 0;
+    border-top: 1px solid rgba(250, 248, 242, 0.12);
+    column-gap: 0.75rem;
+    grid-template-areas: "tile name" "tile price" "tile change";
+    padding: 0.9rem 0.25rem 0.9rem 0;
+  }
+
+  .spot-list li:first-child {
+    padding-left: 0;
+  }
+
+  .spot-list li:nth-child(even) {
+    border-left: 1px solid rgba(250, 248, 242, 0.12);
+    padding-left: 0.9rem;
+  }
+
+  .spot-tile {
+    font-size: 1.15rem;
+    height: 2.75rem;
+    width: 2.75rem;
+  }
+
+  .spot-price,
+  .spot-list li[data-dir="up"] .spot-price,
+  .spot-list li[data-dir="down"] .spot-price {
+    font-size: clamp(1.2rem, 5.6vw, 1.45rem);
+  }
+}
+
+@media (max-width: 359px) {
+  .spot-list li,
+  .spot-list li + li {
+    column-gap: 0.5rem;
+  }
+
+  .spot-tile {
+    font-size: 1rem;
+    height: 2.3rem;
+    padding-bottom: 0.3rem;
+    width: 2.3rem;
+  }
+
+  .spot-tile i {
+    font-size: 0.6rem;
+    left: 0.25rem;
+    top: 0.2rem;
+  }
+
+  .spot-name {
+    letter-spacing: 0.08em;
+  }
+
+  .spot-price,
+  .spot-list li[data-dir="up"] .spot-price,
+  .spot-list li[data-dir="down"] .spot-price {
+    font-size: 1.08rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot-bar[data-state="live"] .spot-dot::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .spot-list li {
+    transition: none;
+  }
+}

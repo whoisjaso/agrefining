@@ -1681,11 +1681,17 @@ function renderAcceptedMatrix() {
 // The live spot price bar: gold, silver and platinum in dollars per troy ounce, filled in by site.js.
 function renderSpotBar(locale = "en") {
   const es = locale === "es";
-  const names = es ? ["Oro", "Plata", "Platino"] : ["Gold", "Silver", "Platinum"];
+  // Each metal carries its periodic-table tile (atomic number and symbol), echoing the Ag mark.
+  const metals = [
+    ["gold", es ? "Oro" : "Gold", "Au", 79],
+    ["silver", es ? "Plata" : "Silver", "Ag", 47],
+    ["platinum", es ? "Platino" : "Platinum", "Pt", 78],
+    ["palladium", es ? "Paladio" : "Palladium", "Pd", 46]
+  ];
   return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
     <div class="shell spot-inner">
-      <p class="spot-title">${es ? "Precio Spot" : "Live Spot"}<span>${es ? "USD / Onza" : "USD Per Ounce"}</span></p>
-      <ul class="spot-list">${["gold", "silver", "platinum"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+      <p class="spot-title"><span class="spot-live"><i class="spot-dot" aria-hidden="true"></i>${es ? "Mercado en Vivo" : "Live Market"}</span><span class="spot-unit">${es ? "USD por Onza Troy" : "USD per Troy Ounce"}</span></p>
+      <ul class="spot-list">${metals.map(([m, name, symbol, number]) => `<li data-metal="${m}" data-dir="flat"><span class="spot-tile" aria-hidden="true"><i>${number}</i>${symbol}</span><span class="spot-name">${name}</span><b class="spot-price"><span data-price>${es ? "Cargando" : "Loading"}</span><small>/oz</small></b><span class="spot-change" data-change></span></li>`).join("")}</ul>
     </div>
   </section>`;
 }

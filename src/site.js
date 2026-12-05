@@ -193,16 +193,22 @@ function initializeProcessSteps() {
 function initializeSpotBar() {
   const bar = document.querySelector("[data-spot-bar]");
   if (!bar) return;
-  const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT" };
+  const symbols = { gold: "XAU", silver: "XAG", platinum: "XPT", palladium: "XPD" };
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let held = false;
   // On Home the strip waits out of sight while the visitor is on the first screen, then its prices
   // rise in one after another on the first scroll. Reduced motion and inner pages show it at once.
   if (bar.previousElementSibling?.classList.contains("atelier-hero") && window.scrollY < 8 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     bar.classList.add("is-held");
+    held = true;
     const release = () => {
       if (window.scrollY < 8) return;
       window.removeEventListener("scroll", release);
+      held = false;
       bar.classList.remove("is-held");
       bar.classList.add("is-arriving");
+      // The figures count up to the live price as the strip arrives.
+      bar.querySelectorAll("[data-metal]").forEach((cell, i) => { if (cell.spotPrice > 0) roll(cell, cell.spotPrice * 0.94, cell.spotPrice, 1100, 140 + i * 120); });
     };
     window.addEventListener("scroll", release, { passive: true });
   }
@@ -216,14 +222,38 @@ function initializeSpotBar() {
       return await response.json();
     } finally { window.clearTimeout(timer); }
   };
+  // Runs a figure from one price to another; under reduced motion it lands at once.
+  const roll = (cell, from, to, ms = 700, wait = 0) => {
+    const out = cell.querySelector("[data-price]");
+    window.cancelAnimationFrame(cell.spotFrame);
+    if (calm.matches || !(from > 0) || from === to) { out.textContent = usd(to); return; }
+    out.textContent = usd(from);
+    let start = 0;
+    const step = (now) => {
+      if (!start) start = now + wait;
+      const t = Math.min(1, Math.max(0, (now - start) / ms));
+      out.textContent = usd(from + (to - from) * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) cell.spotFrame = window.requestAnimationFrame(step);
+    };
+    cell.spotFrame = window.requestAnimationFrame(step);
+  };
   const paint = (metals) => {
     bar.querySelectorAll("[data-metal]").forEach((cell) => {
       const info = metals[cell.dataset.metal];
       if (!info || !(info.price > 0)) return;
       const pct = Number.isFinite(info.changePct) ? info.changePct : null;
+      const before = cell.spotPrice;
+      cell.spotPrice = info.price;
       cell.dataset.dir = pct == null || pct === 0 ? "flat" : pct > 0 ? "up" : "down";
-      cell.querySelector("[data-price]").textContent = usd(info.price) + "/oz";
+      cell.dataset.live = "";
       cell.querySelector("[data-change]").textContent = pct == null ? "" : (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+      if (held || !before) { cell.querySelector("[data-price]").textContent = usd(info.price); return; }
+      if (before === info.price) return;
+      // A price that moved runs to its new figure and the cell lights for a moment.
+      roll(cell, before, info.price);
+      cell.dataset.tick = info.price > before ? "up" : "down";
+      window.clearTimeout(cell.spotTick);
+      cell.spotTick = window.setTimeout(() => { delete cell.dataset.tick; }, 1200);
     });
     bar.dataset.state = "live";
   };
