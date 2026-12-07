@@ -129,12 +129,12 @@ test("the generated homepage removes all assay-stage enhancement markup", () => 
   assert.doesNotMatch(home, /assay-fallback/);
 });
 
-test("the homepage omits the redundant material guide while internal pages retain it", () => {
+test("no page carries the floating material guide", () => {
   const home = readFileSync(deployed("index.html"), "utf8");
   const materials = readFileSync(deployed("accepted-materials/index.html"), "utf8");
 
   assert.doesNotMatch(home, /<details class="material-guide">/);
-  assert.match(materials, /<details class="material-guide">/);
+  assert.doesNotMatch(materials, /<details class="material-guide">/);
 });
 
 test("the shared site script does not boot the retired assay scene", () => {

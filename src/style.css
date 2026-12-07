@@ -6159,3 +6159,153 @@ html.pill-up .atelier-hero .hero-actions .button {
     grid-template-columns: 1fr;
   }
 }
+
+/* Polish round: pill veil on phones, photo metal cards, outline header icons. */
+
+/* Phones: a veil in the section's own colour sits behind the pill, so copy and buttons fade out
+   above it instead of showing through around it. The last screen of every page is clear because
+   the pill steps aside for the closing band and the footer. */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: calc(5.6rem + var(--safe-bottom));
+  }
+
+  .get-paid-dock::before {
+    background: linear-gradient(to top, var(--veil, #faf8f2) 0, var(--veil, #faf8f2) 58%, transparent);
+    bottom: calc(-0.9rem - var(--safe-bottom));
+    content: "";
+    height: calc(3.6rem + 0.9rem + var(--safe-bottom) + 4.25rem);
+    left: 50%;
+    pointer-events: none;
+    position: absolute;
+    transform: translateX(-50%);
+    transition: background 200ms ease;
+    width: 100vw;
+    z-index: -1;
+  }
+
+  .get-paid-dock.from-hero::before {
+    opacity: 0;
+  }
+}
+
+/* Metal cards: a picture of the metal over deep navy, the slim metal-toned bar, the name and one
+   line. Two by two on phones and tablets, one row of four from 1024px. */
+.metal-tile {
+  align-content: start;
+  background: #0b1f33;
+  border-radius: 22px;
+  box-shadow: 0 18px 40px -28px rgba(11, 31, 51, 0.55);
+  color: var(--paper);
+  display: grid;
+  gap: 0;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  padding: 0;
+}
+
+.metal-photo {
+  aspect-ratio: 5 / 4;
+  display: block;
+  overflow: hidden;
+  position: relative;
+}
+
+.metal-photo img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 100%;
+}
+
+.metal-photo::after {
+  background: linear-gradient(to bottom, rgba(11, 31, 51, 0.1) 0, rgba(11, 31, 51, 0) 40%, rgba(11, 31, 51, 0.55) 78%, #0b1f33 100%);
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.metal-copy {
+  align-content: start;
+  display: grid;
+  gap: 6px;
+  padding: 2px clamp(18px, 2.2vw, 28px) clamp(22px, 2.4vw, 30px);
+}
+
+.metal-tile .metal-bar {
+  height: 2px;
+  margin: 0 0 16px;
+  width: 44px;
+}
+
+.metal-tile b {
+  color: var(--paper);
+  font: 300 clamp(1.5rem, 2.2vw, 2rem)/1.1 var(--sans);
+  letter-spacing: -0.03em;
+}
+
+.metal-tile small {
+  color: rgba(250, 248, 242, 0.78);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+@media (hover: hover) {
+  .metal-tile:hover {
+    background: #0b1f33;
+  }
+
+  .metal-tile:hover .metal-photo img {
+    transform: scale(1.045);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metal-photo img {
+    transition: none;
+  }
+
+  .metal-tile:hover .metal-photo img {
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .metal-tile {
+    padding: 0;
+  }
+
+  .metal-copy {
+    padding: 0 16px 20px;
+  }
+
+  .metal-tile .metal-bar {
+    margin-bottom: 12px;
+  }
+
+  .metal-tile small {
+    font-size: 0.875rem;
+  }
+}
+
+/* Header icons: phone, pin and person are the same outline at the same size and weight on every
+   header. Hover dims the line; no icon ever sits in a filled circle. */
+.hdr-icon,
+.hdr-icon:hover,
+.hdr-icon:active {
+  background: none;
+}
+
+.hdr-icon .hdr-glyph {
+  height: 24px;
+  transition: opacity var(--fast) ease;
+  width: 24px;
+}
+
+@media (hover: hover) {
+  .hdr-icon:hover .hdr-glyph {
+    opacity: 0.6;
+  }
+}
