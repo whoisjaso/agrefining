@@ -311,6 +311,8 @@ test("phones get a veil behind the pill, metal cards carry photos, header icons 
   const siteJs = readFileSync(join(dist, "site.js"), "utf8");
   assert.match(css, /@media \(max-width: 767px\) \{[\s\S]*?\.get-paid-dock::before \{[\s\S]*?var\(--veil/, "the veil is a phone-only layer behind the pill");
   assert.match(siteJs, /setProperty\("--veil"/, "the veil takes the colour of the section under the pill");
+  assert.match(siteJs, /querySelectorAll\("\.map-band-card, \.metal-trio"\)/, "the pill steps aside for the visit card and the metal cards on phones");
+  assert.match(home, /alt="Gold chains, rings, a bangle and a small gold bar on dark blue velvet"/);
   for (const page of [home, readFileSync(join(dist, "accepted-materials", "index.html"), "utf8")]) {
     const tiles = page.match(/<a class="metal-tile [\s\S]*?<\/a>/g) || [];
     assert.equal(tiles.length, 4);

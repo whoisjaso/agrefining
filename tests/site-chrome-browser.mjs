@@ -242,13 +242,19 @@ async function verifyMobileChrome(browser, baseUrl) {
   await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
   await page.waitForTimeout(200);
   assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "false");
-  // Past the hero the pill is up and stays up down the page, over the map band too.
-  for (const top of [1400, 2300, 3200]) {
+  // Past the hero the pill is up and stays up down the page. On phones it steps aside only while
+  // the visit card or the metal cards pass through the strip the pill and its veil occupy.
+  for (const top of [1400, 1800, 2300, 2700, 3200]) {
     await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
     await page.waitForTimeout(250);
     const closeTop = await page.evaluate(() => document.querySelector("main > .conversion-band:last-child").getBoundingClientRect().top);
     if (closeTop < 900) break;
-    assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), "true", `the pill follows at ${top}px`);
+    const busy = await page.evaluate(() => window.innerWidth <= 767 && [...document.querySelectorAll(".map-band-card, .metal-trio")].some((zone) => {
+      const box = zone.getBoundingClientRect();
+      const start = (zone.querySelector(".metal-copy") || zone).getBoundingClientRect().top;
+      return start < window.innerHeight && box.bottom > window.innerHeight - 156;
+    }));
+    assert.equal(await page.locator(".mobile-actions").getAttribute("data-visible"), busy ? "false" : "true", `the pill ${busy ? "steps aside" : "follows"} at ${top}px`);
   }
   await page.evaluate(() => window.scrollTo({ top: 1400, behavior: "instant" }));
   await page.waitForTimeout(1000);
