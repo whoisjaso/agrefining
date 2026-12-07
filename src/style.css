@@ -4142,7 +4142,7 @@ html.portal-locked .portal.is-typing .portal-body {
   display: grid;
   flex: 1 1 auto;
   gap: 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   list-style: none;
   margin: 0;
   padding: 0;
@@ -4437,25 +4437,27 @@ html.portal-locked .portal.is-typing .portal-body {
   }
 
   .spot-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .spot-list li {
     border-left: 0;
-    padding: 0.35rem 0.25rem;
+    grid-template-areas: "name" "price" "change";
+    grid-template-columns: 1fr;
+    padding: 0.5rem 0.25rem;
+    text-align: center;
   }
 
-  .spot-list li:nth-child(odd) {
-    border-right: 1px solid var(--line);
-    padding-right: 0.75rem;
+  .spot-list li + li {
+    border-left: 1px solid rgba(250, 248, 242, 0.14);
   }
 
-  .spot-list li:nth-child(even) {
-    padding-left: 0.75rem;
+  .spot-change {
+    justify-self: center;
   }
 
   .spot-price {
-    font-size: 1.35rem;
+    font-size: clamp(1.02rem, 4.6vw, 1.3rem);
   }
 }
 
@@ -5477,4 +5479,623 @@ html.pill-up .atelier-hero .hero-actions .button {
 .footer-grid {
   padding-bottom: clamp(40px, 5vw, 64px);
   padding-top: clamp(56px, 7vw, 88px);
+}
+
+/* What We Buy in the menu slides open and shut; its groups follow one after another. */
+[data-materials-enhanced] .materials-panel {
+  max-height: var(--materials-h, 80rem);
+  overflow: hidden;
+  transition: max-height 520ms var(--ease), opacity 320ms ease, padding 520ms var(--ease), visibility 0s;
+}
+
+[data-materials-enhanced] .materials-panel[hidden] {
+  display: grid !important;
+  max-height: 0;
+  opacity: 0;
+  padding-block: 0;
+  transition: max-height 420ms var(--ease), opacity 220ms ease, padding 420ms var(--ease), visibility 0s 420ms;
+  visibility: hidden;
+}
+
+[data-materials-enhanced] .materials-panel > * {
+  transition: opacity 380ms ease, transform 520ms var(--ease);
+}
+
+[data-materials-enhanced] .materials-panel > :nth-child(2) { transition-delay: 60ms; }
+[data-materials-enhanced] .materials-panel > :nth-child(3) { transition-delay: 120ms; }
+[data-materials-enhanced] .materials-panel > :nth-child(4) { transition-delay: 180ms; }
+[data-materials-enhanced] .materials-panel > :nth-child(n + 5) { transition-delay: 240ms; }
+
+[data-materials-enhanced] .materials-panel[hidden] > * {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition-delay: 0ms;
+}
+
+/* Home: the price strip stays out of sight on the first screen and arrives on the first scroll. */
+.spot-bar.is-held {
+  visibility: hidden;
+}
+
+.spot-bar.is-arriving {
+  animation: spot-band-in 520ms var(--ease) both;
+  position: relative;
+}
+
+.spot-bar.is-arriving::before {
+  animation: spot-rule-in 900ms var(--ease) 120ms both;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  content: "";
+  height: 1px;
+  inset: 0 0 auto;
+  position: absolute;
+  transform-origin: left center;
+}
+
+.spot-bar.is-arriving .spot-title,
+.spot-bar.is-arriving .spot-list li {
+  animation: spot-cell-in 620ms var(--ease) both;
+}
+
+.spot-bar.is-arriving .spot-list li:nth-child(1) { animation-delay: 140ms; }
+.spot-bar.is-arriving .spot-list li:nth-child(2) { animation-delay: 260ms; }
+.spot-bar.is-arriving .spot-list li:nth-child(3) { animation-delay: 380ms; }
+
+@keyframes spot-band-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes spot-rule-in {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes spot-cell-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-materials-enhanced] .materials-panel,
+  [data-materials-enhanced] .materials-panel > * {
+    transition: none;
+  }
+
+  .spot-bar.is-arriving,
+  .spot-bar.is-arriving::before,
+  .spot-bar.is-arriving .spot-title,
+  .spot-bar.is-arriving .spot-list li {
+    animation: none;
+  }
+}
+
+/* Live market strip, redrawn: four metals, each with its periodic-table tile (echoing the Ag mark),
+   a white serif figure with a quiet unit, and the day's change in green or red. One row of four on
+   wide screens, two by two on phones. The figure stays white; only the change takes the colour. */
+.spot-bar {
+  background:
+    linear-gradient(180deg, rgba(250, 248, 242, 0.045), rgba(250, 248, 242, 0) 62%),
+    var(--navy);
+  border-top: 1px solid rgba(250, 248, 242, 0.1);
+  position: relative;
+}
+
+.spot-inner {
+  align-items: center;
+  display: flex;
+  gap: clamp(1.25rem, 2.4vw, 2.5rem);
+  min-height: 0;
+  padding-block: 1.15rem;
+}
+
+.spot-title {
+  color: var(--paper);
+  display: grid;
+  flex: 0 0 auto;
+  font-family: var(--sans);
+  gap: 0.3rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.spot-title .spot-live {
+  align-items: center;
+  color: var(--paper);
+  display: inline-flex;
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  gap: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.spot-title .spot-unit {
+  color: rgba(250, 248, 242, 0.68);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding-left: 1.1rem;
+}
+
+.spot-dot {
+  background: rgba(250, 248, 242, 0.4);
+  border-radius: 50%;
+  flex: 0 0 auto;
+  height: 0.55rem;
+  position: relative;
+  width: 0.55rem;
+}
+
+.spot-bar[data-state="live"] .spot-dot {
+  background: #8fe0b0;
+}
+
+.spot-bar[data-state="live"] .spot-dot::after {
+  animation: spot-pulse 2.4s ease-out infinite;
+  border: 1px solid #8fe0b0;
+  border-radius: 50%;
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+@keyframes spot-pulse {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(2.8); }
+}
+
+.spot-list {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.spot-list li,
+.spot-list li + li {
+  align-items: center;
+  border-left: 1px solid rgba(250, 248, 242, 0.12);
+  column-gap: 0.85rem;
+  display: grid;
+  flex: none;
+  grid-template-areas: "tile name change" "tile price price";
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding: 0.3rem clamp(0.8rem, 1.2vw, 1.1rem);
+  row-gap: 0.15rem;
+  text-align: left;
+  transition: background-color 600ms ease;
+}
+
+.spot-tile {
+  --tile: rgba(250, 248, 242, 0.82);
+  align-items: flex-end;
+  border: 1px solid color-mix(in srgb, var(--tile) 55%, transparent);
+  border-radius: 9px;
+  color: var(--tile);
+  display: flex;
+  font-family: var(--serif);
+  font-size: 1.28rem;
+  font-weight: 500;
+  grid-area: tile;
+  height: 3rem;
+  justify-content: center;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  padding-bottom: 0.42rem;
+  position: relative;
+  width: 3rem;
+}
+
+.spot-tile i {
+  font-family: var(--sans);
+  font-size: 0.6rem;
+  font-style: normal;
+  font-weight: 650;
+  left: 0.36rem;
+  letter-spacing: 0.02em;
+  position: absolute;
+  top: 0.3rem;
+}
+
+.spot-list li[data-metal="gold"] .spot-tile { --tile: #e2c27a; }
+.spot-list li[data-metal="silver"] .spot-tile { --tile: #e9edf2; }
+.spot-list li[data-metal="platinum"] .spot-tile { --tile: #c3d2e2; }
+.spot-list li[data-metal="palladium"] .spot-tile { --tile: #d3cfc6; }
+
+.spot-name {
+  color: rgba(250, 248, 242, 0.74);
+  font-size: 0.7rem;
+  font-weight: 700;
+  grid-area: name;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.spot-price,
+.spot-list li[data-dir="up"] .spot-price,
+.spot-list li[data-dir="down"] .spot-price {
+  align-items: baseline;
+  color: var(--paper);
+  display: flex;
+  font-family: var(--serif);
+  font-size: clamp(1.45rem, 1.9vw, 1.8rem);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-weight: 500;
+  gap: 0.3rem;
+  grid-area: price;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.spot-price small {
+  color: rgba(250, 248, 242, 0.66);
+  display: none;
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.spot-list li[data-live] .spot-price small {
+  display: inline;
+}
+
+/* Before the first price lands the figure is a quiet word, not a headline. */
+.spot-list li:not([data-live]) .spot-price {
+  color: rgba(250, 248, 242, 0.66);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+}
+
+.spot-change {
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  grid-area: change;
+  justify-self: end;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.spot-change:empty {
+  display: none;
+}
+
+.spot-list li[data-dir="up"] .spot-change,
+.spot-list li[data-dir="down"] .spot-change {
+  padding: 0.28rem 0.5rem;
+}
+
+.spot-list li[data-dir="up"] .spot-change {
+  background: rgba(143, 224, 176, 0.13);
+  color: #8fe0b0;
+}
+
+.spot-list li[data-dir="down"] .spot-change {
+  background: rgba(255, 176, 166, 0.13);
+  color: #ffb0a6;
+}
+
+.spot-list li[data-dir="flat"] .spot-change {
+  color: rgba(250, 248, 242, 0.7);
+}
+
+.spot-list li[data-tick="up"] { background-color: rgba(143, 224, 176, 0.1); }
+.spot-list li[data-tick="down"] { background-color: rgba(255, 176, 166, 0.1); }
+
+.spot-bar.is-arriving .spot-list li:nth-child(4) { animation-delay: 500ms; }
+
+/* Tablets and small laptops: the label sits above, the four metals keep one row. */
+@media (max-width: 1399px) {
+  .spot-inner {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .spot-title {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .spot-title .spot-unit {
+    padding-left: 0;
+  }
+
+  .spot-list li:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 1179px) {
+  .spot-price small,
+  .spot-list li[data-live] .spot-price small {
+    display: none;
+  }
+
+  .spot-list li,
+  .spot-list li + li {
+    column-gap: 0.6rem;
+    grid-template-areas: "tile name" "tile price" "tile change";
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-inline: 0.7rem;
+  }
+
+  .spot-change {
+    justify-self: start;
+    margin-top: 0.25rem;
+  }
+
+  .spot-tile {
+    align-self: start;
+  }
+}
+
+/* Phones and small tablets: two by two, hairlines between, the tile beside the figure. */
+@media (max-width: 899px) {
+  .spot-inner {
+    gap: 0.7rem;
+    padding-block: 1rem 0.35rem;
+  }
+
+  .spot-title {
+    display: flex;
+  }
+
+  .spot-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .spot-list li,
+  .spot-list li + li {
+    border-left: 0;
+    border-top: 1px solid rgba(250, 248, 242, 0.12);
+    column-gap: 0.75rem;
+    grid-template-areas: "tile name" "tile price" "tile change";
+    padding: 0.9rem 0.25rem 0.9rem 0;
+  }
+
+  .spot-list li:first-child {
+    padding-left: 0;
+  }
+
+  .spot-list li:nth-child(even) {
+    border-left: 1px solid rgba(250, 248, 242, 0.12);
+    padding-left: 0.9rem;
+  }
+
+  .spot-tile {
+    font-size: 1.15rem;
+    height: 2.75rem;
+    width: 2.75rem;
+  }
+
+  .spot-price,
+  .spot-list li[data-dir="up"] .spot-price,
+  .spot-list li[data-dir="down"] .spot-price {
+    font-size: clamp(1.2rem, 5.6vw, 1.45rem);
+  }
+}
+
+@media (max-width: 359px) {
+  .spot-list li,
+  .spot-list li + li {
+    column-gap: 0.5rem;
+  }
+
+  .spot-tile {
+    font-size: 1rem;
+    height: 2.3rem;
+    padding-bottom: 0.3rem;
+    width: 2.3rem;
+  }
+
+  .spot-tile i {
+    font-size: 0.6rem;
+    left: 0.25rem;
+    top: 0.2rem;
+  }
+
+  .spot-name {
+    letter-spacing: 0.08em;
+  }
+
+  .spot-price,
+  .spot-list li[data-dir="up"] .spot-price,
+  .spot-list li[data-dir="down"] .spot-price {
+    font-size: 1.08rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot-bar[data-state="live"] .spot-dot::after {
+    animation: none;
+    opacity: 0;
+  }
+
+  .spot-list li {
+    transition: none;
+  }
+}
+
+/* Cleanup round (Dec 5, 2026): the three metal cards carry the same periodic-table tile as the
+   live strip, and Home and the footer hold less empty space between their bands. */
+.metal-tile .metal-symbol {
+  align-items: flex-end;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 10px;
+  display: flex;
+  font: 500 1.5rem/1 var(--serif);
+  height: 3.5rem;
+  justify-content: center;
+  margin-bottom: 18px;
+  padding-bottom: 0.5rem;
+  position: relative;
+  width: 3.5rem;
+}
+
+.metal-tile .metal-symbol i {
+  font: 650 0.62rem/1 var(--sans);
+  font-style: normal;
+  left: 0.4rem;
+  position: absolute;
+  top: 0.36rem;
+}
+
+.metal-tile.metal-silver .metal-symbol,
+.metal-tile.metal-platinum .metal-symbol {
+  color: var(--navy);
+}
+
+.home-page .section {
+  padding-block: clamp(64px, 8vw, 112px);
+}
+
+.footer {
+  padding-top: clamp(8px, 2vw, 24px);
+}
+
+.footer-bottom {
+  margin-top: clamp(8px, 2vw, 24px);
+}
+
+@media (max-width: 767px) {
+  .metal-tile {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+}
+
+/* Cleanup round: on phones the material and industry cards are compact rows (a square picture,
+   the name and the headline), so What We Buy is a short list to scan and not a long scroll. */
+@media (max-width: 700px) {
+  .taxonomy-grid {
+    gap: 10px;
+  }
+
+  .taxonomy-card,
+  .taxonomy-card-featured {
+    align-items: center;
+    border-radius: 18px;
+    column-gap: 14px;
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 10px;
+  }
+
+  .taxonomy-card .taxonomy-image {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    height: 96px;
+    margin: 0;
+    min-height: 0;
+    overflow: hidden;
+    width: 96px;
+  }
+
+  .taxonomy-card .taxonomy-image img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+
+  .taxonomy-card > div {
+    min-height: 0;
+    padding: 0;
+  }
+
+  .taxonomy-card .eyebrow {
+    margin-bottom: 4px;
+  }
+
+  .taxonomy-card h2 {
+    font-size: 1.12rem;
+    line-height: 1.2;
+    margin: 0;
+  }
+
+  .taxonomy-card > div > p:not(.eyebrow),
+  .taxonomy-card b {
+    display: none;
+  }
+}
+
+/* No icons on the metals: each one is marked by a slim bar in its own brushed tone, and the type
+   carries the rest. This replaces the periodic tiles on the live strip and on the Home cards. */
+.spot-list li,
+.spot-list li + li {
+  column-gap: 1rem;
+}
+
+.spot-bar-mark,
+.metal-bar {
+  --m1: #f3f1ec;
+  --m2: #b9c0c8;
+  --m3: #8d97a3;
+  background: linear-gradient(180deg, var(--m1), var(--m2) 45%, var(--m3) 55%, var(--m2));
+  border-radius: 2px;
+  display: block;
+}
+
+.spot-bar-mark {
+  align-self: stretch;
+  grid-area: tile;
+  min-height: 2.6rem;
+  width: 3px;
+}
+
+[data-metal="gold"] .spot-bar-mark,
+.metal-gold .metal-bar { --m1: #f6e3b0; --m2: #d2ab57; --m3: #a67c2c; }
+[data-metal="silver"] .spot-bar-mark,
+.metal-silver .metal-bar { --m1: #ffffff; --m2: #cfd5dc; --m3: #98a2ae; }
+[data-metal="platinum"] .spot-bar-mark,
+.metal-platinum .metal-bar { --m1: #eef3f8; --m2: #b4c3d3; --m3: #7f93a8; }
+[data-metal="palladium"] .spot-bar-mark { --m1: #f1ece4; --m2: #c9c0b3; --m3: #9b9184; }
+
+.metal-tile {
+  align-content: start;
+  gap: 6px;
+  overflow: hidden;
+  padding: 0 clamp(22px, 3vw, 32px) 30px;
+}
+
+.metal-bar {
+  background: linear-gradient(90deg, var(--m1), var(--m2) 45%, var(--m3) 55%, var(--m2));
+  height: 3px;
+  margin: 0 0 26px;
+  width: 56px;
+}
+
+.metal-tile b {
+  font: 300 clamp(1.7rem, 2.4vw, 2.1rem)/1.1 var(--sans);
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 767px) {
+  .metal-tile {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding-bottom: 24px;
+  }
+
+  .metal-bar {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 359px) {
+  .spot-list li,
+  .spot-list li + li {
+    column-gap: 0.6rem;
+  }
 }

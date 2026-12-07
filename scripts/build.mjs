@@ -1082,7 +1082,7 @@ function renderNav(locale = "en", homepage = false) {
         <a href="/account"${en}>${t.account}${note}</a>
         <a href="tel:${phoneHref}">${spanish ? "Llame al" : "Call"} ${phoneDisplay}</a>
         <a class="menu-foot-address" ${directions}>${street}<br>${cityLine}</a>
-        ${spanish ? '<a href="/" hreflang="en" lang="en">English</a>' : '<a href="/espanol" hreflang="es" lang="es">Español</a>'}
+        ${spanish ? '<a href="/" hreflang="en" lang="en">English</a>' : '<a class="menu-foot-team" href="/owner">Team Sign In</a>'}
       </div>
     </div>
     <button class="nav-scrim" type="button" data-nav-scrim hidden aria-label="${t.close}" tabindex="-1"></button>
@@ -1678,14 +1678,20 @@ function renderAcceptedMatrix() {
     <thead><tr><th scope="col">Material</th><th scope="col">We Buy It</th></tr></thead>
     <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}"><span aria-hidden="true">${yes ? "&#10003;" : "&#10005;"}</span> ${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
 }
-// The live spot price bar: gold, silver, platinum and palladium in dollars per troy ounce, filled in by site.js.
+// The live spot price bar: gold, silver and platinum in dollars per troy ounce, filled in by site.js.
 function renderSpotBar(locale = "en") {
   const es = locale === "es";
-  const names = es ? ["Oro", "Plata", "Platino", "Paladio"] : ["Gold", "Silver", "Platinum", "Palladium"];
+  // Each metal is marked by one slim bar in its own brushed tone. No icons.
+  const metals = [
+    ["gold", es ? "Oro" : "Gold", "Au", 79],
+    ["silver", es ? "Plata" : "Silver", "Ag", 47],
+    ["platinum", es ? "Platino" : "Platinum", "Pt", 78],
+    ["palladium", es ? "Paladio" : "Palladium", "Pd", 46]
+  ];
   return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
     <div class="shell spot-inner">
-      <p class="spot-title">${es ? "Precio Spot" : "Live Spot"}<span>${es ? "USD / Onza" : "USD Per Ounce"}</span></p>
-      <ul class="spot-list">${["gold", "silver", "platinum", "palladium"].map((m, i) => `<li data-metal="${m}" data-dir="flat"><span class="spot-name">${names[i]}</span><b class="spot-price" data-price>${es ? "Cargando" : "Loading"}</b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+      <p class="spot-title"><span class="spot-live"><i class="spot-dot" aria-hidden="true"></i>${es ? "Mercado en Vivo" : "Live Market"}</span><span class="spot-unit">${es ? "USD por Onza Troy" : "USD per Troy Ounce"}</span></p>
+      <ul class="spot-list">${metals.map(([m, name, symbol, number]) => `<li data-metal="${m}" data-dir="flat"><span class="spot-bar-mark" aria-hidden="true"></span><span class="spot-name">${name}</span><b class="spot-price"><span data-price>${es ? "Cargando" : "Loading"}</span><small>/oz</small></b><span class="spot-change" data-change></span></li>`).join("")}</ul>
     </div>
   </section>`;
 }
@@ -1738,9 +1744,9 @@ const home = `
     <div class="shell">
       <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>
       <div class="metal-trio">
-        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Au</div><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
-        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Ag</div><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><div class="metal-symbol" aria-hidden="true">Pt</div><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
+        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
+        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
+        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
       </div>
     </div>
   </section>

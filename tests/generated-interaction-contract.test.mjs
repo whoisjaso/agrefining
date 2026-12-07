@@ -340,13 +340,15 @@ test("every page carries the same header: Menu, the logo, three icons and one me
     assert.match(header, /<a class="hdr-icon" href="tel:\+12818982719" aria-label="(?:Call AG Refining|Llamar a AG Refining)">/, `${name}: Call icon`);
     assert.match(header, /<a class="hdr-icon hdr-icon-directions"[^>]*data-directions[^>]*aria-label="[^"]+">/, `${name}: Directions icon`);
     assert.match(header, /<a class="hdr-icon" href="\/account"[^>]*aria-label="(?:Account|Cuenta)">/, `${name}: Account icon`);
-    assert.doesNotMatch(header, /href="\/(?:owner|desk)"/, `${name}: the public header never links the private apps`);
+    assert.doesNotMatch(header, /href="\/desk"/, `${name}: the public header never links the Buy Desk`);
+    assert.doesNotMatch(header.split('class="menu-foot"')[0], /href="\/owner"/, `${name}: the bar and the menu rows never link the owner dashboard`);
     assert.equal((header.match(/<svg class="hdr-glyph"[^>]*stroke-width="1\.5"/g) || []).length >= 4, true, `${name}: icons are 1.5px line drawings`);
     if (/<html lang="en">/.test(html)) {
       const rows = [...header.matchAll(/class="(?:materials-link )?menu-row(?: menu-row-primary)?" href="([^"]+)">([^<]+)</g)].map((m) => `${m[2]}|${m[1]}`);
       assert.deepEqual(rows, ["Get Paid|/sell?intent=pickup", "What We Buy|/accepted-materials", "How It Works|/how-it-works", "Service Areas|/service-areas", "Industries|/industries", "Our Story|/about", "Questions|/faq"], `${name}: the seven menu rows`);
       assert.match(header, /<button\b[^>]*aria-controls="materials-panel"[^>]*>/, `${name}: What We Buy expands the materials list`);
-      assert.match(header, /class="menu-foot">[\s\S]*?href="\/account"[\s\S]*?Call \(281\) 898-2719[\s\S]*?9125 Airport Blvd\., Suite B-1, Houston, TX 77061[\s\S]*?Español/, `${name}: the menu ends with Account, Call, the address and Español`);
+      assert.match(header, /class="menu-foot">[\s\S]*?href="\/account"[\s\S]*?Call \(281\) 898-2719[\s\S]*?9125 Airport Blvd\., Suite B-1, Houston, TX 77061[\s\S]*?<a class="menu-foot-team" href="\/owner">Team Sign In<\/a>/, `${name}: the menu ends with Account, Call, the address and Team Sign In`);
+      assert.doesNotMatch(header, /Español|href="\/espanol"/, `${name}: no language switch in the English menu`);
     }
   }
 });

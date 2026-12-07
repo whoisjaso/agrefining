@@ -229,7 +229,7 @@ async function verifyMobileChrome(browser, baseUrl) {
   assert.equal(await page.evaluate(() => document.querySelector("[data-nav]").contains(document.activeElement)), true);
   // What We Buy expands the materials list in place.
   await page.locator("[data-materials-disclosure-toggle]").click();
-  assert.equal(await page.locator("[data-materials-panel]").isVisible(), true);
+  await page.locator("[data-materials-panel]").waitFor({ state: "visible" });      // it slides open
   assert.ok(await page.locator("[data-materials-panel] a").count() >= 15);
 
   await page.keyboard.press("Escape");
