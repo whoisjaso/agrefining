@@ -460,3 +460,26 @@ test("the map band is one static image with a directions link and no map service
   assert.doesNotMatch(band, /<iframe|<script|maps\.googleapis|api_key|key=/);
   assert.match(band, /OpenStreetMap contributors/);
 });
+
+test("the steps have a sound toggle, sound opens inside a tap, and the home film fills the first screen", () => {
+  const homeHtml = readFileSync(join(dist, "index.html"), "utf8");
+  const script = readFileSync(join(dist, "site.js"), "utf8");
+  const styles = readFileSync(join(dist, "style.css"), "utf8");
+  // Steps sound: an outline speaker button that starts out of sight and off, and a tap on the steps turns sound on.
+  assert.match(homeHtml, /<button class="steps-sound" type="button" data-steps-sound aria-pressed="false" aria-label="Turn step sounds on">/);
+  assert.match(styles, /\.steps-sound:not\(\.is-ready\) \{ visibility: hidden; \}/);
+  assert.match(homeHtml, /data-steps-sound[^>]*><svg class="hdr-glyph"[^>]*fill="none" stroke="currentColor" stroke-width="1\.5"/);
+  assert.match(script, /\["pointerdown", "touchend", "click", "keydown"\]\.forEach\(\(type\) => window\.addEventListener\(type, \(\) => \{ flowSound\.unlock\(\); \}/);
+  assert.match(script, /source\.buffer = audio\.createBuffer\(1, 1, 22050\)/);
+  assert.match(script, /if \(!soundOn\) \{ setSound\(true\); replay\(\); return; \}/);
+  assert.match(script, /this\.hush\(\);/);
+  assert.match(script, /if \(soundOn\) flowSound\.ding\(i\)/);
+  // First screen: viewport-fit=cover, black behind the film, hero covers the large viewport plus both insets.
+  assert.match(homeHtml, /<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">/);
+  assert.match(homeHtml, /<meta name="theme-color" content="#000000">/);
+  assert.match(homeHtml, /<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">/);
+  assert.match(homeHtml, /setProperty\("--hero-floor",h\+"px"\)/);
+  assert.match(styles, /\.spot-bar\.is-held \{\s*background: #000;\s*visibility: visible;/);
+  assert.match(styles, /min-height: max\(calc\(100lvh \+ env\(safe-area-inset-top, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\), var\(--hero-floor, 0px\)\)/);
+  assert.match(styles, /\.home-document,\s*\.home-page \{\s*background: #000;/);
+});
