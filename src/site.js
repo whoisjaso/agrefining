@@ -4,7 +4,7 @@ const nav = document.querySelector("[data-nav]");
 const navScrim = document.querySelector("[data-nav-scrim]");
 const navClose = document.querySelector("[data-nav-close]");
 const headerBar = siteHeader?.querySelector(".hdr-bar");
-const navBackground = Array.from(document.querySelectorAll("main, .material-guide, .mobile-actions, .footer, .hdr-bar, .skip"));
+const navBackground = Array.from(document.querySelectorAll("main, .mobile-actions, .footer, .hdr-bar, .skip"));
 const materialsResetEvent = "materials-disclosure-reset";
 const spanish = document.documentElement.lang.startsWith("es");
 let navReturnFocus = null;
@@ -342,6 +342,28 @@ function flyDockFromHero() {
   }).catch(() => actionDock.classList.remove("from-hero"));
 }
 
+// On phones a soft veil in the page's own colour sits behind the pill, so copy fades out before it
+// reaches the pill instead of showing through around it. The colour is read from whatever section
+// is under the pill, so the veil is navy over navy bands and cream over cream ones.
+const phoneWidth = window.matchMedia("(max-width: 767px)");
+let veilColor = "";
+function paintDockVeil(viewportHeight) {
+  if (!phoneWidth.matches || typeof document.elementsFromPoint !== "function") return;
+  let color = "";
+  for (const hit of document.elementsFromPoint(window.innerWidth / 2, viewportHeight - 6)) {
+    if (actionDock.contains(hit)) continue;
+    for (let node = hit; node && node !== document.documentElement; node = node.parentElement) {
+      const background = window.getComputedStyle(node).backgroundColor;
+      const parts = background.match(/[\d.]+/g) || [];
+      if (parts.length >= 3 && (parts.length < 4 || Number(parts[3]) > 0.95)) { color = `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`; break; }
+    }
+    break;
+  }
+  if (!color || color === veilColor) return;
+  veilColor = color;
+  actionDock.style.setProperty("--veil", color);
+}
+
 function updateChrome() {
   chromeTicking = false;
   const offset = window.scrollY;
@@ -366,6 +388,7 @@ function updateChrome() {
   else actionDock.setAttribute("inert", "");
   // One Get Paid at a time: while the pill is up, the header's compact button and the hero button rest.
   document.documentElement.classList.toggle("pill-up", visible);
+  if (visible) paintDockVeil(viewportHeight);
   if (visible && !dockShown) flyDockFromHero();
   if (!visible && dockShown) { dockFlight?.cancel(); actionDock.classList.remove("from-hero", "landed"); }
   dockShown = visible;
@@ -382,17 +405,6 @@ document.addEventListener("focusout", () => window.requestAnimationFrame(updateC
 window.visualViewport?.addEventListener("resize", updateChrome, { passive: true });
 window.visualViewport?.addEventListener("scroll", updateChrome, { passive: true });
 updateChrome();
-
-const materialGuide = document.querySelector(".material-guide");
-const materialGuideSummary = materialGuide?.querySelector("summary");
-document.addEventListener("click", (event) => {
-  if (materialGuide?.open && !materialGuide.contains(event.target)) materialGuide.removeAttribute("open");
-});
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !materialGuide?.open) return;
-  materialGuide.removeAttribute("open");
-  materialGuideSummary?.focus();
-});
 
 const reviewForm = document.querySelector("[data-review-form]");
 const formLocale = reviewForm?.dataset.locale === "es" || spanish ? "es" : "en";

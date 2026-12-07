@@ -173,7 +173,6 @@ function normalizeTitleCaseMarkup(markup, locale = "en") {
   normalized = apply(/(<h1\b[^>]*>)([\s\S]*?)(<\/h1>)/g, normalized);
   normalized = apply(/(<h2\b[^>]*>)([\s\S]*?)(<\/h2>)/g, normalized);
   normalized = apply(/(<h3\b[^>]*>)([\s\S]*?)(<\/h3>)/g, normalized);
-  normalized = apply(/(<details class="material-guide">[\s\S]*?<summary>[\s\S]*?<span>)([\s\S]*?)(<\/span><\/summary>)/g, normalized);
   normalized = apply(/(<a\b[^>]*>\s*<span(?:\s[^>]*)?>)([^<]+)(<\/span>\s*<h[23]\b)/g, normalized);
   // Labels count too: buttons, form labels and legends, tiles, options, table and list labels,
   // breadcrumbs, FAQ questions and arrow links.
@@ -1269,35 +1268,24 @@ function renderFooter(locale = "en", path = "") {
   </footer>`;
 }
 
-function renderMaterialGuide(locale = "en") {
-  if (locale === "es") {
-    return `
-  <details class="material-guide">
-    <summary><span class="guide-mark" aria-hidden="true"></span><span>Identifique su material</span></summary>
-    <div class="material-guide-panel">
-      <h2 id="material-guide-title">Comience con el material.</h2>
-      <nav aria-labelledby="material-guide-title">
-      <a href="/accepted-materials" hreflang="en">Vea lo que compramos ${languageNote} ${arrow}</a>
-      <a href="/how-it-works" hreflang="en">Vea cómo funciona la recogida ${languageNote} ${arrow}</a>
-      <a href="/vender">Solicite una revisión ${arrow}</a>
-      <a href="tel:${phoneHref}">Llame al ${phoneDisplay}</a>
-      </nav>
-    </div>
-  </details>`;
-  }
-  return `
-  <details class="material-guide">
-    <summary><span class="guide-mark" aria-hidden="true"></span><span>Identify your material</span></summary>
-    <div class="material-guide-panel">
-      <h2 id="material-guide-title">Start with the material.</h2>
-      <nav aria-labelledby="material-guide-title">
-      <a href="/accepted-materials">See what we buy ${arrow}</a>
-      <a href="/how-it-works">See how pickup works ${arrow}</a>
-      <a href="/contact">Request a review ${arrow}</a>
-      <a href="tel:${phoneHref}">Call ${phoneDisplay}</a>
-      </nav>
-    </div>
-  </details>`;
+// The four metal cards on Home and What We Buy: a picture of metal already used on the site, the
+// slim metal-toned bar, the name and one line. No icons or symbols.
+const metalCardArt = {
+  gold: ["Chains and coins heating in a glowing crucible"],
+  silver: ["Ornate sterling forks and spoons fanned on dark blue velvet"],
+  platinum: ["A plain metal band beside a streak on a black test stone"],
+  palladium: ["Bright dental crowns in a cream ceramic dish"]
+};
+function renderMetalTiles(links) {
+  const copy = {
+    gold: ["Gold", "Jewelry, coins, bars, and dental gold."],
+    silver: ["Silver", "Sterling, coins, bars, film, and scrap."],
+    platinum: ["Platinum", "Any form, priced on confirmed content."],
+    palladium: ["Palladium", "Any form, including dental alloys."]
+  };
+  return `<div class="metal-trio">
+        ${Object.keys(copy).map((metal) => `<a class="metal-tile metal-${metal}" href="${links[metal]}" data-card-cta><span class="metal-photo"><img src="/assets/v2/metal-${metal}-800.webp" srcset="/assets/v2/metal-${metal}-480.webp 480w, /assets/v2/metal-${metal}-800.webp 800w" sizes="(min-width: 1024px) 22vw, 46vw" width="800" height="640" alt="${metalCardArt[metal][0]}" loading="lazy" decoding="async"></span><span class="metal-copy"><span class="metal-bar" aria-hidden="true"></span><b>${copy[metal][0]}</b><small>${copy[metal][1]}</small></span></a>`).join("\n        ")}
+      </div>`;
 }
 
 // Floating "Get Paid" pill: hidden over the first screen, it rises in once the visitor scrolls on.
@@ -1639,7 +1627,6 @@ function document({
     <main id="main">${content}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
-    ${chrome && materialGuide ? renderMaterialGuide(locale) : ""}
     <script src="/site.js?v=20261204-porsche" defer></script>
     ${homepage ? '<script src="/home-header-reveal.js?v=20261204-porsche" defer></script>' : ""}
     ${homepage ? '<script type="module" src="/home-loader.js?v=20260813-loader"></script>' : ""}
@@ -1868,12 +1855,7 @@ const home = `
   <section class="section home-metals" aria-labelledby="metals-title">
     <div class="shell">
       <header class="home-head"><h2 id="metals-title">Gold, Silver, Platinum and Palladium.</h2><p>Weighed in front of you, priced at the live market.</p></header>
-      <div class="metal-trio">
-        <a class="metal-tile metal-gold" href="/gold-buyer-houston" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
-        <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Any form, priced on confirmed content.</small></a>
-        <a class="metal-tile metal-palladium" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Palladium</b><small>Any form, including dental alloys.</small></a>
-      </div>
+      ${renderMetalTiles({ gold: "/gold-buyer-houston", silver: "/accepted-materials", platinum: "/accepted-materials#refining", palladium: "/accepted-materials#refining" })}
     </div>
   </section>
 
@@ -2654,12 +2636,7 @@ taxonomyPage({
   lead: `<section class="section home-metals metals-index" aria-labelledby="by-metal-title">
     <div class="shell">
       <header class="home-head"><h2 id="by-metal-title">Gold, Silver, Platinum and Palladium.</h2><p>Start with the metal. Every lot is weighed in front of you.</p></header>
-      <div class="metal-trio">
-        <a class="metal-tile metal-gold" href="/gold-buyer-houston" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
-        <a class="metal-tile metal-silver" href="#materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Any form, priced on confirmed content.</small></a>
-        <a class="metal-tile metal-palladium" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Palladium</b><small>Any form, including dental alloys.</small></a>
-      </div>
+      ${renderMetalTiles({ gold: "/gold-buyer-houston", silver: "#materials", platinum: "#refining", palladium: "#refining" })}
     </div>
   </section>`,
   extra: `<section class="section refining-section" id="refining" aria-labelledby="refining-title">
