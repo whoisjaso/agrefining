@@ -255,7 +255,23 @@ function initializeSpotBar() {
       window.clearTimeout(cell.spotTick);
       cell.spotTick = window.setTimeout(() => { delete cell.dataset.tick; }, 1200);
     });
-    bar.dataset.state = "live";
+    lastGood = Date.now();
+    setState("live");
+  };
+  // The strip never sits on "Loading". With no price at all it says so and gives the phone
+  // number; with prices that could not be refreshed it says they are delayed and since when.
+  const list = bar.querySelector(".spot-list");
+  const off = bar.querySelector("[data-spot-off]");
+  const unit = bar.querySelector("[data-spot-unit]");
+  const stamp = bar.querySelector("[data-spot-time]");
+  const clock = (ms) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  let lastGood = 0;
+  const setState = (state) => {
+    bar.dataset.state = state;
+    if (list) list.hidden = state === "off";
+    if (off) off.hidden = state !== "off";
+    if (unit) unit.textContent = state === "stale" ? unit.dataset.delayed + " " + clock(lastGood) : unit.dataset.label;
+    if (stamp) stamp.textContent = lastGood ? (document.documentElement.lang === "es" ? "Precios actualizados a las " : "Prices updated at ") + clock(lastGood) : "";
   };
   const load = async () => {
     try {
@@ -267,7 +283,8 @@ function initializeSpotBar() {
     }));
     const found = Object.fromEntries(pairs.filter(Boolean));
     if (Object.keys(found).length) paint(found);
-    else bar.dataset.state = "off";
+    else if (lastGood && Date.now() - lastGood < 30 * 60000) setState(Date.now() - lastGood > 3 * 60000 ? "stale" : "live");
+    else setState("off");
   };
   load();
   window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);

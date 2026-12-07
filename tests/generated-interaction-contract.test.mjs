@@ -510,7 +510,7 @@ test("the pickup form is one question per screen and still works as a plain form
 test("the map band is one static image with a directions link and no map service", () => {
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
   const band = homePage.match(/<section class="location-section map-band"[\s\S]*?<\/section>/)?.[0] || "";
-  assert.match(band, /<img src="\/images\/ag-refining-map-hobby-airport\.webp" alt="" width="2560" height="1100" loading="lazy"/);
+  assert.match(band, /<img src="\/images\/ag-refining-map-hobby-airport\.webp" alt="Street map of the area around AG Refining on Airport Blvd\. near Hobby Airport" width="2560" height="1100" loading="lazy"/);
   assert.match(band, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&(?:amp;)?destination=[^"]+" target="_blank" rel="noopener" data-directions/);
   assert.match(band, /data-destination="9125 Airport Blvd\., Suite B-1, Houston, TX 77061"/);
   assert.match(band, />Get Directions/);

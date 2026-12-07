@@ -98,7 +98,7 @@ test("the deployable homepage hero uses a permanent cinematic poster and two def
 
   assert.equal(posters.length, 1, "the hero must contain exactly one cinematic poster");
   assert.match(posters[0], /<source media="\(max-width: 767px\), \(orientation: portrait\)" srcset="\/images\/ag-refining-process-01-pile-poster-mobile\.webp" width="540" height="960">/, "phones and portrait viewports must get the 540x960 portrait poster, not the desktop asset");
-  assert.match(posters[0], /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="" width="1920" height="1080" fetchpriority="high">/);
+  assert.match(posters[0], /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="Tarnished silver chains, rings, coins and a spoon gathered on dark cloth" width="1920" height="1080" fetchpriority="high">/);
   assert.equal(stacks.length, 1, "the hero must contain one cinematic video stack");
   const videos = stacks[0].match(/<video class="cinematic-hero-video"[\s\S]*?<\/video>/g) || [];
   assert.equal(videos.length, 2, "the hero must contain exactly two video layers");

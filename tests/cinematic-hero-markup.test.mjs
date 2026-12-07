@@ -98,7 +98,7 @@ test("the generated hero directly nests the permanent poster and exactly two ine
   assert.equal(media[0].inner.slice(poster.end, stack.start).trim(), "", "the video stack must directly follow the poster");
   assert.equal(media[0].inner.slice(stack.end).trim(), "", "the video stack must be the final direct child of the media shell");
   assert.match(poster.html, /<source media="\(max-width: 767px\), \(orientation: portrait\)" srcset="\/images\/ag-refining-process-01-pile-poster-mobile\.webp" width="540" height="960">/, "phones and portrait viewports must get the 540x960 portrait poster, not the desktop asset");
-  assert.match(poster.html, /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="" width="1920" height="1080" fetchpriority="high">/);
+  assert.match(poster.html, /<img src="\/images\/ag-refining-process-01-pile-poster\.webp" alt="Tarnished silver chains, rings, coins and a spoon gathered on dark cloth" width="1920" height="1080" fetchpriority="high">/);
   assert.doesNotMatch(poster.html, /loading="lazy"/);
 
   const videos = outerElements(stack.inner, "cinematic-hero-video");

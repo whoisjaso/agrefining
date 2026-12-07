@@ -22,7 +22,7 @@ test("inner pages carry one short dark hero and preload only that image", () => 
   for (const [route, base] of [["about", "hero-about"], ["how-it-works", "hero-how-it-works"], ["contact", "hero-contact"], ["espanol", "hero-espanol"]]) {
     const html = page(route);
     assert.match(html, /<section class="page-hero page-hero-art page-intro[^"]*">/);
-    assert.match(html, new RegExp(`<picture class="page-hero-backdrop"><source media="\\(max-width: 700px\\)" srcset="/assets/v2/${base}-mobile-720\\.webp 720w, /assets/v2/${base}-mobile\\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/${base}-1600\\.webp" srcset="/assets/v2/${base}-1600\\.webp 1600w, /assets/v2/${base}-2400\\.webp 2400w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high"`));
+    assert.match(html, new RegExp(`<picture class="page-hero-backdrop"><source media="\\(max-width: 700px\\)" srcset="/assets/v2/${base}-mobile-720\\.webp 720w, /assets/v2/${base}-mobile\\.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/${base}-1600\\.webp" srcset="/assets/v2/${base}-1600\\.webp 1600w, /assets/v2/${base}-2400\\.webp 2400w" sizes="100vw" alt="[^"]+" width="1600" height="900" fetchpriority="high"`));
     const preloads = html.match(/<link rel="preload" as="image"[^>]*>/g) || [];
     assert.equal(preloads.length, 2, `${route}: one preload per breakpoint, for the hero only`);
     assert.ok(preloads.every((tag) => tag.includes(`/assets/v2/${base}-`)));
