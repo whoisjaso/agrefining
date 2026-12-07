@@ -1,0 +1,22 @@
+/* Leads: requests from the website. Big plain text, one tap to call, one tap to email. */
+body[data-auth="ok"][data-screen="leads"] [data-screen-panel="leads"]{display:block;animation:in .38s var(--ease)}
+.o-home-leads{align-content:center;grid-column:1/-1;min-height:8.5rem;padding-block:1.6rem}
+.o-home-leads .o-home-title{margin-top:0}
+.o-home-leads::after{top:calc(50% - .45rem)}
+.o-home-leads[data-fresh="yes"]{box-shadow:inset 0 3px 0 var(--gold),var(--lift)}
+.o-home-leads[data-fresh="yes"] .o-home-sub{color:var(--gold-deep);font-weight:800}
+.l-list{display:grid;gap:1rem;list-style:none;margin:1rem 0 0;padding:0}
+.l-card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--lift);padding:1.5rem 1.6rem 1.6rem}
+.l-card.is-new{box-shadow:inset 0 3px 0 var(--gold),var(--lift)}
+.l-when{color:var(--muted);font-size:1.125rem;font-weight:700;margin:0}
+.l-when b{color:var(--gold-deep);font-weight:800;margin-right:.6rem}
+.l-tag{border:1px solid var(--line-strong);border-radius:999px;color:var(--amber);display:inline-block;font-size:1rem;font-weight:800;margin-left:.6rem;padding:.1rem .7rem}
+.l-name{font-size:clamp(2rem,6vw,2.6rem);line-height:1.08;margin:.35rem 0 0;overflow-wrap:anywhere}
+.l-biz{color:var(--navy);font-size:1.3rem;font-weight:700;margin:.3rem 0 0}
+.l-facts{color:var(--ink);font-size:1.25rem;font-weight:620;line-height:1.4;margin:.6rem 0 0}
+.l-note{color:var(--ink);font-size:1.15rem;line-height:1.45;margin:.6rem 0 0;overflow-wrap:anywhere;white-space:pre-line}
+.l-actions{display:grid;gap:.75rem;grid-template-columns:1fr;margin-top:1.25rem}
+.l-actions .o-btn{font-size:1.3rem;min-height:4.5rem}
+.l-bar{margin-top:1rem}
+@media (min-width:700px){.l-actions{grid-template-columns:2fr 1fr}.l-actions .l-call:only-child{grid-column:1/-1}}
+@media (max-width:699px){.o-home-leads{min-height:7rem}}

@@ -130,14 +130,14 @@ async function run(label, viewport, isMobile) {
 
   // 1. Home: a time-of-day greeting, one quiet price card in $/oz, and two large cards. No price ticker anywhere.
   assert.match(await text(page, "#homeTitle"), /^Good (Morning|Afternoon|Evening), Dennis$/);
-  assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers"], "Home has only Start a Sale and Customers");
+  assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers", "Leads"], "Home has Start a Sale, Customers and Leads");
   assert.equal(await page.locator(".o-home-cards svg").count(), 2, "each card has its own icon");
   assert.equal(await page.locator("text=My Money").count(), 0, "no money tab");
   await page.waitForFunction(() => /\$40\.00\/oz/.test(document.querySelector("#spotSilver").textContent));
   assert.equal(await text(page, "#spotGold"), "$3,600.00/oz");
   assert.equal(await page.locator("#priceBar, .o-prices, .o-price").count(), 0, "no gold, silver, platinum and palladium bar on /owner");
   const cards = await page.$$eval(".o-home-card", (c) => c.map((x) => x.getBoundingClientRect().height));
-  assert.ok(cards.every((h) => h >= 190), `the cards are large (${cards})`);
+  assert.ok(cards.slice(0, 2).every((h) => h >= 190) && cards[2] >= 110, `the cards are large (${cards})`);
   await easy(page, `${label} home`);
   await shot(page, tag("01-home"));
 

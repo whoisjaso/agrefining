@@ -171,7 +171,7 @@ test("native success uses a private 303 receipt and GET does not redeliver", { c
   assert.equal(receipt.headers["content-type"], "text/html; charset=utf-8");
   assert.match(receipt.body, /data-lead-result="success"/);
   assert.match(receipt.body, /<meta name="robots" content="noindex,nofollow">/);
-  assert.match(receipt.body, /request (?:was )?received/i);
+  assert.match(receipt.body, /Received Your Request/i);
   assert.match(receipt.body, /href="\/sell"/);
   assert.match(receipt.body, /href="tel:\+12818982719"/);
 });
@@ -218,7 +218,8 @@ test("enhanced JSON remains backward-compatible", { concurrency: false }, async 
     fetchImpl: async () => ({ ok: true })
   }, () => invoke({ headers: jsonHeaders, body: validLead }));
   assert.equal(success.statusCode, 200);
-  assert.deepEqual(success.payload, { ok: true });
+  assert.equal(success.payload.ok, true);
+  assert.equal(success.payload.confirmation.heading, "We've Received Your Request");
 
   const unavailable = await withDelivery({ apiKey: undefined }, () => invoke({ headers: jsonHeaders, body: validLead }));
   assert.equal(unavailable.statusCode, 503);
@@ -388,10 +389,10 @@ test("Spanish visitors get a Spanish confirmation", { concurrency: false }, asyn
 
 test("delivery health check reports configuration without exposing secrets", { concurrency: false }, async () => {
   const on = await withDelivery({ apiKey: "synthetic-test-key" }, () => invoke({ method: "GET", query: { status: "health" }, headers: { accept: "application/json" } }));
-  assert.deepEqual(on.payload, { delivery: true, provider: "resend", missing: [] });
+  assert.deepEqual(on.payload, { delivery: true, provider: "resend", missing: [], storage: "not_bound", saved_leads: null, unsent_leads: null, possible_spam: null });
   assert.doesNotMatch(on.body, /synthetic/);
   const off = await withDelivery({ apiKey: undefined }, () => invoke({ method: "GET", query: { status: "health" }, headers: { accept: "text/html" } }));
-  assert.deepEqual(off.payload, { delivery: false, provider: "resend", missing: ["RESEND_API_KEY"] });
+  assert.deepEqual(off.payload, { delivery: false, provider: "resend", missing: ["RESEND_API_KEY"], storage: "not_bound", saved_leads: null, unsent_leads: null, possible_spam: null });
 });
 
 test("AG_LEAD_BCC_EMAIL copies the owner lead email only", { concurrency: false }, async () => {
@@ -607,7 +608,7 @@ test("delivery settings can come from the host instead of process.env", { concur
     assert.equal(sent.length, 0);
 
     const resendEnv = { RESEND_API_KEY: "synthetic-resend", AG_LEAD_FROM_EMAIL: "AG Refining <hello@example.org>", AG_LEAD_TO_EMAIL: "owner@example.org", AG_LEAD_BCC_EMAIL: "copy@example.org" };
-    assert.deepEqual((await run(resendEnv)).payload, { delivery: true, provider: "resend", missing: [] });
+    assert.deepEqual((await run(resendEnv)).payload, { delivery: true, provider: "resend", missing: [], storage: "not_bound", saved_leads: null, unsent_leads: null, possible_spam: null });
     assert.equal((await run(resendEnv, lead)).statusCode, 200);
     assert.equal(sent.length, 2);
     assert.equal(sent[0].url, "https://api.resend.com/emails");
@@ -623,7 +624,7 @@ test("delivery settings can come from the host instead of process.env", { concur
 
     sent.length = 0;
     const postmarkEnv = { AG_EMAIL_PROVIDER: "postmark", POSTMARK_SERVER_TOKEN: "synthetic-postmark", AG_LEAD_TO_EMAIL: "owner@example.org", AG_LEAD_BCC_EMAIL: "copy@example.org" };
-    assert.deepEqual((await run({ AG_EMAIL_PROVIDER: "postmark" })).payload, { delivery: false, provider: "postmark", missing: ["POSTMARK_SERVER_TOKEN"] });
+    assert.deepEqual((await run({ AG_EMAIL_PROVIDER: "postmark" })).payload, { delivery: false, provider: "postmark", missing: ["POSTMARK_SERVER_TOKEN"], storage: "not_bound", saved_leads: null, unsent_leads: null, possible_spam: null });
     assert.equal((await run(postmarkEnv, lead)).statusCode, 200);
     assert.equal(sent.length, 2);
     assert.equal(sent[0].url, "https://api.postmarkapp.com/email");
