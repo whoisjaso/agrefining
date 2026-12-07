@@ -155,7 +155,7 @@ test("native success uses a private 303 receipt and GET does not redeliver", { c
   assert.equal(ownerEmail.reply_to, "maria@example.com");
   assert.deepEqual(confirmation.to, ["maria@example.com"]);
   assert.equal(confirmation.reply_to, "dennis@agrefining.com");
-  assert.equal(confirmation.subject, "We Received Your Request | AG Refining");
+  assert.equal(confirmation.subject, "We've Received Your Request | AG Refining");
   assert.notEqual(calls[0][1].headers["Idempotency-Key"], calls[1][1].headers["Idempotency-Key"]);
   assert.equal(post.statusCode, 303);
   assert.equal(post.headers.location, "/api/leads?status=received&lang=en");
@@ -345,7 +345,7 @@ test("preferred pickup day and time reach the owner and the visitor", { concurre
   assert.match(sent[0].text, /Preferred Day: \w+day, \w+ \d+, in the afternoon/);
   assert.match(sent[0].html, /href="tel:2815550144"/, "owner email has a one-tap call button");
   assert.match(sent[1].text, /You Asked For: \w+day, \w+ \d+, in the afternoon/);
-  assert.match(sent[1].text, /call you to confirm/, "confirmation never promises a booked time");
+  assert.match(sent[1].text, /call you at 281-555-0144 to confirm/, "confirmation never promises a booked time");
   assert.doesNotMatch(sent[1].text, /guarantee|confirmed for/i);
   assert.match(sent[1].text, /Bringing: X-Ray Film/, "visitors see the form's own material name");
 });
@@ -380,7 +380,7 @@ test("Spanish visitors get a Spanish confirmation", { concurrency: false }, asyn
     body: JSON.stringify({ ...validLead, locale: "es", submission_key: "test-es-confirm", pickup_window: "morning" })
   }));
   assert.equal(sent[1].subject, "Recibimos Su Solicitud | AG Refining");
-  assert.match(sent[1].text, /^Gracias, Maria/);
+  assert.match(sent[1].text, /^Recibimos Su Solicitud\n\nGracias, Maria\./);
   assert.match(sent[1].text, /Usted Pidió: por la mañana/);
   assert.match(sent[1].text, /Material: Película De Rayos X/);
   assert.match(sent[1].html, /<html lang="es">/);
@@ -388,10 +388,10 @@ test("Spanish visitors get a Spanish confirmation", { concurrency: false }, asyn
 
 test("delivery health check reports configuration without exposing secrets", { concurrency: false }, async () => {
   const on = await withDelivery({ apiKey: "synthetic-test-key" }, () => invoke({ method: "GET", query: { status: "health" }, headers: { accept: "application/json" } }));
-  assert.deepEqual(on.payload, { delivery: true });
+  assert.deepEqual(on.payload, { delivery: true, provider: "resend", missing: [] });
   assert.doesNotMatch(on.body, /synthetic/);
   const off = await withDelivery({ apiKey: undefined }, () => invoke({ method: "GET", query: { status: "health" }, headers: { accept: "text/html" } }));
-  assert.deepEqual(off.payload, { delivery: false });
+  assert.deepEqual(off.payload, { delivery: false, provider: "resend", missing: ["RESEND_API_KEY"] });
 });
 
 test("AG_LEAD_BCC_EMAIL copies the owner lead email only", { concurrency: false }, async () => {
@@ -434,7 +434,7 @@ test("the short form delivers with only a name, phone and material", { concurren
   assert.equal(sent.length, 1, "the owner gets the lead; no courtesy email goes out without an address");
   assert.equal("reply_to" in sent[0], false, "no reply-to header when the visitor gave no email");
   assert.doesNotMatch(sent[0].text, /Not provided|Email:|Note:/, "unanswered fields are left out, not padded");
-  assert.match(sent[0].text, /^New Pickup Request\n/);
+  assert.match(sent[0].text, /^New Request\n/);
   assert.match(sent[0].text, /Status: Complete/);
   assert.match(sent[0].html, /href="tel:/, "the owner email keeps its one-tap call button");
 });
@@ -477,7 +477,7 @@ test("an unfinished lead sends one Partial email and never a courtesy email", { 
   assert.equal(complete.statusCode, 200);
   assert.equal(sent.length, 3, "the finished lead sends the normal owner email");
   assert.equal(keys[2], "session-abc");
-  assert.match(sent[2].subject, /^Pickup Request: Silver Coins From Maria Lopez$/);
+  assert.match(sent[2].subject, /^New Request: Silver Coins From Maria Lopez$/);
   assert.match(sent[2].text, /Status: Complete/);
   assert.match(sent[2].text, /How They Want To Sell: Bring It To The Shop/);
 });
@@ -540,4 +540,102 @@ test("the Spanish confirmation shows the answers in Spanish", { concurrency: fal
   assert.match(confirmationContent({ ...lead, quantity: "A few pieces", location: "Bring it to the shop" }).html, /Llevarlo A La Tienda/);
   assert.doesNotMatch(email.text, /A Few Pieces|Dennis Comes To Me/);
   assert.match(confirmationContent({ ...lead, locale: "en", quantity: "A few pieces", location: "Dennis comes to me" }).text, /Amount: A Few Pieces/);
+});
+
+test("the confirmation is written from the visitor's own answers", { concurrency: false }, async () => {
+  const { confirmationContent } = await import("../api/leads.js");
+  const base = { name: "Maria Lopez", phone: "(713) 555-0144", email: "maria@example.com", locale: "en", pickup_window: "any", pickup_date: "", business: "" };
+
+  const personal = confirmationContent({ ...base, material: "gold", quantity: "A few pieces", location: "Bring it to the shop" });
+  assert.equal(personal.subject, "We've Received Your Request | AG Refining");
+  assert.match(personal.text, /^We've Received Your Request\n\nThank you, Maria\. You are one step closer to getting paid for your gold\./);
+  assert.match(personal.text, /What Happens Next\nDennis will call you at \(713\) 555-0144 to confirm the details and a time\./);
+  assert.match(personal.text, /You plan to bring it to the shop\. Please call before visiting\./);
+  assert.match(personal.text, /Selling As: Personal/);
+  assert.match(personal.text, /Before You Visit\n9125 Airport Blvd\., Suite B-1, Houston, TX 77061\nPlease call before visiting\./);
+  assert.match(personal.html, /We(?:'|&#0?39;|&apos;)ve Received Your Request/);
+  assert.match(personal.html, /bgcolor="#b8913f"/, "one short gold rule under the heading");
+
+  const business = confirmationContent({ ...base, material: "xray_film", quantity: "Business volume", location: "Dennis comes to me", business: "Gulf Medical Imaging" });
+  assert.match(business.text, /Thank you, Maria\. Gulf Medical Imaging is one step closer to getting paid for its X-ray film\./);
+  assert.match(business.text, /You asked for Dennis to come to you\./);
+  assert.match(business.text, /Selling As: Business/);
+  assert.match(business.text, /Business Name: Gulf Medical Imaging/);
+
+  const unsure = confirmationContent({ ...base, material: "unknown", quantity: "A box or bag", location: "" });
+  assert.match(unsure.text, /getting paid for your material\./);
+  assert.doesNotMatch(unsure.text, /bring it to the shop\. Please|come to you/, "no line about a choice the visitor never made");
+
+  for (const email of [personal, business, unsure]) {
+    assert.match(email.text, /\(281\) 898-2719/);
+    assert.doesNotMatch(`${email.text} ${email.html}`, /same day|within \d|24 hours|guarantee|top dollar|best price|\$\d/i, "no timeframe, price or promise");
+    assert.doesNotMatch(email.html, /<script|javascript:/i);
+  }
+
+  const escaped = confirmationContent({ ...base, material: "gold", quantity: "", location: "", business: "<b>Acme</b>" });
+  assert.doesNotMatch(escaped.html, /<b>Acme<\/b>/);
+});
+
+test("the owner's New Request email carries every answer", { concurrency: false }, async () => {
+  const { requestContent } = await import("../api/leads.js");
+  const email = requestContent({ name: "Maria Lopez", phone: "(713) 555-0144", email: "maria@example.com", material: "dental_material", quantity: "Business volume", location: "Dennis comes to me", business: "Bay Dental Lab", details: "Two jars of crowns.", intent: "pickup", frequency: "unknown", preferred_contact: "phone", pickup_window: "any", pickup_date: "", attribution: { landing_page: "https://www.agrefining.com/sell" } });
+  assert.equal(email.subject, "New Request: Dental Material From Maria Lopez");
+  for (const line of ["Status: Complete", "Name: Maria Lopez", "Phone: (713) 555-0144", "Bringing: Dental Material", "Amount: Business Volume", "How They Want To Sell: Dennis Comes To Me", "Selling As: Business", "Business: Bay Dental Lab", "Email: maria@example.com", "Note: Two jars of crowns."]) {
+    assert.ok(email.text.includes(line), line);
+  }
+  assert.match(email.text, /How They Found Us\nlanding_page: /);
+  assert.match(email.html, /href="tel:7135550144"/);
+  assert.match(requestContent({ name: "Al Roe", phone: "7135550144", material: "gold", quantity: "A few pieces", location: "Bring it to the shop", pickup_window: "any" }).text, /Selling As: Personal/);
+});
+
+test("delivery settings can come from the host instead of process.env", { concurrency: false }, async () => {
+  const sent = [];
+  const previousFetch = globalThis.fetch;
+  const previousKey = process.env.RESEND_API_KEY;
+  delete process.env.RESEND_API_KEY;
+  globalThis.fetch = async (url, init) => { sent.push({ url, init, body: JSON.parse(init.body) }); return { ok: true }; };
+  const run = async (env, body) => {
+    const state = { statusCode: 200, payload: undefined };
+    const res = { setHeader() { return res; }, status(code) { state.statusCode = code; return res; }, json(value) { state.payload = value; return res; }, send() { return res; }, end() { return res; } };
+    await handler({ method: body ? "POST" : "GET", headers: { accept: "application/json", "content-type": "application/json" }, body, query: body ? {} : { status: "health" }, url: "/api/leads" }, res, { env });
+    return state;
+  };
+  try {
+    const lead = JSON.stringify({ ...validLead, submission_key: "test-env-arg" });
+    const off = await run({}, lead);
+    assert.equal(off.statusCode, 503);
+    assert.equal(sent.length, 0);
+
+    const resendEnv = { RESEND_API_KEY: "synthetic-resend", AG_LEAD_FROM_EMAIL: "AG Refining <hello@example.org>", AG_LEAD_TO_EMAIL: "owner@example.org", AG_LEAD_BCC_EMAIL: "copy@example.org" };
+    assert.deepEqual((await run(resendEnv)).payload, { delivery: true, provider: "resend", missing: [] });
+    assert.equal((await run(resendEnv, lead)).statusCode, 200);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].url, "https://api.resend.com/emails");
+    assert.equal(sent[0].init.headers.Authorization, "Bearer synthetic-resend");
+    assert.equal(sent[0].init.headers["Idempotency-Key"], "test-env-arg");
+    assert.deepEqual(sent[0].body.to, ["owner@example.org"]);
+    assert.deepEqual(sent[0].body.bcc, ["copy@example.org"]);
+    assert.equal(sent[0].body.from, "AG Refining <hello@example.org>");
+    assert.equal(sent[0].body.reply_to, "maria@example.com");
+    assert.deepEqual(sent[1].body.to, ["maria@example.com"]);
+    assert.equal(sent[1].body.reply_to, "owner@example.org");
+    assert.equal(sent[1].body.bcc, undefined);
+
+    sent.length = 0;
+    const postmarkEnv = { AG_EMAIL_PROVIDER: "postmark", POSTMARK_SERVER_TOKEN: "synthetic-postmark", AG_LEAD_TO_EMAIL: "owner@example.org", AG_LEAD_BCC_EMAIL: "copy@example.org" };
+    assert.deepEqual((await run({ AG_EMAIL_PROVIDER: "postmark" })).payload, { delivery: false, provider: "postmark", missing: ["POSTMARK_SERVER_TOKEN"] });
+    assert.equal((await run(postmarkEnv, lead)).statusCode, 200);
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].url, "https://api.postmarkapp.com/email");
+    assert.equal(sent[0].init.headers["X-Postmark-Server-Token"], "synthetic-postmark");
+    assert.equal(sent[0].body.To, "owner@example.org");
+    assert.equal(sent[0].body.Bcc, "copy@example.org");
+    assert.equal(sent[0].body.ReplyTo, "maria@example.com");
+    assert.match(sent[0].body.Subject, /^New Request: /);
+    assert.ok(sent[0].body.HtmlBody.startsWith("<!DOCTYPE html>") && sent[0].body.TextBody.startsWith("New Request"));
+    assert.equal(sent[1].body.To, "maria@example.com");
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey !== undefined) process.env.RESEND_API_KEY = previousKey;
+  }
 });
