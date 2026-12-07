@@ -551,7 +551,7 @@ const formUi = {
       shop: "Good. Dennis will set a time for your visit.",
       visit: "Good. Dennis will confirm the details on the call."
     },
-    doneHeading: "Thank You. Your Request Is In.",
+    doneHeading: "We've Received Your Request",
     doneSteps: ["Dennis calls the number you gave.", "You tell him what you have.", "He sets a time for your visit or comes to you."],
     doneCall: "Call (281) 898-2719",
     doneNote: "No obligation.",
@@ -591,7 +591,7 @@ const formUi = {
       shop: "Bien. Dennis acordará una hora para su visita.",
       visit: "Bien. Dennis confirma los detalles en la llamada."
     },
-    doneHeading: "Gracias. Recibimos Su Solicitud.",
+    doneHeading: "Recibimos Su Solicitud",
     doneSteps: ["Dennis llama al número que nos dio.", "Usted le cuenta qué tiene.", "Él acuerda una hora para su visita o va a usted."],
     doneCall: "Llame al (281) 898-2719",
     doneNote: "Sin compromiso.",
@@ -759,7 +759,11 @@ function setFormStatus(form, message, state = "") {
 }
 
 // Calm confirmation: what happens next and one tap-to-call button.
-function showFormDone(form) {
+// "confirmation" comes from /api/leads and carries the confirmation email's own lines, written from
+// the visitor's answers. Without it (an older endpoint) the plain lines are shown.
+function showFormDone(form, confirmation) {
+  const matched = confirmation && typeof confirmation.heading === "string" && Array.isArray(confirmation.steps) && confirmation.steps.length
+    ? confirmation : null;
   const panel = document.createElement("div");
   panel.className = "flow-done";
   panel.setAttribute("role", "status");
@@ -769,9 +773,13 @@ function showFormDone(form) {
   rule.className = "flow-done-rule";
   rule.setAttribute("aria-hidden", "true");
   const heading = document.createElement("h3");
-  heading.textContent = formUi.doneHeading;
+  heading.textContent = matched ? matched.heading : formUi.doneHeading;
+  const thanks = document.createElement("p");
+  thanks.className = "flow-done-thanks";
+  thanks.textContent = matched && typeof matched.thanks === "string" ? matched.thanks : "";
   const list = document.createElement("ol");
-  formUi.doneSteps.forEach((text) => {
+  if (matched?.nextTitle) list.setAttribute("aria-label", matched.nextTitle);
+  (matched ? matched.steps : formUi.doneSteps).forEach((text) => {
     const item = document.createElement("li");
     item.textContent = text;
     list.append(item);
@@ -783,7 +791,7 @@ function showFormDone(form) {
   const note = document.createElement("p");
   note.className = "flow-reassure";
   note.textContent = formUi.doneNote;
-  panel.append(rule, heading, list, call, note);
+  panel.append(rule, heading, ...(thanks.textContent ? [thanks] : []), list, call, note);
   const bar = form.querySelector("[data-flow-bar]");
   if (bar) bar.style.setProperty("--flow-fill", "1");
   form.querySelector("[data-flow-progress]")?.setAttribute("aria-valuenow", "100");
@@ -1523,7 +1531,7 @@ if (reviewForm) {
       showFormIssues(form, []);
       setFormStatus(form, "");
       flowSound.chime();
-      showFormDone(form);
+      showFormDone(form, result.confirmation);
     } catch {
       setFormStatus(form, responseErrorMessage || formUi.networkError, "error");
     } finally {

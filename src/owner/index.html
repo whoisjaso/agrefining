@@ -12,6 +12,7 @@
 <link rel="icon" href="/assets/ag-mark-path.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/desk/icon-180.png">
 <link rel="stylesheet" href="/owner/app.css">
+<link rel="stylesheet" href="/owner/leads.css">
 <style id="page-size">@page{size:letter;margin:0}</style>
 </head>
 <body data-view="owner" data-screen="lock" data-auth="checking">
@@ -79,6 +80,10 @@
       <span class="o-home-title">Customers</span>
       <span class="o-home-sub" id="homeCustomersSub">Everyone you have bought from</span>
     </a>
+    <a class="o-home-card o-home-leads" id="homeLeads" href="#/leads" data-fresh="no">
+      <span class="o-home-title">Leads</span>
+      <span class="o-home-sub" id="homeLeadsSub">Requests from the website</span>
+    </a>
   </nav>
   <a class="o-waiting-line" id="homeWaiting" href="#/customers" hidden></a>
 </main>
@@ -105,6 +110,13 @@
   <p class="o-foot-links"><button class="o-link" type="button" id="exportCsv">Download Customer List</button></p>
 </main>
 
+<!-- Leads: requests from the website, newest first. Painted by leads.mjs. -->
+<main class="o-screen" data-screen-panel="leads" aria-labelledby="leadsTitle">
+  <h1 id="leadsTitle">Leads</h1>
+  <div class="l-bar" id="leadBar" hidden><button class="o-btn o-btn-secondary o-wide" type="button" id="leadFlush">Email Me Saved Requests</button></div>
+  <ul class="l-list" id="leadList" aria-live="polite"></ul>
+</main>
+
 <main class="o-screen" data-screen-panel="customer"><div id="customerDetail"></div></main>
 
 <!-- Receipts (from Menu) -->
@@ -121,6 +133,7 @@
 <div class="o-sheet" id="menuSheet" hidden><div class="o-sheet-card" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
   <div class="o-sheet-head"><h2 id="menuTitle">Menu</h2><button class="o-btn o-btn-quiet" type="button" data-close>Close</button></div>
   <nav class="o-menu">
+    <a href="#/leads">Leads</a>
     <a href="#/receipts">Receipts</a>
     <button type="button" id="menuPrices">Set Today's Prices</button>
     <button type="button" id="paperBtn"><span id="paperText">Paper: Regular</span></button>

@@ -637,3 +637,11 @@ Jason clicked through the whole sale and kept First and Last Name, Another Item?
 - **Your Percent.**
   - "Market" is replaced by **They Get Paid**, the customer's payout, next to **You Keep** in green.
   - **Customer View on this page:** Hide Numbers now shows only "We Pay" and the payout in large green numbers. The percent, the chips, Other, They Get Paid, You Keep and the Back and Next bar are all hidden. Back to Owner View brings them back.
+
+## Leads From The Website
+
+Branch `claude/lead-store-owner-leads`. Home has a third card, Leads, under Start a Sale and Customers. It shows how many requests are new since he last looked. The Leads screen lists requests from the website newest first: when it came in, the name in large type, the business if any, what they have, a Call button and, when they gave one, an Email button. Nothing else.
+
+Requests are kept on the server in the Cloudflare KV namespace bound as `LEADS`, not on the device, so they show on his phone and his iPad alike. The screen reads `GET /api/leads?view=owner`, which needs the owner cookie. When email is on and some saved requests were never emailed, one button appears at the top: Email Me Saved Requests. It sends each to the owner address once.
+
+Going live needs the `LEADS` binding and the Worker passing its `env` to `/api/leads`; see `GO-LIVE.md`. Sale math, receipts, the customer book, the owner code and `/desk` are unchanged.

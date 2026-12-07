@@ -8,7 +8,9 @@ import { receiptHTML, fDate } from "./receipt.mjs";
 import { printRecord, savePdf, emailRecord, toast, openSheet, closeSheets, canOfferThanks, openThanks } from "./actions.mjs";
 import { soundInit } from "./sound.mjs";
 import { deleteButton } from "./remove.mjs";
+import { leadsInit, loadLeads, openLeads, paintLeadsCard } from "./leads.mjs";
 soundInit();
+leadsInit();
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -66,6 +68,7 @@ async function start() {
   if (!sale) sale = await import("./sale.mjs");
   document.body.dataset.auth = "ok";
   paintPrices(); loadPrices(); setInterval(loadPrices, 5 * 60 * 1000);
+  loadLeads(); setInterval(() => { if (document.body.dataset.screen === "home") loadLeads(); }, 5 * 60 * 1000);
   route();
 }
 
@@ -87,7 +90,7 @@ function route() {
   if (document.body.dataset.auth !== "ok") return;
   let { name, id } = parseHash();
   if (name === "ticket" && id) { sale.start({ ticketId: id }); history_replace("#/sale"); name = "sale"; }
-  if (!["home", "sale", "customers", "customer", "receipts"].includes(name)) name = "home";
+  if (!["home", "sale", "customers", "customer", "receipts", "leads"].includes(name)) name = "home";
   // While the customer is looking at the screen, stay on the sale.
   if (document.body.dataset.view === "customer" && name !== "sale") { toast("Owner View First"); history_replace("#/sale"); name = "sale"; }
   const changed = document.body.dataset.screen !== name;
@@ -97,6 +100,7 @@ function route() {
   if (name === "customers") paintCustomers();
   if (name === "customer") paintCustomer(id);
   if (name === "receipts") paintReceipts();
+  if (name === "leads") openLeads();
   if (changed) window.scrollTo(0, 0);
 }
 const history_replace = (h) => { if (location.hash !== h) window.history.replaceState(null, "", h); };
@@ -112,7 +116,7 @@ function paintHome() {
   line.hidden = !n; line.textContent = n ? `${n} ${n === 1 ? "Ticket" : "Tickets"} Waiting On Assay` : "";
   $("#homeSaleTitle").textContent = sale.inProgress() ? "Continue Sale" : "Start a Sale";
   const c = book.all().length; $("#homeCustomersSub").textContent = c ? `${c} ${c === 1 ? "Customer" : "Customers"} in Your Book` : "Everyone you have bought from";
-  paintPrices();
+  paintPrices(); paintLeadsCard();
 }
 
 /* ---------------- Owner View and Customer View ---------------- */
