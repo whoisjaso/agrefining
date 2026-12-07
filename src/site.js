@@ -419,16 +419,18 @@ function updateChrome() {
   dockShown = visible;
 }
 
-window.addEventListener("scroll", () => {
+// Scroll, resize and the keyboard all ask through one gate: one update a frame at most.
+function queueChrome() {
   if (chromeTicking) return;
   chromeTicking = true;
   window.requestAnimationFrame(updateChrome);
-}, { passive: true });
-window.addEventListener("resize", updateChrome, { passive: true });
+}
+window.addEventListener("scroll", queueChrome, { passive: true });
+window.addEventListener("resize", queueChrome, { passive: true });
 document.addEventListener("focusin", updateChrome);
-document.addEventListener("focusout", () => window.requestAnimationFrame(updateChrome));
-window.visualViewport?.addEventListener("resize", updateChrome, { passive: true });
-window.visualViewport?.addEventListener("scroll", updateChrome, { passive: true });
+document.addEventListener("focusout", queueChrome);
+window.visualViewport?.addEventListener("resize", queueChrome, { passive: true });
+window.visualViewport?.addEventListener("scroll", queueChrome, { passive: true });
 updateChrome();
 
 const reviewForm = document.querySelector("[data-review-form]");
@@ -896,27 +898,65 @@ function openSoundOnGesture() {
 }
 soundGestures.forEach((type) => document.addEventListener(type, openSoundOnGesture, { capture: true, passive: true }));
 
-// Standalone portal: on phones the page is locked to the visible screen and never scrolls. When the
-// keyboard opens, the portal shrinks to the space above it and the map strip steps aside.
+// Standalone portal: the page is locked to the visible screen and never scrolls. The keyboard
+// must never make the layout work frame by frame, so the two jobs are kept apart:
+// - "Typing" comes from focus, not from the viewport. On a touch screen a focused field moves the
+//   card to the top of the screen once (a short transform), where the keyboard cannot cover it.
+// - The portal's height follows the visible screen only after the viewport has stopped moving, and
+//   only when the number really changed. With the card already at the top, that changes nothing
+//   the visitor can see.
 function lockPortal(portal) {
   if (!portal) return;
   const root = document.documentElement;
   root.classList.add("portal-locked");
   const viewport = window.visualViewport;
-  let tallest = viewport ? viewport.height : window.innerHeight;
-  const fit = () => {
-    const height = viewport ? viewport.height : window.innerHeight;
-    tallest = Math.max(tallest, height);
-    root.style.setProperty("--portal-height", `${Math.round(height)}px`);
-    root.style.setProperty("--portal-top", `${Math.round(viewport ? viewport.offsetTop : 0)}px`);
-    // Much shorter than the full screen means the keyboard is up.
-    portal.classList.toggle("is-typing", height < tallest * 0.78);
-    if (window.scrollY !== 0) window.scrollTo(0, 0);
+  const card = portal.querySelector(".portal-card");
+  const touch = window.matchMedia("(hover: none) and (pointer: coarse)");
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const isField = (node) => node?.matches?.("input:not([type=radio]):not([type=checkbox]):not([type=hidden]), textarea") ?? false;
+  let typing = false;
+  let height = -1;
+  let top = -1;
+  let settle = 0;
+  let glide = null;
+  const write = (nextHeight, nextTop) => {
+    if (nextHeight !== height) { height = nextHeight; root.style.setProperty("--portal-height", `${height}px`); }
+    if (nextTop !== top) { top = nextTop; root.style.setProperty("--portal-top", `${top}px`); }
   };
+  const fit = () => {
+    settle = 0;
+    write(Math.round(viewport ? viewport.height : window.innerHeight), Math.round(viewport ? viewport.offsetTop : 0));
+    if (!typing && window.scrollY !== 0) window.scrollTo(0, 0);
+  };
+  // The viewport is moving (keyboard, toolbar, rotation): wait until it has stopped, then fit once.
+  const queue = () => {
+    window.clearTimeout(settle);
+    settle = window.setTimeout(fit, 160);
+  };
+  const setTyping = (on) => {
+    if (on === typing) return;
+    const before = card ? card.getBoundingClientRect().top : 0;
+    typing = on;
+    portal.classList.toggle("is-typing", on);
+    // The keyboard is leaving: the portal takes the full screen back now, so the card can return
+    // to the middle in one move.
+    if (!on) { window.clearTimeout(settle); settle = 0; write(Math.round(window.innerHeight), 0); }
+    if (!card || still.matches || typeof card.animate !== "function") return;
+    const shift = before - card.getBoundingClientRect().top;
+    if (Math.abs(shift) < 2) return;
+    glide?.cancel();
+    glide = card.animate(
+      [{ transform: `translate3d(0, ${shift}px, 0)` }, { transform: "translate3d(0, 0, 0)" }],
+      { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+    );
+  };
+  portal.addEventListener("focusin", (event) => { if (touch.matches && isField(event.target)) setTyping(true); });
+  // Moving from one field to the next is not leaving, so look again once focus has landed.
+  portal.addEventListener("focusout", () => window.setTimeout(() => { if (!isField(document.activeElement)) setTyping(false); }, 0));
   fit();
-  viewport?.addEventListener("resize", fit);
-  viewport?.addEventListener("scroll", fit);
-  window.addEventListener("orientationchange", () => { tallest = 0; window.setTimeout(fit, 250); });
+  viewport?.addEventListener("resize", queue, { passive: true });
+  viewport?.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("orientationchange", () => window.setTimeout(fit, 250));
 }
 
 // One-question-per-screen flow. Without this script the form is a plain stacked form.
@@ -1131,7 +1171,9 @@ function initializeFormFlow(form) {
       // starts just under the header.
       const scroller = form.closest(".portal-body");
       if (document.documentElement.classList.contains("portal-locked")) {
-        if (scroller && scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+        // With the keyboard up the phone does its own scrolling to the field, so no glide then.
+        const keyboardUp = scroller?.closest(".portal")?.classList.contains("is-typing");
+        if (scroller && scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: reduced || keyboardUp ? "auto" : "smooth" });
       } else {
         const anchor = form.closest("[id]") || form;
         const top = anchor.getBoundingClientRect().top;
