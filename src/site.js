@@ -364,6 +364,22 @@ function paintDockVeil(viewportHeight) {
   actionDock.style.setProperty("--veil", color);
 }
 
+// On phones the pill also steps aside while the visit card (address, Call, Get Directions and the
+// call-ahead line) or the metal cards pass through the strip the pill and its veil occupy, so
+// nothing in them is ever faded or covered.
+// A zone runs from where its first words start to its end: for the metal cards that is the first
+// card's copy, so the pill can still make its trip from the hero while only the photos are low.
+const pillClearZones = Array.from(document.querySelectorAll(".map-band-card, .metal-trio"))
+  .map((zone) => ({ from: zone.querySelector(".metal-copy") || zone, to: zone }));
+function pillZoneBusy(viewportHeight) {
+  if (!phoneWidth.matches) return false;
+  const stripTop = viewportHeight - 156;
+  return pillClearZones.some(({ from, to }) => {
+    const end = to.getBoundingClientRect();
+    return end.height > 0 && from.getBoundingClientRect().top < viewportHeight && end.bottom > stripTop;
+  });
+}
+
 function updateChrome() {
   chromeTicking = false;
   const offset = window.scrollY;
@@ -380,7 +396,7 @@ function updateChrome() {
   const formOnScreen = reviewFormZone ? reviewFormZone.getBoundingClientRect().top < viewportHeight && reviewFormZone.getBoundingClientRect().bottom > 0 : false;
   // The pill follows the visitor down the page. It steps aside only for the open menu, a field
   // being typed in, and the close of the page, which has its own button.
-  const visible = offset > revealOffset() && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight + 24;
+  const visible = offset > revealOffset() && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight + 24 && !pillZoneBusy(viewportHeight);
   actionDock.setAttribute("data-visible", visible ? "true" : "false");
   actionDock.setAttribute("aria-hidden", visible ? "false" : "true");
   actionDock.inert = !visible;

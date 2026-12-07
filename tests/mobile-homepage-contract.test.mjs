@@ -145,10 +145,11 @@ test("the home header starts transparent with script and solid without it", () =
   assert.match(css, /html\.hdr-live:not\(\.home-header-solid\) \.hdr-cta \{\s*opacity:\s*0;\s*visibility:\s*hidden;/, "the compact Get Paid button belongs to State B, from 1024px up");
 });
 
-test("the Get Paid pill follows the page and steps aside only for the menu, forms and the closing band", () => {
+test("the Get Paid pill follows the page and steps aside for the menu, forms, the closing band and, on phones, the visit card and metal cards", () => {
   const script = readFileSync(join(dist, "site.js"), "utf8");
   assert.match(script, /const darkCloseTop = Math\.min\(footerTop, closingBand \? /, "the closing band counts as the dark close of the page");
-  assert.match(script, /const visible = offset > revealOffset\(\) && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight \+ 24;/);
+  assert.match(script, /const visible = offset > revealOffset\(\) && !navOpen && !typing && !formOnScreen && darkCloseTop > viewportHeight \+ 24 && !pillZoneBusy\(viewportHeight\);/);
+  assert.match(script, /function pillZoneBusy\(viewportHeight\) \{\s*if \(!phoneWidth\.matches\) return false;/, "the extra step-aside is for phones only");
   assert.doesNotMatch(script, /dockCoversContent|overLedger/, "the pill no longer hides over page content");
   assert.match(script, /function flyDockFromHero\(\)/, "on Home the pill travels from the hero button");
   assert.match(script, /calmMotion\.matches/, "no travel under reduced motion");

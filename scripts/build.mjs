@@ -1268,13 +1268,13 @@ function renderFooter(locale = "en", path = "") {
   </footer>`;
 }
 
-// The four metal cards on Home and What We Buy: a picture of metal already used on the site, the
-// slim metal-toned bar, the name and one line. No icons or symbols.
+// The four metal cards on Home and What We Buy: a picture of the metal, the slim metal-toned bar,
+// the name and one line. No icons or symbols.
 const metalCardArt = {
-  gold: ["Chains and coins heating in a glowing crucible"],
+  gold: ["Gold chains, rings, a bangle and a small gold bar on dark blue velvet"],
   silver: ["Ornate sterling forks and spoons fanned on dark blue velvet"],
-  platinum: ["A plain metal band beside a streak on a black test stone"],
-  palladium: ["Bright dental crowns in a cream ceramic dish"]
+  platinum: ["Platinum chains, rings, a bangle and a small bar on dark blue velvet"],
+  palladium: ["Palladium bars and rounds on dark blue velvet"]
 };
 function renderMetalTiles(links) {
   const copy = {
