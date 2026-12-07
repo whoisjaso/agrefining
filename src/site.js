@@ -679,6 +679,10 @@ function showFormDone(form) {
   panel.className = "flow-done";
   panel.setAttribute("role", "status");
   panel.tabIndex = -1;
+  // One gold line draws across, then the heading, the steps and the button rise in after it.
+  const rule = document.createElement("span");
+  rule.className = "flow-done-rule";
+  rule.setAttribute("aria-hidden", "true");
   const heading = document.createElement("h3");
   heading.textContent = formUi.doneHeading;
   const list = document.createElement("ol");
@@ -694,9 +698,9 @@ function showFormDone(form) {
   const note = document.createElement("p");
   note.className = "flow-reassure";
   note.textContent = formUi.doneNote;
-  panel.append(heading, list, call, note);
+  panel.append(rule, heading, list, call, note);
   const bar = form.querySelector("[data-flow-bar]");
-  if (bar) bar.style.width = "100%";
+  if (bar) bar.style.setProperty("--flow-fill", "1");
   form.querySelector("[data-flow-progress]")?.setAttribute("aria-valuenow", "100");
   form.dataset.flowDone = "true";
   clearFlowStore();
@@ -708,7 +712,7 @@ function showFormDone(form) {
 // Step-by-step flow: one question per screen. Without this script the form is a plain stacked form.
 const FLOW_STORE = "ag-pickup-flow-v1";
 const FLOW_KEEP_MS = 14 * 24 * 60 * 60 * 1000;
-const FLOW_TRANSITION_MS = 500;
+const FLOW_TRANSITION_MS = 400;
 
 function readFlowStore() {
   try {
@@ -926,6 +930,7 @@ function initializeFormFlow(form) {
   const nav = form.querySelector("[data-flow-nav]");
   const back = form.querySelector("[data-flow-back]");
   const next = form.querySelector("[data-flow-next]");
+  const stage = form.querySelector("[data-flow-stage]");
   const sessionField = form.elements.namedItem("submission_key");
   if (steps.length < 2 || !progress || !bar || !nav || !back || !next) return;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1068,9 +1073,12 @@ function initializeFormFlow(form) {
 
   function show(index, { focus = true, direction = "forward", message } = {}) {
     const previous = current;
+    // The height the question area has now, before anything changes, so it can ease to the next one.
+    const fromHeight = stage ? stage.getBoundingClientRect().height : 0;
     current = Math.max(0, Math.min(last, index));
     furthest = Math.max(furthest, current);
     window.clearTimeout(leaveTimer);
+    if (stage) { stage.classList.remove("is-sizing"); stage.style.height = ""; }
     const animate = !reduced && focus && previous !== current;
     steps.forEach((step, stepIndex) => {
       step.classList.remove("is-entering", "is-entering-back", "is-leaving", "is-leaving-back");
@@ -1086,19 +1094,32 @@ function initializeFormFlow(form) {
       // Restart the entrance animation on the new screen.
       void steps[current].offsetWidth;
       steps[current].classList.add(goingBack ? "is-entering-back" : "is-entering");
+      // The question area eases from the old screen's height to the new one's instead of snapping.
+      const toHeight = steps[current].getBoundingClientRect().height;
+      if (stage && fromHeight > 0 && Math.abs(toHeight - fromHeight) > 1) {
+        stage.style.height = `${fromHeight}px`;
+        void stage.offsetHeight;
+        stage.classList.add("is-sizing");
+        stage.style.height = `${toHeight}px`;
+      }
       leaveTimer = window.setTimeout(() => {
         leaving.hidden = true;
         leaving.classList.remove("is-leaving", "is-leaving-back");
         leaving.removeAttribute("aria-hidden");
-      }, FLOW_TRANSITION_MS);
+        steps[current].classList.remove("is-entering", "is-entering-back");
+        if (stage) { stage.classList.remove("is-sizing"); stage.style.height = ""; }
+      }, FLOW_TRANSITION_MS + 40);
     }
     const percent = Math.round(((current + 1) / (steps.length + 1)) * 100);
-    bar.style.width = `${percent}%`;
+    bar.style.setProperty("--flow-fill", String(percent / 100));
     progress.setAttribute("aria-valuenow", String(percent));
     const line = message ?? (current > 0 ? reward(step(current, -1)) : "");
+    const lineChanged = affirm.textContent !== line;
     affirm.textContent = line;
     affirm.hidden = !line;
     delete affirm.dataset.state;
+    // A new line fades up; the same line stays put.
+    if (animate && line && lineChanged) { affirm.classList.remove("is-fresh"); void affirm.offsetWidth; affirm.classList.add("is-fresh"); }
     nav.hidden = false;
     back.hidden = current === 0;
     next.hidden = current === last;
@@ -1106,8 +1127,12 @@ function initializeFormFlow(form) {
     if (focus) {
       const input = textInputs(steps[current]).find((field) => !field.value.trim()) || textInput(steps[current]);
       (input || steps[current].querySelector("legend"))?.focus({ preventScroll: true });
-      // Outside the locked portal, each new question starts just under the header.
-      if (!document.documentElement.classList.contains("portal-locked")) {
+      // In the locked portal the question area goes back to its top; outside it, each new question
+      // starts just under the header.
+      const scroller = form.closest(".portal-body");
+      if (document.documentElement.classList.contains("portal-locked")) {
+        if (scroller && scroller.scrollTop > 0) scroller.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      } else {
         const anchor = form.closest("[id]") || form;
         const top = anchor.getBoundingClientRect().top;
         if (top < 0 || top > window.innerHeight * 0.4) anchor.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
