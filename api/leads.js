@@ -5,10 +5,9 @@ import {
   normalizeLocale,
   renderReviewForm
 } from "../src/review-form.mjs";
+import { emailConfig, sendEmail } from "../src/email-provider.mjs";
 
 const MAX_BODY_BYTES = 32_000;
-const DEFAULT_TO_EMAIL = "dennis@agrefining.com";
-const DEFAULT_FROM_EMAIL = "AG Refining <website@agrefining.com>";
 const PHONE_DISPLAY = "(281) 898-2719";
 const PHONE_HREF = "+12818982719";
 const MATERIALS = new Set(REVIEW_FORM_ENUMS.materials);
@@ -173,7 +172,7 @@ const ADDRESS_LINE = "9125 Airport Blvd., Suite B-1, Houston, TX 77061";
 // One quiet layout for every email the site sends: the wordmark, one Title Case heading, a short
 // summary, one button, a few labeled details, and a footer with the address and phone. Tables and
 // inline styles only, so it holds up in Gmail and Apple Mail on a phone.
-function emailShell({ lang = "en", preheader = "", heading, summary, rows = [], button, secondary = [], secondaryTitle = "", note = "" }) {
+function emailShell({ lang = "en", preheader = "", heading, summary, before = [], rows = [], after = [], button, secondary = [], secondaryTitle = "", note = "" }) {
   const font = "'Helvetica Neue',Helvetica,Arial,sans-serif";
   // Each label sits above its value in one column, so nothing wraps into a narrow cell on a phone.
   const detail = ([name, value]) => `
@@ -188,6 +187,14 @@ function emailShell({ lang = "en", preheader = "", heading, summary, rows = [], 
                 <td style="padding:4px 12px 4px 0;font-family:${font};font-size:12px;color:#6b7c8d;vertical-align:top">${escapeHtml(name)}</td>
                 <td style="padding:4px 0;font-family:${font};font-size:12px;line-height:1.5;color:#40566d;vertical-align:top;word-break:break-word">${escapeHtml(value)}</td>
               </tr>`;
+  // A short titled block of plain lines ("What Happens Next"), in the same voice as the labels.
+  const section = ({ title, lines }) => `
+        <tr>
+          <td style="padding:26px 32px 0;font-family:${font}">
+            <div style="font-size:13px;line-height:1.4;font-weight:600;color:#6b7c8d">${escapeHtml(title)}</div>${lines.map((line) => `
+            <div style="padding-top:8px;font-size:16px;line-height:1.55;color:#102a43">${escapeHtml(line)}</div>`).join("")}
+          </td>
+        </tr>`;
   return `<!DOCTYPE html>
 <html lang="${lang}">
 <head>
@@ -219,8 +226,15 @@ function emailShell({ lang = "en", preheader = "", heading, summary, rows = [], 
           <td style="padding:28px 32px 0;font-family:${font};font-size:28px;line-height:1.2;font-weight:400;letter-spacing:-0.4px;color:#102a43">${escapeHtml(heading)}</td>
         </tr>
         <tr>
-          <td style="padding:14px 32px 0;font-family:${font};font-size:16px;line-height:1.6;color:#40566d">${escapeHtml(summary)}</td>
-        </tr>${button ? `
+          <td style="padding:18px 32px 0">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr><td width="48" height="2" bgcolor="#b8913f" style="width:48px;height:2px;background:#b8913f;font-size:0;line-height:0">&nbsp;</td></tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 32px 0;font-family:${font};font-size:16px;line-height:1.6;color:#40566d">${escapeHtml(summary)}</td>
+        </tr>${before.map(section).join("")}${button ? `
         <tr>
           <td style="padding:28px 32px 0">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
@@ -235,7 +249,7 @@ function emailShell({ lang = "en", preheader = "", heading, summary, rows = [], 
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px solid #e3ddd0">${rows.map(detail).join("")}
             </table>
           </td>
-        </tr>` : ""}${note ? `
+        </tr>` : ""}${after.map(section).join("")}${note ? `
         <tr>
           <td style="padding:22px 32px 0;font-family:${font};font-size:14px;line-height:1.6;color:#40566d">${escapeHtml(note)}</td>
         </tr>` : ""}${secondary.length ? `
@@ -258,13 +272,16 @@ function emailShell({ lang = "en", preheader = "", heading, summary, rows = [], 
 }
 
 // The same content as plain text, for mail clients that do not show HTML.
-function emailPlain({ heading, summary, rows = [], button, secondary = [], secondaryTitle = "", note = "" }) {
+function emailPlain({ heading, summary, before = [], rows = [], after = [], button, secondary = [], secondaryTitle = "", note = "" }) {
+  const block = ({ title, lines }) => `\n${title}\n${lines.join("\n")}`;
   const action = button ? (button.label.includes(button.plain) ? button.label : `${button.label}: ${button.plain || button.href}`) : "";
   return [
     `${heading}\n`,
     summary,
+    ...before.map(block),
     action ? `\n${action}` : "",
     rows.length ? `\n${rows.map(([name, value]) => `${name}: ${value}`).join("\n")}` : "",
+    ...after.map(block),
     note ? `\n${note}` : "",
     secondary.length ? `\n${secondaryTitle}\n${secondary.map(([name, value]) => `${name}: ${value}`).join("\n")}` : "",
     `\nAG Refining\n${ADDRESS_LINE}\n${PHONE_DISPLAY}`
@@ -278,11 +295,21 @@ const firstNameOf = (name) => String(name || "").trim().split(/\s+/)[0] || "Them
 // Only the rows the visitor actually answered. Empty and default values are left out.
 const filled = (rows) => rows.filter(([, value]) => value);
 
-function emailContent(payload) {
+// The step flow treats dental and industrial material, and "Business volume", as a business sale.
+// A business name settles it either way.
+const BUSINESS_MATERIALS = new Set(["dental_material", "xray_film", "industrial_silver", "silver_flake", "laboratory_silver", "silver_solder", "silver_oxide_batteries"]);
+const sellsAsBusiness = (payload) => Boolean(payload.business)
+  || /business volume/i.test(payload.quantity || "")
+  || BUSINESS_MATERIALS.has(payload.material);
+
+// The owner's "New Request" email: every answer, one tap to call back.
+export function requestContent(payload) {
+  // The form's own name for the material ("X-Ray Film"), not the raw value.
+  const bringing = titled(materialLabel(payload.material)) || label(payload.material);
   const parts = {
     lang: "en",
     preheader: `${payload.name}, ${payload.phone}`,
-    heading: "New Pickup Request",
+    heading: "New Request",
     summary: `${payload.name} finished the form and is waiting for your call.`,
     button: { label: `Call ${firstNameOf(payload.name)}`, href: telHref(payload.phone), plain: payload.phone },
     rows: [
@@ -290,11 +317,12 @@ function emailContent(payload) {
       ...filled([
         ["Name", payload.name],
         ["Phone", payload.phone],
-        ["Bringing", label(payload.material)],
+        ["Bringing", bringing],
         ["Amount", titled(payload.quantity)],
         ["How They Want To Sell", titled(payload.location)],
-        ["Email", payload.email],
+        ["Selling As", sellsAsBusiness(payload) ? "Business" : "Personal"],
         ["Business", payload.business],
+        ["Email", payload.email],
         ["Request", payload.intent === "quote" ? "Quote" : ""],
         ["Frequency", payload.frequency === "recurring" ? "Recurring" : ""],
         ["Preferred Day", pickupSummary(payload)],
@@ -305,31 +333,58 @@ function emailContent(payload) {
     secondary: Object.entries(payload.attribution || {}),
     secondaryTitle: "How They Found Us"
   };
-  return { text: emailPlain(parts), html: emailShell(parts) };
+  return { subject: `New Request: ${bringing} From ${payload.name}`, text: emailPlain(parts), html: emailShell(parts) };
 }
 
+// Every line here is something the site already says. No price, no timeframe, no promise.
 const CONFIRMATION_COPY = {
   en: {
-    subject: "We Received Your Request | AG Refining",
-    heading: (name) => `Thank You, ${name}`,
-    body: "We received your request. Dennis will call you to confirm the details and a time.",
+    subject: "We've Received Your Request | AG Refining",
+    heading: "We've Received Your Request",
+    thanks: (name, thing) => `Thank you, ${name}. You are one step closer to getting paid for your ${thing}.`,
+    thanksBusiness: (name, business, thing) => `Thank you, ${name}. ${business} is one step closer to getting paid for its ${thing}.`,
+    nextTitle: "What Happens Next",
+    nextCall: (phone) => `Dennis will call you at ${phone} to confirm the details and a time.`,
+    nextShop: "You plan to bring it to the shop. Please call before visiting.",
+    nextVisit: "You asked for Dennis to come to you. He will set that up with you on the call.",
+    nextPay: "In most transactions, we can weigh and pay in one simple transaction.",
     call: `Call ${PHONE_DISPLAY}`,
     requested: "You Asked For",
     material: "Bringing",
     amount: "Amount",
     location: "How You Want To Sell",
-    next: "If anything changes, reply to this email or call us."
+    sellingAs: "Selling As",
+    asBusiness: "Business",
+    asPersonal: "Personal",
+    business: "Business Name",
+    visitTitle: "Before You Visit",
+    visitNote: "Please call before visiting.",
+    next: "If anything changes, reply to this email or call us.",
+    fallbackThing: "material"
   },
   es: {
     subject: "Recibimos Su Solicitud | AG Refining",
-    heading: (name) => `Gracias, ${name}`,
-    body: "Recibimos su solicitud. Dennis le llamará para confirmar los detalles y la hora.",
+    heading: "Recibimos Su Solicitud",
+    thanks: (name, thing) => `Gracias, ${name}. Está un paso más cerca de recibir el pago por su ${thing}.`,
+    thanksBusiness: (name, business, thing) => `Gracias, ${name}. ${business} está un paso más cerca de recibir el pago por su ${thing}.`,
+    nextTitle: "Qué Sigue",
+    nextCall: (phone) => `Dennis le llamará al ${phone} para confirmar los detalles y la hora.`,
+    nextShop: "Usted planea llevarlo a la tienda. Por favor llame antes de visitar.",
+    nextVisit: "Usted pidió que Dennis vaya a donde usted está. Él lo coordinará con usted en la llamada.",
+    nextPay: "En la mayoría de los casos, podemos pesar y pagar en una sola visita.",
     call: `Llame al ${PHONE_DISPLAY}`,
     requested: "Usted Pidió",
     material: "Material",
     amount: "Cantidad",
     location: "Cómo Prefiere Vender",
-    next: "Si algo cambia, responda a este correo o llámenos."
+    sellingAs: "Vende Como",
+    asBusiness: "Negocio",
+    asPersonal: "Particular",
+    business: "Nombre Del Negocio",
+    visitTitle: "Antes De Visitar",
+    visitNote: "Por favor llame antes de visitar.",
+    next: "Si algo cambia, responda a este correo o llámenos.",
+    fallbackThing: "material"
   }
 };
 
@@ -339,64 +394,73 @@ const SPANISH_ANSWERS = {
   "a box or bag": "Una Caja O Bolsa",
   "business volume": "Volumen De Negocio",
   "bring it to the shop": "Llevarlo A La Tienda",
-  "dennis comes to me": "Dennis Viene A M\u00ed"
+  "dennis comes to me": "Dennis Viene A Mí"
 };
 const answerLabel = (value, locale) => (locale === "es" && SPANISH_ANSWERS[String(value || "").trim().toLowerCase()]) || titled(value);
 
+// "your scrap gold", "its X-ray film": the material as it reads inside a sentence.
+const THING = {
+  en: { jewelry_scrap: "jewelry scrap", xray_film: "X-ray film" },
+  es: { xray_film: "película de rayos X" }
+};
+function thingFor(material, locale) {
+  if (!MATERIALS.has(material) || material === "unknown") return CONFIRMATION_COPY[locale].fallbackThing;
+  return THING[locale][material] || materialLabel(material, locale).toLowerCase();
+}
+
+// The visitor's "We've Received Your Request" email, written from their own answers.
 export function confirmationContent(payload) {
-  const copy = CONFIRMATION_COPY[payload.locale];
+  const locale = payload.locale === "es" ? "es" : "en";
+  const copy = CONFIRMATION_COPY[locale];
   const first = payload.name.split(/\s+/)[0] || payload.name;
+  const thing = thingFor(payload.material, locale);
+  const how = String(payload.location || "").trim().toLowerCase();
+  const summary = payload.business ? copy.thanksBusiness(first, payload.business, thing) : copy.thanks(first, thing);
   const parts = {
-    lang: payload.locale,
-    preheader: copy.body,
-    heading: copy.heading(first),
-    summary: copy.body,
+    lang: locale,
+    preheader: summary,
+    heading: copy.heading,
+    summary,
+    before: [{
+      title: copy.nextTitle,
+      lines: [
+        copy.nextCall(payload.phone),
+        how === "bring it to the shop" ? copy.nextShop : how === "dennis comes to me" ? copy.nextVisit : "",
+        copy.nextPay
+      ].filter(Boolean)
+    }],
     button: { label: copy.call, href: `tel:${PHONE_HREF}`, plain: PHONE_DISPLAY },
     rows: filled([
-      [copy.material, titled(materialLabel(payload.material, payload.locale))],
-      [copy.amount, answerLabel(payload.quantity, payload.locale)],
-      [copy.location, answerLabel(payload.location, payload.locale)],
-      [copy.requested, pickupSummary(payload, payload.locale)]
+      [copy.material, titled(materialLabel(payload.material, locale))],
+      [copy.amount, answerLabel(payload.quantity, locale)],
+      [copy.location, answerLabel(payload.location, locale)],
+      [copy.sellingAs, sellsAsBusiness(payload) ? copy.asBusiness : copy.asPersonal],
+      [copy.business, payload.business],
+      [copy.requested, pickupSummary(payload, locale)]
     ]),
+    after: [{ title: copy.visitTitle, lines: [ADDRESS_LINE, copy.visitNote] }],
     note: copy.next
   };
   return { subject: copy.subject, text: emailPlain(parts), html: emailShell(parts) };
 }
 
 // Courtesy confirmation to the visitor. Never blocks or fails the lead itself.
-async function sendConfirmation(payload) {
+async function sendConfirmation(env, payload) {
   // No address, no courtesy email. The owner still gets the lead.
   if (!payload.email) return;
   try {
     const content = confirmationContent(payload);
-    const owner = process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL;
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-        "Idempotency-Key": `${payload.submission_key}-confirmation`
-      },
-      body: JSON.stringify({
-        from: process.env.AG_LEAD_FROM_EMAIL || DEFAULT_FROM_EMAIL,
-        to: [payload.email],
-        reply_to: owner,
-        subject: content.subject,
-        text: content.text,
-        html: content.html
-      })
+    await sendEmail(env, {
+      to: payload.email,
+      replyTo: emailConfig(env).owner,
+      subject: content.subject,
+      text: content.text,
+      html: content.html,
+      idempotencyKey: `${payload.submission_key}-confirmation`
     });
   } catch {
     // The owner already has the lead; a missed courtesy email is not a failed request.
   }
-}
-
-// Optional comma-separated copy list (AG_LEAD_BCC_EMAIL) so the site team sees leads too.
-function leadBcc() {
-  return (process.env.AG_LEAD_BCC_EMAIL || "")
-    .split(",")
-    .map((address) => address.trim())
-    .filter((address) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address));
 }
 
 const LEAD_STAGES = new Set(["partial", "progress", "left", "complete"]);
@@ -407,13 +471,15 @@ const STEP_LABELS = {
   phone: "Phone",
   material: "What They Are Bringing",
   quantity: "How Much",
+  business: "Business Name",
   location: "How They Want To Sell",
   email: "Email"
 };
 
-// Vercel keeps function logs: search "LEAD_PROGRESS" to see how far each session got.
-function logLeadProgress(payload) {
-  console.log(`LEAD_PROGRESS ${JSON.stringify({
+// The host keeps function logs: search "LEAD_PROGRESS" to see how far each session got, and
+// "LEAD_UNDELIVERED" for a finished request whose email could not be sent.
+function logLead(tag, payload) {
+  console.log(`${tag} ${JSON.stringify({
     session: payload.submission_key,
     status: payload.lead_status,
     step: payload.lead_step,
@@ -456,56 +522,34 @@ export function partialContent(payload) {
 
 // One "Partial Lead" email when a valid phone first arrives, and at most one "Partial lead update"
 // if the visitor leaves later without finishing. Same sender, recipient and copy list as full leads.
-async function sendPartial(payload) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return { configured: false };
+async function sendPartial(env, payload) {
+  const config = emailConfig(env);
   const content = partialContent(payload);
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": `${payload.submission_key}-${payload.lead_status}`
-    },
-    body: JSON.stringify({
-      from: process.env.AG_LEAD_FROM_EMAIL || DEFAULT_FROM_EMAIL,
-      to: [process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL],
-      ...(leadBcc().length ? { bcc: leadBcc() } : {}),
-      subject: content.subject,
-      text: content.text,
-      html: content.html
-    })
+  return sendEmail(env, {
+    to: config.owner,
+    bcc: config.bcc,
+    subject: content.subject,
+    text: content.text,
+    html: content.html,
+    idempotencyKey: `${payload.submission_key}-${payload.lead_status}`
   });
-  if (!response.ok) throw new Error("Partial lead delivery failed");
-  return { configured: true };
 }
 
-async function sendResend(payload) {
-  const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return { configured: false };
-
-  const content = emailContent(payload);
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": payload.submission_key
-    },
-    body: JSON.stringify({
-      from: process.env.AG_LEAD_FROM_EMAIL || DEFAULT_FROM_EMAIL,
-      to: [process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL],
-      ...(leadBcc().length ? { bcc: leadBcc() } : {}),
-      ...(payload.email ? { reply_to: payload.email } : {}),
-      subject: `Pickup Request: ${label(payload.material)} From ${payload.name}`,
-      text: content.text,
-      html: content.html
-    })
+// A finished request: the owner's "New Request" first, then the visitor's confirmation.
+async function deliverLead(env, payload) {
+  const config = emailConfig(env);
+  const content = requestContent(payload);
+  const delivery = await sendEmail(env, {
+    to: config.owner,
+    bcc: config.bcc,
+    replyTo: payload.email,
+    subject: content.subject,
+    text: content.text,
+    html: content.html,
+    idempotencyKey: payload.submission_key
   });
-
-  if (!response.ok) throw new Error("Lead email delivery failed");
-  await sendConfirmation(payload);
-  return { configured: true };
+  if (delivery.configured) await sendConfirmation(env, payload);
+  return delivery;
 }
 
 function renderLeadPage({ locale, state, heading, message, content = "" }) {
@@ -589,13 +633,17 @@ function receiptResponse(res, format, locale) {
   return res.status(303).end();
 }
 
-export default async function handler(req, res) {
+// The third argument lets a host pass its own settings object (a Cloudflare Worker's env); Vercel
+// and a Worker with nodejs_compat both fill process.env, which is the default.
+export default async function handler(req, res, { env = process.env } = {}) {
   res.setHeader("Cache-Control", "no-store");
   const format = responseFormat(req);
   const queryLocale = normalizeLocale(queryValue(req, "lang"));
 
   if (req.method === "GET" && queryValue(req, "status") === "health") {
-    return res.status(200).json({ delivery: Boolean(process.env.RESEND_API_KEY) });
+    // Names only, never values: enough to see from outside what is left to set.
+    const { configured, provider, missing } = emailConfig(env);
+    return res.status(200).json({ delivery: configured, provider, missing });
   }
 
   if (req.method === "GET" && format === "html" && queryValue(req, "status") === "received") {
@@ -668,10 +716,10 @@ export default async function handler(req, res) {
     if (payload.name.length < 1 || payload.phone.replace(/\D/g, "").length < 7) {
       return res.status(422).json({ ok: false });
     }
-    logLeadProgress(payload);
+    logLead("LEAD_PROGRESS", payload);
     if (stage === "progress") return res.status(200).json({ ok: true });
     try {
-      await sendPartial(payload);
+      await sendPartial(env, payload);
     } catch {
       // A missed partial notice never blocks the visitor; the function log above still has it.
     }
@@ -697,15 +745,16 @@ export default async function handler(req, res) {
   }
 
   try {
-    const delivery = await sendResend(payload);
+    const delivery = await deliverLead(env, payload);
     if (!delivery.configured) {
+      logLead("LEAD_UNDELIVERED", payload);
       if (format === "json") {
         return res.status(503).json({
           message: copy.deliverySetup,
-          fallback_email: process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL
+          fallback_email: emailConfig(env).owner
         });
       }
-      const mailto = fallbackMailto(payload, process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL);
+      const mailto = fallbackMailto(payload, emailConfig(env).owner);
       return sendHtml(res, 503, renderLeadPage({
         locale,
         state: "delivery-failure",
@@ -716,13 +765,14 @@ export default async function handler(req, res) {
     }
     return receiptResponse(res, format, locale);
   } catch {
+    logLead("LEAD_UNDELIVERED", payload);
     if (format === "json") {
       return res.status(502).json({
         message: copy.deliveryFailure,
-        fallback_email: process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL
+        fallback_email: emailConfig(env).owner
       });
     }
-    const mailto = fallbackMailto(payload, process.env.AG_LEAD_TO_EMAIL || DEFAULT_TO_EMAIL);
+    const mailto = fallbackMailto(payload, emailConfig(env).owner);
     return sendHtml(res, 502, renderLeadPage({
       locale,
       state: "delivery-failure",
