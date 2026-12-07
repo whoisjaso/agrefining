@@ -273,7 +273,7 @@ export function renderReviewForm({
     <input type="hidden" name="intent" value="${escapeHtml(intent)}">
     <input type="hidden" name="form_started" value="${escapeHtml(clean.form_started || "")}">
     <input type="hidden" name="submission_key" value="${escapeHtml(clean.submission_key || "")}">
-    <div class="flow-progress field-wide" data-flow-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="14" aria-label="${language === "es" ? "Progreso" : "Progress"}" hidden><span data-flow-bar style="width:14%"></span></div>
+    <div class="flow-progress field-wide" data-flow-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="14" aria-label="${language === "es" ? "Progreso" : "Progress"}" hidden><span data-flow-bar style="--flow-fill:0.14"></span></div>
     <p class="flow-affirm field-wide" data-flow-affirm aria-live="polite" hidden></p>
     <div class="flow-stage field-wide" data-flow-stage>
     <fieldset class="flow-step field-wide" data-flow-step="name">

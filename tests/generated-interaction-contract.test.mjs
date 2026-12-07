@@ -439,9 +439,17 @@ test("the pickup form is one question per screen and still works as a plain form
 
   const css = readFileSync(join(dist, "style.css"), "utf8");
   // The old screen slides out while the new one slides in, about half a second, with a soft ease.
-  assert.match(css, /@keyframes flow-step-in \{[\s\S]*?filter:\s*blur\(8px\);[\s\S]*?transform:\s*translateX\(3rem\)/);
-  assert.match(css, /\.flow-step\.is-entering \{\s*animation:\s*flow-step-in 500ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
-  assert.match(css, /\.flow-step\.is-leaving \{\s*animation:\s*flow-step-out 500ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+  // Screens slide a short way and fade: transform and opacity only, no blur.
+  assert.match(css, /@keyframes flow-step-in \{\s*from \{ opacity: 0; transform: translateX\(1\.5rem\); \}/);
+  assert.doesNotMatch(css.slice(css.indexOf("@keyframes flow-step-in")), /@keyframes flow-step-(in|out)[^}]*\{[^@]*?filter:\s*blur/);
+  assert.match(css, /\.flow-step\.is-entering \{\s*animation:\s*flow-step-in 400ms var\(--ease\) both/);
+  assert.match(css, /\.flow-step\.is-leaving \{\s*animation:\s*flow-step-out 280ms ease-out both/);
+  // Progress eases with a transform, the question area eases its height, success draws one gold line.
+  assert.match(css, /\.flow-progress span \{\s*transform: scaleX\(var\(--flow-fill, 0\.14\)\);/);
+  assert.match(css, /\.flow-stage\.is-sizing \{\s*clip-path: inset\(0 -100vw\);\s*transition: height 400ms var\(--ease\);/);
+  assert.match(css, /\.flow-done-rule \{\s*animation: flow-rule-draw 450ms var\(--ease\) both;/);
+  assert.match(css, /\.portal-card \{\s*animation: flow-rise 450ms var\(--ease\) both;/);
+  assert.match(form, /<span data-flow-bar style="--flow-fill:0\.14"><\/span>/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.review-form\[data-flow="ready"\] \.flow-step\.is-entering,[\s\S]*?\.flow-step\.is-leaving-back \{\s*animation:\s*none;/);
 
   const script = readFileSync(join(dist, "site.js"), "utf8");

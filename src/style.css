@@ -2447,21 +2447,8 @@ html[data-loader-state="ready"] .home-loader {
   margin-top: 0;
 }
 
-.review-form[data-flow="ready"] .flow-step.is-entering {
-  animation: flow-step-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.review-form[data-flow="ready"] .flow-step.is-entering-back {
-  animation: flow-step-in-back 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.review-form[data-flow="ready"] .flow-step.is-leaving {
-  animation: flow-step-out 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  pointer-events: none;
-}
-
+.review-form[data-flow="ready"] .flow-step.is-leaving,
 .review-form[data-flow="ready"] .flow-step.is-leaving-back {
-  animation: flow-step-out-back 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
   pointer-events: none;
 }
 
@@ -2524,63 +2511,6 @@ html[data-loader-state="ready"] .home-loader {
 
 .flow-affirm[data-state="prompt"] {
   color: var(--ink);
-}
-
-/* The old screen slides away with a little blur and fade while the new one slides in. */
-@keyframes flow-step-in {
-  from {
-    filter: blur(8px);
-    opacity: 0;
-    transform: translateX(3rem);
-  }
-
-  to {
-    filter: none;
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes flow-step-in-back {
-  from {
-    filter: blur(8px);
-    opacity: 0;
-    transform: translateX(-3rem);
-  }
-
-  to {
-    filter: none;
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes flow-step-out {
-  from {
-    filter: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  to {
-    filter: blur(8px);
-    opacity: 0;
-    transform: translateX(-3rem);
-  }
-}
-
-@keyframes flow-step-out-back {
-  from {
-    filter: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  to {
-    filter: blur(8px);
-    opacity: 0;
-    transform: translateX(3rem);
-  }
 }
 
 /* The form stands alone: one centered column, with a quiet call link under it. */
@@ -6310,6 +6240,231 @@ html.pill-up .atelier-hero .hero-actions .button {
   }
 }
 
+
+/* Get Paid motion round: the sell portal and its form move calmly. Entrances fade and rise, screens
+   slide a short way and fade, the progress line and the question area ease, and controls answer a
+   touch. Motion is transform and opacity, except the question area's height between screens and
+   the soft focus ring. Reduced motion turns all of it off. */
+.flow-progress span {
+  transform: scaleX(var(--flow-fill, 0.14));
+  transform-origin: left center;
+  transition: transform 450ms var(--ease);
+  width: 100%;
+}
+
+.review-form[data-flow="ready"] .flow-stage {
+  align-items: start;
+}
+
+.review-form[data-flow="ready"] .flow-stage.is-sizing {
+  clip-path: inset(0 -100vw);
+  transition: height 400ms var(--ease);
+}
+
+.review-form[data-flow="ready"] .flow-step.is-entering {
+  animation: flow-step-in 400ms var(--ease) both;
+}
+
+.review-form[data-flow="ready"] .flow-step.is-entering-back {
+  animation: flow-step-in-back 400ms var(--ease) both;
+}
+
+.review-form[data-flow="ready"] .flow-step.is-leaving {
+  animation: flow-step-out 280ms ease-out both;
+}
+
+.review-form[data-flow="ready"] .flow-step.is-leaving-back {
+  animation: flow-step-out-back 280ms ease-out both;
+}
+
+@keyframes flow-step-in {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes flow-step-in-back {
+  from { opacity: 0; transform: translateX(-1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes flow-step-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-1.5rem); }
+}
+
+@keyframes flow-step-out-back {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(1.5rem); }
+}
+
+@keyframes flow-rise {
+  from { opacity: 0; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes flow-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes flow-rule-draw {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Arriving on the page: the card rises, then the progress line, the question and the buttons follow. */
+.portal-card {
+  animation: flow-rise 450ms var(--ease) both;
+}
+
+.portal .portal-close {
+  animation: flow-fade 450ms ease-out 120ms both;
+}
+
+.review-form[data-flow="ready"] > .flow-progress { animation: flow-fade 400ms ease-out 140ms both; }
+.review-form[data-flow="ready"] > .flow-stage { animation: flow-rise 400ms var(--ease) 200ms both; }
+.review-form[data-flow="ready"] > .flow-nav { animation: flow-rise 400ms var(--ease) 280ms both; }
+.portal-card > .flow-call { animation: flow-fade 400ms ease-out 360ms both; }
+
+/* Tiles on a new screen come in one after another. */
+.review-form[data-flow="ready"] .flow-step.is-entering .flow-tile { animation: flow-rise 350ms var(--ease) both; }
+.review-form[data-flow="ready"] .flow-step.is-entering .flow-tile:nth-child(1) { animation-delay: 60ms; }
+.review-form[data-flow="ready"] .flow-step.is-entering .flow-tile:nth-child(2) { animation-delay: 100ms; }
+.review-form[data-flow="ready"] .flow-step.is-entering .flow-tile:nth-child(3) { animation-delay: 140ms; }
+.review-form[data-flow="ready"] .flow-step.is-entering .flow-tile:nth-child(4) { animation-delay: 180ms; }
+.review-form[data-flow="ready"] .flow-step.is-entering .flow-tile:nth-child(n + 5) { animation-delay: 220ms; }
+
+.flow-affirm.is-fresh {
+  animation: flow-rise 350ms var(--ease) both;
+}
+
+/* Controls: a calm ring on focus, a small give on press. */
+.field input,
+.field select,
+.field textarea {
+  transition:
+    border-color 250ms ease-out,
+    box-shadow 250ms ease-out;
+}
+
+.field input:hover,
+.field select:hover,
+.field textarea:hover {
+  border-color: var(--navy);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 4px var(--focus-soft);
+}
+
+.flow-tile span {
+  transition:
+    background-color 250ms ease-out,
+    border-color 250ms ease-out,
+    color 250ms ease-out,
+    transform 250ms var(--ease);
+}
+
+.flow-tile:active span {
+  transform: scale(0.98);
+}
+
+.flow-tile input:focus-visible + span {
+  outline: 0;
+  box-shadow: 0 0 0 4px var(--focus-soft);
+  border-color: var(--focus);
+}
+
+.flow-next,
+.flow-done .button {
+  transition:
+    background-color 250ms ease-out,
+    border-color 250ms ease-out,
+    color 250ms ease-out,
+    opacity 250ms ease-out,
+    transform 250ms var(--ease);
+}
+
+.flow-next:active:not(:disabled),
+.flow-done .button:active {
+  transform: scale(0.98);
+}
+
+.flow-next:disabled:hover {
+  transform: none;
+}
+
+.flow-back {
+  transition: color 250ms ease-out, opacity 250ms ease-out;
+}
+
+.flow-back:hover {
+  color: var(--navy);
+}
+
+.flow-back:active {
+  opacity: 0.6;
+}
+
+/* Success: one gold line draws across, then the heading, the steps and the button rise in. */
+.flow-done-rule {
+  animation: flow-rule-draw 450ms var(--ease) both;
+  background: var(--gold);
+  display: block;
+  height: 2px;
+  transform-origin: left center;
+  width: 3.5rem;
+}
+
+.flow-done > h3 { animation: flow-rise 450ms var(--ease) 120ms both; }
+.flow-done > ol { animation: flow-fade 300ms ease-out 200ms both; }
+.flow-done > ol > li { animation: flow-rise 400ms var(--ease) both; }
+.flow-done > ol > li:nth-child(1) { animation-delay: 220ms; }
+.flow-done > ol > li:nth-child(2) { animation-delay: 300ms; }
+.flow-done > ol > li:nth-child(n + 3) { animation-delay: 380ms; }
+.flow-done > .button { animation: flow-rise 400ms var(--ease) 460ms both; }
+.flow-done > .flow-reassure { animation: flow-fade 400ms ease-out 540ms both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-card,
+  .portal .portal-close,
+  .portal-card > .flow-call,
+  .review-form[data-flow="ready"] > .flow-progress,
+  .review-form[data-flow="ready"] > .flow-stage,
+  .review-form[data-flow="ready"] > .flow-nav,
+  .review-form[data-flow="ready"] .flow-step.is-entering,
+  .review-form[data-flow="ready"] .flow-step.is-entering-back,
+  .review-form[data-flow="ready"] .flow-step.is-leaving,
+  .review-form[data-flow="ready"] .flow-step.is-leaving-back,
+  .review-form[data-flow="ready"] .flow-step.is-entering .flow-tile,
+  .flow-affirm.is-fresh,
+  .flow-done-rule,
+  .flow-done > *,
+  .flow-done > ol > li {
+    animation: none;
+  }
+
+  .flow-progress span,
+  .review-form[data-flow="ready"] .flow-stage.is-sizing,
+  .field input,
+  .field select,
+  .field textarea,
+  .flow-tile span,
+  .flow-next,
+  .flow-done .button,
+  .flow-back {
+    transition: none;
+  }
+
+  .flow-tile:active span,
+  .flow-next:active:not(:disabled),
+  .flow-done .button:active {
+    transform: none;
+  }
+}
 
 /* Sound and first screen round.
    Steps sound toggle: a quiet outline control, the same line weight as the header icons. */
