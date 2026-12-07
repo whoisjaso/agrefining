@@ -4014,7 +4014,18 @@ html.portal-locked .portal.is-typing .portal-body {
 
 .process-steps.is-armed.is-playing::before {
   transform: scaleX(1);
-  transition: transform 1700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 5600ms cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+/* The step's words are typed out. The part still to come is in the line already, see-through, so
+   the space is held and nothing shifts. The caret is a shadow on the typed part, so it takes no
+   room, and it goes when the line is done. */
+.process-steps .step-untyped {
+  opacity: 0;
+}
+
+.process-steps .is-typing > .step-typed {
+  box-shadow: 2px 0 0 var(--gold);
 }
 
 @keyframes process-step-ring {
