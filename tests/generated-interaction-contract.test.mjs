@@ -496,7 +496,14 @@ test("the step bells always play once a gesture opens the sound, and the home fi
   assert.match(script, /source\.buffer = audio\.createBuffer\(1, 1, 22050\)/);
   assert.match(script, /navigator\.audioSession\.type = "playback"/);
   // Every play rings; before a gesture ding() stays silent. One bell at a time.
-  assert.match(script, /step\.classList\.add\("is-in"\);[\s\S]{0,260}\n      flowSound\.ding\(i\);/);
+  assert.match(script, /step\.classList\.add\("is-in"\);[\s\S]{0,260}\n\s+flowSound\.ding\(i\);/);
+  // The steps are typed out one at a time, with a soft key tick, and the words never leave the page.
+  assert.match(script, /const STEP_TIMING = \{ number: 280, typing: 1000, between: 100, rest: 180 \};/, "each step takes about a second and a half");
+  assert.match(script, /key\(\) \{\s*try \{\s*if \(!soundAllowed\) return;/, "the key tick waits for the first gesture, like the bells");
+  assert.match(script, /\/\\S\/\.test\([^\n]*\) && now - lastKey > 45\) \{ lastKey = now; flowSound\.key\(\); \}/, "no tick on a space, and never two too close");
+  assert.match(script, /if \(quiet\.matches\) whole\(line\);/, "reduced motion shows the text at once");
+  assert.match(styles, /\.process-steps \.step-untyped \{\s*opacity: 0;\s*\}/, "the words to come hold their space");
+  assert.match(styles, /\.process-steps \.is-typing > \.step-typed \{\s*box-shadow: 2px 0 0 var\(--gold\);\s*\}/, "the caret takes no room");
   assert.match(script, /if \(!soundAllowed\) return;/);
   assert.match(script, /this\.hush\(\);/);
   assert.match(script, /flowSound\.unlock\(\);\n    flowSound\.ding\(index\);/);

@@ -27,10 +27,12 @@ const browser = await chromium.launch({ executablePath, headless: true, args: ["
 
 const read = (page) => page.evaluate(() => { const box = document.querySelector(".process-steps"), y = scrollY;
   return { armed: box.classList.contains("is-armed"), shown: [...box.querySelectorAll("article")].map((a) => +getComputedStyle(a).opacity > 0.99 && a.classList.contains("is-in")), opacity: [...box.querySelectorAll("article")].map((a) => +(+getComputedStyle(a).opacity).toFixed(2)),
-    nums: [...box.querySelectorAll("article > span")].map((s) => s.textContent), titles: [...box.querySelectorAll("article h3")].map((h) => h.textContent.trim()),
+    nums: [...box.querySelectorAll("article > span")].map((s) => s.textContent), titles: [...box.querySelectorAll("article h3")].map((h) => h.textContent.trim()), lines: [...box.querySelectorAll("article p")].map((p) => p.textContent.trim()),
+    untyped: [...box.querySelectorAll(".step-untyped")].reduce((n, e) => n + e.textContent.length, 0), typedSpans: box.querySelectorAll(".step-typed").length, carets: box.querySelectorAll(".is-typing").length,
     boxes: [...box.querySelectorAll("article")].map((a) => [a.offsetLeft, a.offsetTop, a.offsetWidth, a.offsetHeight].join(",")).join(" ") + " @" + Math.round(box.getBoundingClientRect().top + y), height: document.documentElement.scrollHeight }; });
 const NUMS = ["01", "02", "03", "04"];
 const TITLES = ["Contact Us", "Schedule", "Weigh & Pay", "We Come to You"];
+const LINES = ["Call or send the short form.", "Pick a time that suits you.", "See the weight. Get paid.", "We pick up larger lots."];
 const toSteps = (page) => page.evaluate(() => { const r = document.querySelector(".process-steps").getBoundingClientRect(); window.scrollTo(0, scrollY + r.top - innerHeight * 0.3); });
 
 for (const [label, width, height, isMobile] of [["390x844", 390, 844, true], ["820x1180", 820, 1180, false], ["1440x900", 1440, 900, false]]) {
@@ -42,25 +44,39 @@ for (const [label, width, height, isMobile] of [["390x844", 390, 844, true], ["8
   assert.equal(before.armed, true, `${label}: the steps wait off screen`);
   assert.deepEqual(before.opacity, [0, 0, 0, 0], `${label}: nothing shows before the section is on screen`);
   assert.deepEqual(before.nums, NUMS); assert.deepEqual(before.titles, TITLES, `${label}: the copy is unchanged`);
+  assert.deepEqual(before.lines, LINES, `${label}: the whole text is in the page before it is typed`);
+  assert.ok(before.untyped > 0 && before.typedSpans === 8, `${label}: the words wait in place, see-through`);
+  const started = Date.now();
   await toSteps(page);
   // one after another: partway through, the early steps are in and the late ones are not, and the numbers only ever count up
   await page.waitForFunction(() => document.querySelectorAll(".process-steps article.is-in").length >= 2, null, { timeout: 4000 });
   const mid = await read(page);
   const firstOut = mid.shown.indexOf(false);
   assert.ok(firstOut === -1 || mid.shown.slice(firstOut).every((v) => !v), `${label}: the steps come in order (${mid.shown})`);
+  assert.ok(Date.now() - started > 1200, `${label}: the second step waits for the first to finish`);
+  assert.equal(mid.shown[3], false, `${label}: the last step has not started when the second begins`);
+  assert.ok(mid.untyped > 0, `${label}: later steps are still to be typed`);
+  assert.deepEqual(mid.titles, TITLES, `${label}: the text is whole for readers while it is typed`); assert.deepEqual(mid.lines, LINES);
+  assert.equal(mid.boxes, before.boxes, `${label}: nothing moves while typing`);
   if (shots) await page.screenshot({ path: join(shots, `steps-${label}-mid.png`) });
-  await page.waitForTimeout(2600);
+  await page.waitForFunction(() => document.querySelectorAll(".process-steps .is-typing").length > 0, null, { timeout: 2000 });
+  await page.waitForTimeout(5200);
   const done = await read(page);
   assert.deepEqual(done.shown, [true, true, true, true], `${label}: all four are showing`);
   assert.deepEqual(done.nums, NUMS, `${label}: the numbers end on 01 to 04`);
+  assert.equal(done.untyped, 0, `${label}: every word is typed`); assert.equal(done.carets, 0, `${label}: the caret is gone when the steps are done`);
+  assert.deepEqual(done.titles, TITLES); assert.deepEqual(done.lines, LINES);
+  assert.ok(Date.now() - started > 4500, `${label}: the four steps take their time`);
   assert.equal(done.boxes, before.boxes, `${label}: no step moved (no layout shift)`); assert.equal(done.height, before.height, `${label}: the page is the same height`);
   if (shots) await page.screenshot({ path: join(shots, `steps-${label}-done.png`) });
   // leave the screen: it resets. Come back: it plays again.
   await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500);
   const away = await read(page);
   assert.deepEqual(away.opacity, [0, 0, 0, 0], `${label}: it resets when it leaves the screen`); assert.deepEqual(away.nums, NUMS);
-  await toSteps(page); await page.waitForTimeout(3000);
-  assert.deepEqual((await read(page)).shown, [true, true, true, true], `${label}: it plays again next time`);
+  assert.ok(away.untyped > 0, `${label}: the words wait again`);
+  await toSteps(page); await page.waitForTimeout(6600);
+  const again = await read(page);
+  assert.deepEqual(again.shown, [true, true, true, true], `${label}: it plays again next time`); assert.equal(again.untyped, 0);
   await context.close();
 
   // 2. reduced motion: all four, standing still, from the start
@@ -69,6 +85,7 @@ for (const [label, width, height, isMobile] of [["390x844", 390, 844, true], ["8
   await still.goto(`${base}/`, { waitUntil: "load" }); await still.waitForTimeout(600);
   const r1 = await read(still);
   assert.equal(r1.armed, false, `${label}: reduced motion never arms the reveal`); assert.deepEqual(r1.opacity, [1, 1, 1, 1]); assert.deepEqual(r1.nums, NUMS);
+  assert.equal(r1.typedSpans, 0, `${label}: reduced motion shows the text at once, with no typing`); assert.deepEqual(r1.titles, TITLES); assert.deepEqual(r1.lines, LINES);
   assert.equal(r1.boxes, before.boxes, `${label}: same layout with and without motion`);
   await calm.close();
 

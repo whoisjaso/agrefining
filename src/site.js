@@ -143,9 +143,14 @@ initializeReviewStars();
 initializeProcessSteps();
 initializeSpotBar();
 
-// The process steps ("Four Simple Steps"): the steps come in one after another, each number ticking up from the one before,
-// only while the section is on screen. When it leaves the screen it resets, so it plays again next time.
-// Only opacity and transform move, so nothing shifts. Reduced motion, or no script, shows all six as they are.
+// The process steps ("Four Simple Steps"): the steps come out one at a time, slowly, only while the
+// section is on screen. For each step the number lands with its bell, then the title and the line
+// are typed out with a caret and a soft key tick, and only then does the next step begin. When the
+// section leaves the screen it resets, so it plays again next time.
+// The words never leave the page: the typed part and the part still to come sit in two spans in the
+// same line, the second one see-through, so the space is held, nothing shifts, and search engines
+// and screen readers get the whole text all along. Reduced motion, or no script, shows it all at once.
+const STEP_TIMING = { number: 280, typing: 1000, between: 100, rest: 180 };
 function initializeProcessSteps() {
   // The old Sound On / Off choice is gone; clear what it left behind.
   try { window.localStorage.removeItem("ag-step-sound"); } catch { /* storage can be blocked */ }
@@ -155,28 +160,106 @@ function initializeProcessSteps() {
   const steps = Array.from(box.querySelectorAll("article"));
   const nums = steps.map((step) => step.querySelector("span"));
   const finals = nums.map((num) => (num ? num.textContent : ""));
+  // The title and the line of each step, when they are plain text.
+  const lines = steps.map((step) => Array.from(step.querySelectorAll("h3, p"))
+    .filter((el) => el.childNodes.length === 1 && el.firstChild.nodeType === Node.TEXT_NODE && el.textContent.trim())
+    .map((el) => ({ el, full: el.textContent, done: null, rest: null, shown: -1 })));
+  const all = lines.flat();
   let timers = [];
   let playing = false;
+  let frame = 0;
+  let lastKey = 0;
   const later = (fn, ms) => { timers.push(window.setTimeout(fn, ms)); };
+  const split = (line) => {
+    if (line.done) return;
+    line.done = document.createElement("span");
+    line.rest = document.createElement("span");
+    line.done.className = "step-typed";
+    line.rest.className = "step-untyped";
+    line.el.replaceChildren(line.done, line.rest);
+  };
+  const paint = (line, count) => {
+    if (line.shown === count) return;
+    line.shown = count;
+    line.done.textContent = line.full.slice(0, count);
+    line.rest.textContent = line.full.slice(count);
+  };
+  const whole = (line) => {
+    line.el.classList.remove("is-typing");
+    if (!line.done) return;
+    line.el.textContent = line.full;
+    line.done = null;
+    line.rest = null;
+    line.shown = -1;
+  };
   const reset = () => {
     timers.forEach((id) => window.clearTimeout(id));
     timers = [];
+    window.cancelAnimationFrame(frame);
+    frame = 0;
     playing = false;
     box.classList.remove("is-playing");
     steps.forEach((step, i) => { step.classList.remove("is-in"); if (nums[i]) nums[i].textContent = finals[i]; });
+    all.forEach((line) => {
+      line.el.classList.remove("is-typing");
+      if (quiet.matches) whole(line);
+      else { split(line); paint(line, 0); }
+    });
   };
   const arm = () => { reset(); box.classList.toggle("is-armed", !quiet.matches); };
+  // When each character of a step appears, in ms from the start of the play. The pace wanders a
+  // little, like a person typing, and always adds up to the same length.
+  const schedule = (stepLines, from) => {
+    const count = stepLines.reduce((sum, line) => sum + line.full.length, 0);
+    const budget = STEP_TIMING.typing - STEP_TIMING.between * Math.max(0, stepLines.length - 1);
+    const gaps = Array.from({ length: count }, () => 0.65 + Math.random() * 0.7);
+    const scale = budget / (gaps.reduce((sum, gap) => sum + gap, 0) || 1);
+    let at = from;
+    let used = 0;
+    return stepLines.map((line, index) => {
+      if (index > 0) at += STEP_TIMING.between;
+      const times = Array.from(line.full, () => { at += gaps[used] * scale; used += 1; return at; });
+      return { line, times };
+    });
+  };
   const play = () => {
     if (playing || quiet.matches) return;
     playing = true;
     box.classList.add("is-playing");
-    steps.forEach((step, i) => later(() => {
-      if (i > 0 && nums[i]) { nums[i].textContent = finals[i - 1]; later(() => { nums[i].textContent = finals[i]; }, 150); }
-      step.classList.add("is-in");
-      // A bell for every step, every time they play. Before the visitor's first tap or key press
-      // the browser allows no sound, so that pass is silent and the next one rings.
-      flowSound.ding(i);
-    }, 140 + i * 320));
+    const stepLength = STEP_TIMING.number + STEP_TIMING.typing + STEP_TIMING.rest;
+    const typed = [];
+    steps.forEach((step, i) => {
+      const start = 140 + i * stepLength;
+      typed.push(...schedule(lines[i], start + STEP_TIMING.number));
+      later(() => {
+        if (i > 0 && nums[i]) { nums[i].textContent = finals[i - 1]; later(() => { nums[i].textContent = finals[i]; }, 150); }
+        step.classList.add("is-in");
+        // A bell for every step, every time they play. Before the visitor's first tap or key press
+        // the browser allows no sound, so that pass is silent and the next one rings.
+        flowSound.ding(i);
+      }, start);
+    });
+    // One loop paints every character on the frame it is due.
+    const began = performance.now();
+    const tick = (now) => {
+      const elapsed = now - began;
+      let waiting = false;
+      for (const { line, times } of typed) {
+        if (line.shown >= times.length) continue;
+        let count = Math.max(line.shown, 0);
+        while (count < times.length && times[count] <= elapsed) count += 1;
+        if (count > line.shown && count > 0) {
+          // A soft key for a letter that just appeared: never for a space, and never two too close.
+          if (/\S/.test(line.full.slice(Math.max(line.shown, 0), count)) && now - lastKey > 45) { lastKey = now; flowSound.key(); }
+          paint(line, count);
+        }
+        const active = count > 0 && count < times.length;
+        line.el.classList.toggle("is-typing", active);
+        if (count < times.length) waiting = true;
+      }
+      frame = waiting ? window.requestAnimationFrame(tick) : 0;
+    };
+    frame = window.requestAnimationFrame(tick);
   };
   arm();
   if (quiet.addEventListener) quiet.addEventListener("change", arm);
@@ -797,6 +880,7 @@ const flowSound = (() => {
   let context = null;
   let unlocked = false;
   let bell = [];
+  let keyNoise = null;
   const quiet = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function ready() {
     if (quiet()) return null;
@@ -847,6 +931,36 @@ const flowSound = (() => {
       try {
         const audio = ready();
         if (audio) tone(audio, { frequency: 1250, start: 0, length: 0.07, peak: 0.035, type: "triangle", glide: 0.7 });
+      } catch { /* sound is optional */ }
+    },
+    // One soft key for a typed letter in the steps: a very short, quiet breath of filtered noise
+    // with a low tap under it. The pitch and the loudness wander a little so it never sounds like
+    // a machine. It follows the same rule as the bells: nothing before the first tap or key press.
+    key() {
+      try {
+        if (!soundAllowed) return;
+        const audio = ready();
+        if (!audio || audio.state !== "running") return;
+        if (!keyNoise) {
+          keyNoise = audio.createBuffer(1, Math.round(audio.sampleRate * 0.03), audio.sampleRate);
+          const data = keyNoise.getChannelData(0);
+          for (let i = 0; i < data.length; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length) ** 2;
+        }
+        const at = audio.currentTime;
+        const loud = 0.014 + Math.random() * 0.008;
+        const source = audio.createBufferSource();
+        const filter = audio.createBiquadFilter();
+        const gain = audio.createGain();
+        source.buffer = keyNoise;
+        source.playbackRate.value = 0.85 + Math.random() * 0.3;
+        filter.type = "bandpass";
+        filter.frequency.value = 1700 + Math.random() * 900;
+        filter.Q.value = 0.9;
+        gain.gain.setValueAtTime(loud, at);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.035);
+        source.connect(filter).connect(gain).connect(audio.destination);
+        source.start(at);
+        tone(audio, { frequency: 170 + Math.random() * 50, start: 0, length: 0.03, peak: loud * 0.5, glide: 0.7 });
       } catch { /* sound is optional */ }
     },
     // One soft bell per step, each a note higher than the last. Browsers only allow sound after the
