@@ -132,7 +132,7 @@ async function verifyMobileChrome(browser, baseUrl) {
     height: 64,
     heroTop: 0,
     toggle: [true, true],
-    icons: ["Call AG Refining:44:44", "Account:44:44"],
+    icons: ["Call AG Refining:44:44", "Team Sign In:44:44"],
     overflow: 0
   }, "the header is transparent over the film at the top of Home");
 
@@ -162,7 +162,7 @@ async function verifyMobileChrome(browser, baseUrl) {
   const iconLinks = await page.evaluate(() => [...document.querySelectorAll(".hdr-icon")].map((a) => a.getAttribute("href").slice(0, 34)));
   assert.equal(iconLinks[0], "tel:+12818982719");
   assert.match(iconLinks[1], /^(https:\/\/www\.google\.com\/maps\/dir\/|https:\/\/maps\.apple\.com|geo:)/);
-  assert.equal(iconLinks[2], "/account");
+  assert.equal(iconLinks[2], "/owner");
 
   // Mid-ramp: within the last 160px of the film the bar is part way to solid.
   await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), heroHeight - 56 - 120);

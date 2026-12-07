@@ -55,8 +55,9 @@ export const business = Object.freeze({
     country: "US",
     cityLine: "Houston, TX 77061"
   },
-  // Map pin for the shop. Check it against the Google Business Profile pin before changing it.
-  geo: { latitude: 29.6522061, longitude: -95.2579947 },
+  // Map pin for the shop: the pin on the Google Business Profile listing (read Dec 7, 2026).
+  // The static map images in /images are centred on this point; rebuild them if it changes.
+  geo: { latitude: 29.6532837, longitude: -95.2542548 },
   // Hours match the verified Google Business Profile (set Nov 2026). Closed Sunday.
   hours: [
     { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], label: "Monday to Friday", opens: "09:00", closes: "17:00", display: "9:00 AM to 5:00 PM" },

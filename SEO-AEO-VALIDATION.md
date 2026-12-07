@@ -12,7 +12,9 @@ What was run on branch `seo-aeo-overhaul`, with the results. If a check is not l
 | Repo lint (no banned characters) | `npm run check` | Pass |
 | Page rules | `node scripts/verify.mjs` | Pass: 61 HTML files, 55 indexed pages |
 | Accessibility | `npm run test:a11y` (axe-core, WCAG 2 A and AA, phone and desktop) | Pass: 60 pages x 2 viewports |
-| AEOTester, all 55 pages | Official extension 1.3.1 in Chromium against the new build | 6,966 / 7,260 (96.0%) |
+| AEOTester, all 55 pages | Official extension 1.3.1 in Chromium against the final build | 7,076 / 7,260 (97.5%) |
+| Four metal cards | Browser, 390, 820 and 1440 px | Two by two, then one row of four; no sideways scroll |
+| Map pin | Browser, 390 and 1440 px | Pin sits on the building north of Airport Blvd., west of Mosley Rd. |
 | Price strip, feeds up | Browser, 390 px | Prices shown, "Prices updated at ..." announced, failure message hidden |
 | Price strip, feeds blocked | Browser, 390 px, `/api/` and outside hosts aborted | Failure message shown, no endless loading, no sideways scroll |
 | Layout shift | PerformanceObserver, 5 pages x 2 widths, with scrolling | CLS 0.000 on Home; 0.006 to 0.011 on inner pages |
@@ -22,14 +24,16 @@ What was run on branch `seo-aeo-overhaul`, with the results. If a check is not l
 
 ## Final Run
 
-`npm run verify` was run to completion after the last code change. Result: exit code 0, ending with `A11Y_BROWSER_OK (60 pages x 2 viewports)`.
+First round: `npm run verify` ran to completion with exit code 0, ending with `A11Y_BROWSER_OK (60 pages x 2 viewports)`.
+
+Follow-up round (palladium card, header icon, icon sweep, Content Signals, map pin): every step of `npm run verify` passed when run in order (build, `npm test`, lint, `scripts/verify.mjs`, header and menu browser test, steps browser test, Buy Desk browser test, accessibility on 60 pages x 2 viewports), with one exception. `tests/assay-scene-runtime.test.mjs` has a speed check that requires a texture to generate in under 50 ms; on the machine used for this round it took 63 to 79 ms, with these changes and without them. It is a hardware timing limit on code this work does not touch, so the chained `npm run verify` command stops there with exit code 1 on that machine. The other 18 tests in that step pass.
 
 ## Before And After
 
 | Measure | Before | After |
 |---|---|---|
-| AEOTester, 55 pages | 81.5% raw, 89.1% adjusted | 96.0% |
-| AEOTester, Home | 118 / 132 (live) | 128 / 132 |
+| AEOTester, 55 pages | 81.5% raw, 89.1% adjusted | 97.5% |
+| AEOTester, Home | 118 / 132 (live) | 130 / 132 |
 | Image Alt Text | 51 / 275 | 275 / 275 |
 | Meta Title | 249 / 275 | 275 / 275 |
 | Meta Description | 257 / 275 | 275 / 275 |

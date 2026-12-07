@@ -30,13 +30,19 @@ Every fact the public site states about the business, where it comes from, and w
 | Image alt text | Literal descriptions of each picture | The pictures themselves; city card alts say "Illustrative" |
 | Spot price wording | "Market reference prices, not purchase offers" | Accurate description of the strip |
 
+## Decided On Dec 7, 2026
+
+| Item | Decision | Where it shows |
+|---|---|---|
+| AI training crawlers | Allowed. Nothing is blocked: the business wants to be found and quoted by AI answer engines. | `robots.txt` |
+| Content Signals | `Content-Signal: search=yes, ai-input=yes, ai-train=yes` | `robots.txt`, every crawler group |
+| Map pin | 29.6532837, -95.2542548, read from the pin on the Google Business Profile listing for AG Refining. The earlier value (29.6522061, -95.2579947) was a street-number estimate about 380 metres to the west. | `scripts/business.mjs`, JSON-LD `geo`, the `geo.position` and `ICBM` meta tags, and both static map images, which are redrawn with the pin at their centre |
+| Palladium | Shown as its own card beside gold, silver and platinum. | Home and `/accepted-materials` |
+
 ## Needs Owner Confirmation
 
 | # | Item | Why it matters | Current handling |
 |---|---|---|---|
-| 1 | **AI training crawlers** (GPTBot, ClaudeBot, Google-Extended, CCBot and similar): keep allowed, or block | A business choice about how site content is used | Allowed, unchanged |
-| 2 | **Content Signals** line in robots.txt (`search=yes, ai-input=yes, ai-train=no`) | States a policy on AI training | Not added |
-| 3 | **Map pin** | The site uses 29.6522061, -95.2579947. A public geocoder places the street address at about 29.65223, -95.25479, roughly 300 metres to the east. One of them is off. | Site value kept; compare with the Google Business Profile pin |
 | 4 | **Profile links for `sameAs`** (Google Business Profile, BBB, Yelp, Bing Places, Apple) | Ties the entity to its listings | Omitted until each URL is confirmed |
 | 5 | **Texas crafted precious metal dealer registration** | Regulatory claim | Not claimed anywhere |
 | 6 | **Opening date and years in business** | Would help trust signals | Not stated |

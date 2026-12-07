@@ -99,14 +99,17 @@ test("every indexed page has a Markdown copy and points to it", () => {
   }
 });
 
-test("robots.txt welcomes search and AI crawlers, keeps the API closed, and makes no training-policy claim", () => {
+test("robots.txt welcomes search, AI answer and AI training crawlers, keeps the API closed, and states the content signals", () => {
   const robots = read("robots.txt");
   for (const agent of ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "GPTBot"]) {
     assert.match(robots, new RegExp(`User-agent: ${agent}\\b`), agent);
   }
   assert.match(robots, /Disallow: \/api\//);
   assert.match(robots, /Sitemap: https:\/\/www\.agrefining\.com\/sitemap\.xml/);
-  assert.doesNotMatch(robots, /Content-Signal/i, "Content Signals wait for the owner's decision");
+  const signals = robots.match(/^Content-Signal: .+$/gm) || [];
+  assert.ok(signals.length >= 1, "robots.txt carries a Content-Signal line");
+  for (const line of signals) assert.equal(line, "Content-Signal: search=yes, ai-input=yes, ai-train=yes");
+  assert.equal(signals.length, (robots.match(/^Allow: \/$/gm) || []).length, "every crawler group carries the same signal");
   assert.doesNotMatch(robots, /^Disallow: \/$/m, "no crawler is shut out of the whole site");
 });
 

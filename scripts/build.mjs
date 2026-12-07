@@ -1099,8 +1099,8 @@ const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${enc
 function renderNav(locale = "en", homepage = false) {
   const spanish = locale === "es";
   const t = spanish
-    ? { menu: "Menú", open: "Menú: abrir navegación", close: "Cerrar menú", nav: "Navegación principal", call: "Llamar a AG Refining", dir: "Cómo llegar a AG Refining", account: "Cuenta", paid: "Reciba Su Pago" }
-    : { menu: "Menu", open: "Menu: open navigation", close: "Close menu", nav: "Primary navigation", call: "Call AG Refining", dir: "Get directions to AG Refining", account: "Account", paid: "Get Paid" };
+    ? { menu: "Menú", open: "Menú: abrir navegación", close: "Cerrar menú", nav: "Navegación principal", call: "Llamar a AG Refining", dir: "Cómo llegar a AG Refining", account: "Cuenta", team: "Acceso del equipo", paid: "Reciba Su Pago" }
+    : { menu: "Menu", open: "Menu: open navigation", close: "Close menu", nav: "Primary navigation", call: "Call AG Refining", dir: "Get directions to AG Refining", account: "Account", team: "Team Sign In", paid: "Get Paid" };
   const sell = spanish ? "/vender" : "/contact?intent=pickup";
   const en = spanish ? ' hreflang="en"' : "";
   const note = spanish ? ` ${languageNote}` : "";
@@ -1135,7 +1135,7 @@ function renderNav(locale = "en", homepage = false) {
         <a class="hdr-cta" href="${sell}">${t.paid}</a>
         <a class="hdr-icon" href="tel:${phoneHref}" aria-label="${t.call}">${iconPhone}</a>
         <a class="hdr-icon hdr-icon-directions" ${directions} aria-label="${t.dir}">${iconPin}</a>
-        <a class="hdr-icon" href="/account"${en} aria-label="${t.account}">${iconPerson}</a>
+        <a class="hdr-icon" href="/owner" aria-label="${t.team}">${iconPerson}</a>
       </div>
     </div>
     <div class="menu-panel" id="site-menu" data-nav hidden>
@@ -1758,9 +1758,6 @@ function assayLine(label = "Ag / 47") {
   return `<div class="assay-line" aria-hidden="true"><span>${label}</span><i></i></div>`;
 }
 
-function serviceAreaEmblem(page, className = "") {
-  return `<svg class="service-area-emblem${className ? ` ${className}` : ""}" aria-hidden="true" focusable="false" viewBox="0 0 160 160" width="160" height="160"><use href="/assets/service-area-emblems.svg#${page.emblem}"></use></svg>`;
-}
 
 const featuredMaterials = [
   ["Scrap Silver Jewelry", "scrap-silver-jewelry", "Jewelry, flatware, coins, and mixed silver items."],
@@ -1803,7 +1800,7 @@ const acceptedMatrix = [
 function renderAcceptedMatrix() {
   return `<table class="accepted-matrix"><caption class="visually-hidden">Metals and materials AG Refining accepts</caption>
     <thead><tr><th scope="col">Material</th><th scope="col">We Buy It</th></tr></thead>
-    <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}"><span aria-hidden="true">${yes ? "&#10003;" : "&#10005;"}</span> ${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
+    <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}">${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
 }
 // The live spot price bar: gold, silver and platinum in dollars per troy ounce, filled in by site.js.
 function renderSpotBar(locale = "en") {
@@ -1870,11 +1867,12 @@ const home = `
 
   <section class="section home-metals" aria-labelledby="metals-title">
     <div class="shell">
-      <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>
+      <header class="home-head"><h2 id="metals-title">Gold, Silver, Platinum and Palladium.</h2><p>Weighed in front of you, priced at the live market.</p></header>
       <div class="metal-trio">
         <a class="metal-tile metal-gold" href="/gold-buyer-houston" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
         <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
+        <a class="metal-tile metal-platinum" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Any form, priced on confirmed content.</small></a>
+        <a class="metal-tile metal-palladium" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Palladium</b><small>Any form, including dental alloys.</small></a>
       </div>
     </div>
   </section>
@@ -1966,9 +1964,7 @@ function servicePage(page) {
             ${page.heroGuardrail ? `<p class="material-hero-note">${page.heroGuardrail}</p>` : ""}
             <a class="button button-primary" href="/contact?intent=pickup${materialQuery}">${primaryCta} ${arrow}</a>
           </div>
-          ${page.emblem
-            ? renderServiceVisual(page, `<span class="location-emblem">${serviceAreaEmblem(page, "location-emblem-svg")}</span>`, "service-visual service-visual-location")
-            : renderServiceVisual(page, "")}
+          ${renderServiceVisual(page, "", page.emblem ? "service-visual service-visual-location" : "service-visual")}
         </div>
       </div>
     </section>
@@ -1987,9 +1983,9 @@ function servicePage(page) {
     ${page.city ? `<section class="section metals-local" aria-labelledby="metals-local-title">
       <div class="shell"><div class="section-title-row"><div><p class="eyebrow">${page.city}</p><h2 id="metals-local-title">Gold, Silver and Platinum.</h2></div><p class="section-intro-small">${payLine}</p></div>
         <div class="metal-cards metal-cards-compact">
-          <a class="metal-card metal-gold" href="/gold-buyer-houston"><p class="metal-symbol" aria-hidden="true">Au</p><h3>Sell Gold</h3><p>Jewelry, coins, charms, and scrap gold.</p></a>
-          <a class="metal-card metal-silver" href="/accepted-materials"><p class="metal-symbol" aria-hidden="true">Ag</p><h3>Sell Silver</h3><p>Sterling, coins, bars, and scrap silver.</p></a>
-          <a class="metal-card metal-platinum" href="/accepted-materials#refining"><p class="metal-symbol" aria-hidden="true">Pt</p><h3>Sell Platinum</h3><p>Platinum and palladium, by confirmed content.</p></a>
+          <a class="metal-card metal-gold" href="/gold-buyer-houston"><h3>Sell Gold</h3><p>Jewelry, coins, charms, and scrap gold.</p></a>
+          <a class="metal-card metal-silver" href="/accepted-materials"><h3>Sell Silver</h3><p>Sterling, coins, bars, and scrap silver.</p></a>
+          <a class="metal-card metal-platinum" href="/accepted-materials#refining"><h3>Sell Platinum</h3><p>Platinum and palladium, by confirmed content.</p></a>
         </div></div>
     </section>` : ""}
     <section class="section detail-section">
@@ -2068,7 +2064,7 @@ function coinServicePage(page) {
             </div>
             <p class="coin-hero-note">No pressure to sell. We explain the offer before any transaction.</p>
           </div>
-          ${renderServiceVisual(page, "<figcaption><span>Ag</span><p>Silver<br>Atomic no. 47</p></figcaption>", "service-visual coin-visual")}
+          ${renderServiceVisual(page, "", "service-visual coin-visual")}
         </div>
       </div>
     </section>
@@ -2196,7 +2192,7 @@ function longMaterialPage(page) {
             </div>
             <p class="material-hero-note">Nothing moves until the material and next step are confirmed.</p>
           </div>
-          ${renderServiceVisual(page, "<figcaption><span>Ag</span><p>Houston<br>Material review</p></figcaption>")}
+          ${renderServiceVisual(page, "")}
         </div>
       </div>
     </section>
@@ -2347,7 +2343,7 @@ function xrayHubPage(page) {
             </div>
             <p class="material-hero-note">Do not upload patient information, private records, or readable X-ray images.</p>
           </div>
-          ${renderServiceVisual(page, "<figcaption><span>Ag</span><p>Film review<br>Silver recovery</p></figcaption>")}
+          ${renderServiceVisual(page, "")}
         </div>
       </div>
     </section>
@@ -2480,7 +2476,7 @@ function houstonHubPage(page) {
             </div>
             <p class="material-hero-note">Pickup, on-site weighing, and prompt payment depend on the material, account, location, and schedule.</p>
           </div>
-          ${renderServiceVisual(page, `<span class="location-emblem">${serviceAreaEmblem(page, "location-emblem-svg")}</span><figcaption><span>47</span><p>Houston<br>Silver buyer</p></figcaption>`, "service-visual material-visual service-visual-location")}
+          ${renderServiceVisual(page, "", "service-visual material-visual service-visual-location")}
         </div>
       </div>
     </section>
@@ -2618,7 +2614,6 @@ function serviceAreasPage() {
         sizes: "(max-width: 700px) calc(100vw - 2rem), (max-width: 1100px) calc(50vw - 2.5rem), 30rem",
         loading: "lazy"
       })}
-      <span class="city-artifact-medallion">${serviceAreaEmblem(page)}</span>
     </span>
     <div class="city-artifact-copy"><h2>${page.city}</h2><p class="city-artifact-description">${page.artifactDescription}</p><span class="city-artifact-action" data-card-cta>View city service ${arrow}</span></div>
   </a>`).join("");
@@ -2658,11 +2653,12 @@ taxonomyPage({
   items: materialTaxonomyPages,
   lead: `<section class="section home-metals metals-index" aria-labelledby="by-metal-title">
     <div class="shell">
-      <header class="home-head"><h2 id="by-metal-title">Gold, Silver and Platinum.</h2><p>Start with the metal. Every lot is weighed in front of you.</p></header>
+      <header class="home-head"><h2 id="by-metal-title">Gold, Silver, Platinum and Palladium.</h2><p>Start with the metal. Every lot is weighed in front of you.</p></header>
       <div class="metal-trio">
         <a class="metal-tile metal-gold" href="/gold-buyer-houston" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
         <a class="metal-tile metal-silver" href="#materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
+        <a class="metal-tile metal-platinum" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Any form, priced on confirmed content.</small></a>
+        <a class="metal-tile metal-palladium" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Palladium</b><small>Any form, including dental alloys.</small></a>
       </div>
     </div>
   </section>`,
@@ -3044,27 +3040,31 @@ writeFileSync(join(out, "sitemap", "index.html"), document({
 // robots.txt: open to search engines and to the crawlers behind AI answer
 // engines (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple, Meta). The
 // crawlers are grouped by what they do, so a future policy change touches one
-// group. Every group has the same rule today. Blocking the model-training group,
-// or adding a Content-Signal line, is the owner's decision and is not made here.
+// group. Every group has the same rule: nothing is blocked. The owner's decision
+// (Dec 7, 2026) is to be found and quoted everywhere, training crawlers included,
+// so each group carries the same Content-Signal line (https://contentsignals.org).
+const contentSignal = "Content-Signal: search=yes, ai-input=yes, ai-train=yes";
 const crawlerGroups = [
   ["Search engines", ["Googlebot", "Bingbot", "Applebot"]],
   ["AI search and answer engines (they index pages so answers can cite and link to them)", ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "DuckAssistBot", "YouBot", "Amazonbot"]],
   ["AI assistants fetching a page because a person asked for it", ["ChatGPT-User", "Claude-User", "Perplexity-User"]],
-  ["AI model training crawlers (allowed today; changing this is an owner decision)", ["GPTBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Applebot-Extended", "CCBot", "cohere-ai", "meta-externalagent"]]
+  ["AI model training crawlers (allowed by the owner's decision)", ["GPTBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Applebot-Extended", "CCBot", "cohere-ai", "meta-externalagent"]]
 ];
 writeFileSync(join(out, "robots.txt"), [
   `# ${siteName} (${siteUrl}/)`,
-  "# Every public page is open to search engines and to AI search and answer engines.",
+  "# Every public page is open to search engines, AI answer engines and AI training crawlers.",
   "# /api/ holds the form and price endpoints, not content. The private staff tools",
   "# carry a noindex tag on the pages themselves.",
   "",
   "User-agent: *",
+  contentSignal,
   "Allow: /",
   "Disallow: /api/",
   ...crawlerGroups.flatMap(([label, agents]) => [
     "",
     `# ${label}`,
     ...agents.map((agent) => `User-agent: ${agent}`),
+    contentSignal,
     "Allow: /",
     "Disallow: /api/"
   ]),

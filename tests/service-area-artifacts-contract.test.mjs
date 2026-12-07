@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const dist = join(root, "dist");
-const emblemPath = join(root, "assets", "service-area-emblems.svg");
 
 const featuredCities = [
   ["Houston", "/houston-silver-buyer", "city-houston"],
@@ -83,15 +82,6 @@ function anchorRecords(html, className) {
     .filter(({ classes }) => classes.includes(className));
 }
 
-function assertDecorativeEmblems(html, expectedCount) {
-  const instances = [...html.matchAll(/<svg\b([^>]*)>[\s\S]*?<use\b[^>]*href="\/assets\/service-area-emblems\.svg#[^"]+"[^>]*>[\s\S]*?<\/svg>/g)];
-  assert.equal(instances.length, expectedCount, `expected ${expectedCount} emitted service-area emblems`);
-  for (const [, attributes] of instances) {
-    assert.equal(attribute(attributes, "aria-hidden"), "true", "service-area emblems must be hidden from assistive technology");
-    assert.equal(attribute(attributes, "focusable"), "false", "service-area emblems must not receive focus");
-  }
-}
-
 test("the service-area index renders seven routed city artifacts in the approved order", () => {
   const html = htmlFor("service-areas");
   const featuredStart = html.indexOf("data-featured-service-areas");
@@ -104,12 +94,9 @@ test("the service-area index renders seven routed city artifacts in the approved
   assert.equal(links.length, 7, "service areas must render exactly seven featured city links");
   assert.deepEqual(links.map(({ href }) => href), featuredCities.map(([, route]) => route));
 
-  const usedSymbols = [];
   links.forEach(({ contents }, index) => {
-    const [city, , symbol] = featuredCities[index];
-    const uses = [...contents.matchAll(/<use\b[^>]*href="\/assets\/service-area-emblems\.svg#([^"]+)"[^>]*>/g)];
-    assert.deepEqual(uses.map((match) => match[1]), [symbol], `${city} must use its own emblem once`);
-    usedSymbols.push(uses[0][1]);
+    const [city] = featuredCities[index];
+    assert.doesNotMatch(contents, /<svg\b|city-artifact-medallion/, `${city}: the city picture stands alone, with no emblem pictogram`);
 
     const liveMarkup = contents.replace(/<svg\b[\s\S]*?<\/svg>/g, "");
     assert.match(liveMarkup, new RegExp(`<h2[^>]*>${city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/h2>`));
@@ -117,8 +104,6 @@ test("the service-area index renders seven routed city artifacts in the approved
     assert.match(textContent(description), /silver/i, `${city} needs a live silver-related description`);
     assert.ok(textContent(description).split(/\s+/).length <= 18, `${city} description must remain short`);
   });
-  assert.equal(new Set(usedSymbols).size, 7, "each featured city needs a distinct symbol");
-  assertDecorativeEmblems(featured, 7);
 });
 
 test("the marked coverage ledger contains the exact 23-city service list and qualified pickup language", () => {
@@ -141,31 +126,13 @@ test("the marked coverage ledger contains the exact 23-city service list and qua
   assert.doesNotMatch(copy, /(?:office|location) in (?:each|every) city/i);
 });
 
-test("the shared SVG sheet contains seven normalized and distinct geometric symbols", () => {
-  assert.ok(existsSync(emblemPath), "the shared service-area emblem sheet must exist");
-  const svg = readFileSync(emblemPath, "utf8");
-  const symbols = [...svg.matchAll(/<symbol\b([^>]*)>([\s\S]*?)<\/symbol>/g)].map(([, attributes, geometry]) => ({
-    id: attribute(attributes, "id"),
-    viewBox: attribute(attributes, "viewBox"),
-    geometry: geometry.replace(/\s+/g, " ").trim()
-  }));
-
-  assert.deepEqual(symbols.map(({ id }) => id), featuredCities.map(([, , symbol]) => symbol));
-  assert.equal(new Set(symbols.map(({ geometry }) => geometry)).size, 7, "no city symbol may reuse another city's geometry");
-  for (const symbol of symbols) assert.equal(symbol.viewBox, "0 0 160 160", `${symbol.id} must use the normalized viewBox`);
-  assert.doesNotMatch(svg, /<text\b/i);
-  assert.doesNotMatch(svg, /<image\b|data:image\//i);
-  assert.doesNotMatch(svg, /\bfilter\s*=|<filter\b|<feTurbulence\b/i);
-});
-
-test("each routed location keeps its operational photo and matching decorative emblem", () => {
-  for (const [, route, symbol] of featuredCities) {
+test("each routed location keeps its operational photo, with no emblem pictogram", () => {
+  for (const [, route] of featuredCities) {
     const routeName = route.slice(1);
     const html = htmlFor(routeName);
     const hero = html.match(/<section\b[^>]*class="[^"]*page-hero[^"]*"[^>]*>[\s\S]*?<\/section>/)?.[0] || "";
     assert.ok(hero, `${routeName} must retain its page hero`);
     assert.match(hero, new RegExp(`<img\\b[^>]*src="/assets/${operationalImages[routeName]}"[^>]*>`), `${routeName} must keep its exact operational image`);
-    assert.match(hero, new RegExp(`<use\\b[^>]*href="/assets/service-area-emblems\\.svg#${symbol}"[^>]*>`), `${routeName} must render its matching emblem`);
-    assertDecorativeEmblems(hero, 1);
+    assert.doesNotMatch(hero, /service-area-emblems|location-emblem/, `${routeName} must not carry an emblem`);
   }
 });

@@ -19,9 +19,10 @@ How the audit was run, what it scored, and what is left. Every number here came 
 | Live site, before | 18 | 2,077 / 2,376 | 87.4% |
 | Local build, before (raw, with localhost artifacts) | 55 | 5,917 / 7,260 | 81.5% |
 | Local build, before (artifacts added back) | 55 | 6,467 / 7,260 | 89.1% |
-| Local build, after | 55 | 6,966 / 7,260 | **96.0%** |
+| Local build, after the first round | 55 | 6,966 / 7,260 | 96.0% |
+| Local build, final (Content Signals added) | 55 | 7,076 / 7,260 | **97.5%** |
 
-Target was 95% of applicable points. The new build reaches 96.0%.
+Target was 95% of applicable points. The final build reaches 97.5%. The tables below show the first-round run; the final run differs only in Content Signals, which is now 165 / 165, so 45 pages score 130 / 132.
 
 ### Selected Pages
 
@@ -74,12 +75,11 @@ Target was 95% of applicable points. The new build reaches 96.0%.
 | Check | Points left | Reason | Who can close it |
 |---|---:|---|---|
 | Markdown for Agents | 2 per page (110) | Full marks need the server to answer `Accept: text/markdown` with the Markdown copy. The copies and the `<link rel="alternate">` exist; the header negotiation lives in the Worker, which this work does not touch. | Whoever deploys the Worker (see SEO-AEO-IMPLEMENTATION.md, Deployment Requirements) |
-| Content Signals | 2 per page (110) | Needs a `Content-Signal` line in robots.txt. That line states a policy on AI training, which is the owner's decision. Not added. | Owner decision |
 | Structured Data | 6 on 12 hub pages | The tool wants FAQ or HowTo markup on every page. Hub and company pages have no visible FAQ, and adding markup for content that is not on the page would be dishonest. | Not planned |
 | Author and E-E-A-T | 1 to 2 on 8 pages | The tool looks for credentials such as certifications or years of experience. None are verified, so none are claimed. | Owner, if real credentials exist |
 | Content Quality | 1 to 2 on 6 pages | Short hub pages (Guides index, Industries, How It Works, Privacy, Spanish). They were not padded. | Not planned |
 
-If the two server-side items are approved and deployed, the expected score is about 7,186 / 7,260 (99%). That figure is a projection, not a measured result.
+If the Worker answers `Accept: text/markdown`, the expected score is about 7,186 / 7,260 (99%). That figure is a projection, not a measured result.
 
 ## Raw Results
 

@@ -54,7 +54,7 @@ What changed on branch `seo-aeo-overhaul`, why, and what has to happen at deploy
 - No `.well-known` endpoints and no public MCP server were added.
 
 ### robots.txt And llms.txt
-- robots.txt is generated from named groups: search engines; AI search and answer engines; AI assistants fetching for a person; AI model training crawlers. Every group has the same rule as before: allowed everywhere except `/api/`. Nothing was blocked and nothing new was allowed.
+- robots.txt is generated from named groups: search engines; AI search and answer engines; AI assistants fetching for a person; AI model training crawlers. Every group has the same rule as before: allowed everywhere except `/api/`. Nothing is blocked. By the owner's decision of Dec 7, 2026, every group also carries `Content-Signal: search=yes, ai-input=yes, ai-train=yes`.
 - llms.txt and llms-full.txt lead with Gold, Silver, Platinum and Palladium, then commercial materials; they state that spot prices are not offers and point to the Markdown copies.
 
 ### Content
@@ -66,6 +66,12 @@ What changed on branch `seo-aeo-overhaul`, why, and what has to happen at deploy
 - New `tests/seo-entity-contract.test.mjs` (7 tests, part of `npm test`): canonical per page, title and description present and unique, entity ids and business facts in every graph, banned schema types, sitemap dates from the manifest, reciprocal hreflang, Markdown copies, robots groups, llms order, price strip failure copy.
 - Existing tests updated where the expected markup changed on purpose (alts, two titles, menu order).
 
+### Follow-Up Round (Dec 7, 2026)
+- **Palladium card:** Home and `/accepted-materials` show four metal cards (gold, silver, platinum, palladium) under the heading "Gold, Silver, Platinum and Palladium." Two by two on phones and tablets, one row of four from 1024px.
+- **Header person icon:** opens `/owner` (the team sign-in, still behind the six-digit code) on every public page. Team Sign In stays at the bottom of the menu, and the menu's Account link is unchanged.
+- **No templated marks:** the round city emblems are gone from `/service-areas` and the city pages (the sheet `assets/service-area-emblems.svg` is deleted); the Au, Ag and Pt symbols are gone from the city pages' metal cards; the small "Ag, Atomic no. 47" caption tiles are gone from service-page pictures; the check and cross marks are gone from the accepted-metals table, which now reads Yes and No in colour. The pictures on the phone What We Buy rows are pictures of the metal and were kept. The three header icons (call, directions, person) were kept as part of the approved header.
+- **Map pin and Content Signals:** see above and `BUSINESS-INFORMATION-VERIFICATION.md`.
+
 ## Crawler Policy Decisions
 
 | Group | Examples | Before | After | Note |
@@ -73,12 +79,12 @@ What changed on branch `seo-aeo-overhaul`, why, and what has to happen at deploy
 | Search engines | Googlebot, Bingbot, Applebot | Allowed | Allowed | No change |
 | AI search and answer engines | OAI-SearchBot, PerplexityBot, Claude-SearchBot | Allowed | Allowed | No change |
 | AI assistants fetching for a person | ChatGPT-User, Claude-User, Perplexity-User | Allowed | Allowed | No change |
-| AI model training crawlers | GPTBot, ClaudeBot, Google-Extended, CCBot | Allowed | Allowed | Changing this is an owner decision |
+| AI model training crawlers | GPTBot, ClaudeBot, Google-Extended, CCBot | Allowed | Allowed | Owner decision, Dec 7, 2026: keep allowed |
 | Everyone | `/api/` | Disallowed | Disallowed | No change |
 
 `/desk`, `/owner` and `/account` stay `noindex` and are not listed in robots.txt, so their addresses are not advertised.
 
-**Content Signals** (`Content-Signal: search=yes, ai-input=yes, ai-train=no`) is a proposal only. It is not in robots.txt. It needs the owner's yes because it states a position on AI training.
+**Content Signals:** the owner chose `Content-Signal: search=yes, ai-input=yes, ai-train=yes` on Dec 7, 2026. It is in robots.txt under every crawler group.
 
 ## Files
 
@@ -93,7 +99,7 @@ What changed on branch `seo-aeo-overhaul`, why, and what has to happen at deploy
 1. Review and approve this branch. It builds on `porsche-revamp` (PR #35), which is also not merged.
 2. The Worker must serve the new `*.md` files from `dist` with `Content-Type: text/markdown; charset=utf-8`. If it serves static assets by extension this may already work; check one file after deploy.
 3. Optional, for the last 2 points per page: when a request for a page carries `Accept: text/markdown`, answer with that page's `.md` file and add `Vary: Accept`. Also worth adding on `.md` responses: `X-Robots-Tag: noindex` and a `Link: <page URL>; rel="canonical"` header, so the copies never compete with the pages in search.
-4. Optional, owner decision: add the Content Signals line to robots.txt.
+4. Nothing further for robots.txt: the Content Signals line ships with the build.
 5. After deploy: resubmit `sitemap.xml` in Search Console and Bing Webmaster Tools, run `npm run submit:indexnow`, and request reindexing of Home and the gold page.
 6. No DNS, billing, credential or redirect change is needed.
 
@@ -122,9 +128,9 @@ What changed on branch `seo-aeo-overhaul`, why, and what has to happen at deploy
 | Guide links read as empty | Low | Material pages | Labelled nav wrapper | Internal Linking 220/220 | Done |
 | robots.txt unexplained | Low | `robots.txt` | Named groups, same rules | Contract test | Done |
 | Markdown content negotiation | Low | Worker | Answer `Accept: text/markdown` | Not possible in this branch | Needs deploy owner |
-| Content Signals line | Low | `robots.txt` | Add only after owner approval | n/a | Needs owner decision |
-| Training crawler policy | Low | `robots.txt` | Keep or change | n/a | Needs owner decision |
-| Map pin accuracy | Low | `scripts/business.mjs` | Compare with the Google Business Profile pin | n/a | Needs owner check |
+| Content Signals line | Low | `robots.txt` | Added with the owner's values | Contract test; Content Signals 165/165 | Done |
+| Training crawler policy | Low | `robots.txt` | Keep allowed (owner decision) | Contract test | Done |
+| Map pin accuracy | Medium | `scripts/business.mjs`, map images | Coordinates set to the Google Business Profile pin; both map images redrawn around it | Contract test; visual check at 390 and 1440 px | Done |
 | `sameAs` profile links | Low | JSON-LD | Add confirmed URLs through `AG_SAME_AS` | n/a | Needs confirmed URLs |
 | FAQ or HowTo on hub pages | Low | 12 hub pages | Not added: no matching visible content | n/a | Declined |
 | Credentials for E-E-A-T | Low | `/about` | Not added: none verified | n/a | Needs owner facts |
