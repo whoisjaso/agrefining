@@ -6466,42 +6466,8 @@ html.pill-up .atelier-hero .hero-actions .button {
   }
 }
 
-/* Sound and first screen round.
-   Steps sound toggle: a quiet outline control, the same line weight as the header icons. */
-.steps-sound {
-  align-items: center;
-  background: none;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  color: inherit;
-  cursor: pointer;
-  display: inline-flex;
-  font: 500 1rem/1 var(--sans);
-  gap: 10px;
-  margin-top: 24px;
-  min-height: 56px;
-  opacity: 0.86;
-  padding: 0 22px 0 18px;
-  transition: opacity 180ms var(--ease);
-}
-
-/* Until the script runs, and under reduced motion, it is not shown but keeps its place, so the
-   layout is the same either way. */
-.steps-sound:not(.is-ready) { visibility: hidden; }
-.steps-sound[aria-pressed="true"] { opacity: 1; }
-.steps-sound[aria-pressed="true"] .steps-sound-off,
-.steps-sound[aria-pressed="false"] .steps-sound-on { display: none; }
-.steps-sound:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-
-@media (hover: hover) {
-  .steps-sound:hover { opacity: 1; }
-}
-
+/* Sound and first screen round. A tap on a step rings its bell. */
 .process-steps.is-armed article { cursor: pointer; }
-
-@media (prefers-reduced-motion: reduce) {
-  .steps-sound { transition: none; }
-}
 
 /* Home first screen: the film fills it, safe areas included. On an iPhone opened from the home
    screen the large viewport can come up short by the status bar, so the hero also takes the top
@@ -6526,8 +6492,4 @@ html.pill-up .atelier-hero .hero-actions .button {
       min-height: max(calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)), var(--hero-floor, 0px));
     }
   }
-}
-
-.home-steps .steps-sound {
-  color: var(--paper);
 }

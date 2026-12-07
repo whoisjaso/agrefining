@@ -469,19 +469,27 @@ test("the map band is one static image with a directions link and no map service
   assert.match(band, /OpenStreetMap contributors/);
 });
 
-test("the steps have a sound toggle, sound opens inside a tap, and the home film fills the first screen", () => {
+test("the step bells always play once a gesture opens the sound, and the home film fills the first screen", () => {
   const homeHtml = readFileSync(join(dist, "index.html"), "utf8");
   const script = readFileSync(join(dist, "site.js"), "utf8");
   const styles = readFileSync(join(dist, "style.css"), "utf8");
-  // Steps sound: an outline speaker button that starts out of sight and off, and a tap on the steps turns sound on.
-  assert.match(homeHtml, /<button class="steps-sound" type="button" data-steps-sound aria-pressed="false" aria-label="Turn step sounds on">/);
-  assert.match(styles, /\.steps-sound:not\(\.is-ready\) \{ visibility: hidden; \}/);
-  assert.match(homeHtml, /data-steps-sound[^>]*><svg class="hdr-glyph"[^>]*fill="none" stroke="currentColor" stroke-width="1\.5"/);
-  assert.match(script, /\["pointerdown", "touchend", "click", "keydown"\]\.forEach\(\(type\) => window\.addEventListener\(type, \(\) => \{ flowSound\.unlock\(\); \}/);
+  // No sound option anywhere: no toggle, no remembered choice, and the old key is cleared.
+  assert.doesNotMatch(homeHtml, /steps-sound|Sound On|Sound Off/);
+  assert.doesNotMatch(styles, /steps-sound/);
+  assert.doesNotMatch(script, /data-steps-sound|soundOn|localStorage\.setItem\("ag-step-sound"/);
+  assert.match(script, /localStorage\.removeItem\("ag-step-sound"\)/);
+  // The first gesture anywhere on the page opens the sound inside the handler.
+  assert.match(script, /const soundGestures = \["pointerdown", "touchend", "click", "keydown"\];/);
+  assert.match(script, /soundGestures\.forEach\(\(type\) => document\.addEventListener\(type, openSoundOnGesture, \{ capture: true, passive: true \}\)\)/);
+  assert.match(script, /document\.removeEventListener\(type, openSoundOnGesture, true\)/);
+  assert.match(script, /context\.resume\(\)/);
   assert.match(script, /source\.buffer = audio\.createBuffer\(1, 1, 22050\)/);
-  assert.match(script, /if \(!soundOn\) \{ setSound\(true\); replay\(\); return; \}/);
+  assert.match(script, /navigator\.audioSession\.type = "playback"/);
+  // Every play rings; before a gesture ding() stays silent. One bell at a time.
+  assert.match(script, /step\.classList\.add\("is-in"\);[\s\S]{0,260}\n      flowSound\.ding\(i\);/);
+  assert.match(script, /if \(!soundAllowed\) return;/);
   assert.match(script, /this\.hush\(\);/);
-  assert.match(script, /if \(soundOn\) flowSound\.ding\(i\)/);
+  assert.match(script, /flowSound\.unlock\(\);\n    flowSound\.ding\(index\);/);
   // First screen: viewport-fit=cover, black behind the film, hero covers the large viewport plus both insets.
   assert.match(homeHtml, /<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">/);
   assert.match(homeHtml, /<meta name="theme-color" content="#000000">/);
