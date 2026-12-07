@@ -147,37 +147,17 @@ initializeSpotBar();
 // only while the section is on screen. When it leaves the screen it resets, so it plays again next time.
 // Only opacity and transform move, so nothing shifts. Reduced motion, or no script, shows all six as they are.
 function initializeProcessSteps() {
+  // The old Sound On / Off choice is gone; clear what it left behind.
+  try { window.localStorage.removeItem("ag-step-sound"); } catch { /* storage can be blocked */ }
   const box = document.querySelector(".process-steps, .process-six");
   if (!box || !("IntersectionObserver" in window)) return;
   const quiet = window.matchMedia("(prefers-reduced-motion: reduce)");
   const steps = Array.from(box.querySelectorAll("article"));
   const nums = steps.map((step) => step.querySelector("span"));
   const finals = nums.map((num) => (num ? num.textContent : ""));
-  const toggle = document.querySelector("[data-steps-sound]");
-  const toggleLabel = toggle?.querySelector("[data-steps-sound-label]");
-  const spanish = document.documentElement.lang.startsWith("es");
-  const SOUND_STORE = "ag-step-sound";
   let timers = [];
   let playing = false;
-  // The bells are off until the visitor taps a step or the speaker. The choice is remembered, but a
-  // browser still needs one tap on the page in each visit before it will let any sound out.
-  let soundOn = false;
-  try { soundOn = window.localStorage.getItem(SOUND_STORE) === "on"; } catch { /* storage can be blocked */ }
   const later = (fn, ms) => { timers.push(window.setTimeout(fn, ms)); };
-  const paintToggle = () => {
-    if (!toggle) return;
-    toggle.classList.toggle("is-ready", !quiet.matches);
-    toggle.setAttribute("aria-pressed", soundOn ? "true" : "false");
-    toggle.setAttribute("aria-label", spanish ? (soundOn ? "Apagar el sonido de los pasos" : "Encender el sonido de los pasos") : (soundOn ? "Turn step sounds off" : "Turn step sounds on"));
-    if (toggleLabel) toggleLabel.textContent = spanish ? (soundOn ? "Sonido Encendido" : "Sonido Apagado") : (soundOn ? "Sound On" : "Sound Off");
-  };
-  const setSound = (on) => {
-    soundOn = on;
-    try { window.localStorage.setItem(SOUND_STORE, on ? "on" : "off"); } catch { /* storage can be blocked */ }
-    flowSound.loud(on);
-    if (!on) flowSound.hush();
-    paintToggle();
-  };
   const reset = () => {
     timers.forEach((id) => window.clearTimeout(id));
     timers = [];
@@ -185,7 +165,7 @@ function initializeProcessSteps() {
     box.classList.remove("is-playing");
     steps.forEach((step, i) => { step.classList.remove("is-in"); if (nums[i]) nums[i].textContent = finals[i]; });
   };
-  const arm = () => { reset(); box.classList.toggle("is-armed", !quiet.matches); paintToggle(); };
+  const arm = () => { reset(); box.classList.toggle("is-armed", !quiet.matches); };
   const play = () => {
     if (playing || quiet.matches) return;
     playing = true;
@@ -193,27 +173,20 @@ function initializeProcessSteps() {
     steps.forEach((step, i) => later(() => {
       if (i > 0 && nums[i]) { nums[i].textContent = finals[i - 1]; later(() => { nums[i].textContent = finals[i]; }, 150); }
       step.classList.add("is-in");
-      if (soundOn) flowSound.ding(i);
+      // A bell for every step, every time they play. Before the visitor's first tap or key press
+      // the browser allows no sound, so that pass is silent and the next one rings.
+      flowSound.ding(i);
     }, 140 + i * 320));
   };
-  const replay = () => { reset(); void box.offsetWidth; play(); };
   arm();
   if (quiet.addEventListener) quiet.addEventListener("change", arm);
-  // The speaker turns the bells on or off. Turning them on plays the four steps again, with sound,
-  // inside the same tap, which is what phones need before they will play anything.
-  toggle?.addEventListener("click", () => {
-    flowSound.unlock();
-    setSound(!soundOn);
-    if (soundOn) replay();
-  });
-  // The first tap anywhere on the steps turns the sound on and plays them through. After that a tap
-  // on a step rings that step's own bell. One bell sounds at a time.
+  // A tap on a step rings that step's own bell. One bell sounds at a time.
   box.addEventListener("click", (event) => {
     if (quiet.matches) return;
-    flowSound.unlock();
-    if (!soundOn) { setSound(true); replay(); return; }
     const index = steps.indexOf(event.target.closest?.("article"));
-    if (index >= 0) flowSound.ding(index);
+    if (index < 0) return;
+    flowSound.unlock();
+    flowSound.ding(index);
   });
   new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -812,7 +785,7 @@ function bindPhoneInput(input) {
 
 // Quiet interface sounds, built with Web Audio: a soft tick on Next, a fuller chime on submit.
 // They only ever play after a tap or key press, stay silent under reduced motion, follow the phone's
-// silent switch (unless the visitor has turned the step sounds on), and any failure is swallowed.
+// silent switch until the first tap (after it they play like a video with sound), and any failure is swallowed.
 let soundAllowed = false;
 const flowSound = (() => {
   let context = null;
@@ -837,6 +810,8 @@ const flowSound = (() => {
   function unlock() {
     soundAllowed = true;
     try {
+      // Play like a video with sound does, so the ringer switch on an iPhone does not silence it.
+      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch { /* not every browser has it */ }
       const audio = ready();
       if (!audio || (unlocked && audio.state === "running")) return;
       const source = audio.createBufferSource();
@@ -894,11 +869,7 @@ const flowSound = (() => {
       } catch { /* sound is optional */ }
     },
     unlock,
-    // When the visitor has asked for sound, play it like a video with sound does, so the ringer
-    // switch on an iPhone does not silence it. Turning sound off hands that back.
-    loud(on) {
-      try { if (navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; } catch { /* not every browser has it */ }
-    },
+    get open() { return unlocked && !!context && context.state === "running"; },
     chime() {
       try {
         const audio = ready();
@@ -909,7 +880,17 @@ const flowSound = (() => {
     }
   };
 })();
-["pointerdown", "touchend", "click", "keydown"].forEach((type) => window.addEventListener(type, () => { flowSound.unlock(); }, { capture: true, passive: true }));
+// The first gesture anywhere on the page opens the sound. The listeners come off once the context
+// is running; a gesture the browser does not count (a pointerdown on an iPhone) leaves them on for
+// the touchend or click that follows.
+const soundGestures = ["pointerdown", "touchend", "click", "keydown"];
+function openSoundOnGesture() {
+  flowSound.unlock();
+  window.setTimeout(() => {
+    if (flowSound.open) soundGestures.forEach((type) => document.removeEventListener(type, openSoundOnGesture, true));
+  }, 0);
+}
+soundGestures.forEach((type) => document.addEventListener(type, openSoundOnGesture, { capture: true, passive: true }));
 
 // Standalone portal: on phones the page is locked to the visible screen and never scrolls. When the
 // keyboard opens, the portal shrinks to the space above it and the map strip steps aside.
