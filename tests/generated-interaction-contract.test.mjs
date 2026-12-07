@@ -376,6 +376,16 @@ test("the sell portal is a standalone page with no site chrome", () => {
   assert.match(css, /html\.portal-locked \.portal \{[^}]*height:\s*var\(--portal-height, 100svh\);[^}]*position:\s*fixed;/);
   assert.doesNotMatch(css, /\.portal-map/, "the portal has no map strip");
   assert.match(css, /\.portal\.is-typing \.flow-call \{[^}]*display:\s*none;/, "the call link steps aside when the keyboard is up");
+  // The keyboard must not make the portal work frame by frame.
+  assert.match(css, /html\.portal-locked \.portal-backdrop \{[^}]*height:\s*max\(100%, 100vh\);[^}]*position:\s*fixed;/, "the backdrop keeps the full screen when the portal shrinks");
+  assert.match(css, /\.portal\.is-typing \.portal-body \{[^}]*align-content:\s*start;/, "a field in use sits at the top, clear of the keyboard");
+  const portalJs = readFileSync(join(dist, "site.js"), "utf8");
+  const lock = portalJs.slice(portalJs.indexOf("function lockPortal"), portalJs.indexOf("function initializeFormFlow"));
+  assert.match(lock, /addEventListener\("focusin"[^\n]*setTyping\(true\)/, "typing comes from focus, not from the viewport");
+  assert.doesNotMatch(lock, /addEventListener\("(?:resize|scroll)", fit/, "the viewport never calls the fit directly");
+  assert.match(lock, /settle = window\.setTimeout\(fit, \d+\)/, "the portal is fitted once the viewport has stopped moving");
+  assert.match(lock, /if \(nextHeight !== height\)/, "the height is written only when it changed");
+  assert.doesNotMatch(css, /\.portal[^{}]*\{[^}]*backdrop-filter/, "no blurred layers in the portal");
   // Contact and Spanish pages keep their own content and hand off to the portal.
   const contactPage = readFileSync(join(dist, "contact", "index.html"), "utf8");
   assert.doesNotMatch(contactPage, /data-review-form/);

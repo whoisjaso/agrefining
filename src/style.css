@@ -2662,12 +2662,28 @@ html.portal-locked .portal-body {
   overscroll-behavior: contain;
 }
 
-/* Keyboard up: the call link steps aside for the question. */
+/* The backdrop keeps the full screen whatever the portal's height is, so the keyboard never
+   rescales the picture. */
+html.portal-locked .portal-backdrop {
+  height: max(100%, 100vh);
+  position: fixed;
+}
+
+@supports (height: 100lvh) {
+  html.portal-locked .portal-backdrop {
+    height: max(100%, 100lvh);
+  }
+}
+
+/* A field is in use on a touch screen (set from focus, not from the viewport): the card sits at
+   the top, clear of the keyboard, and the call link steps aside for the question. Nothing here
+   depends on the keyboard's height, so nothing moves while the keyboard does. */
 html.portal-locked .portal.is-typing .flow-call {
   display: none;
 }
 
 html.portal-locked .portal.is-typing .portal-body {
+  align-content: start;
   padding-bottom: 1.5rem;
 }
 
