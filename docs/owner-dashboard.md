@@ -645,3 +645,5 @@ Branch `claude/lead-store-owner-leads`. Home has a third card, Leads, under Star
 Requests are kept on the server in the Cloudflare KV namespace bound as `LEADS`, not on the device, so they show on his phone and his iPad alike. The screen reads `GET /api/leads?view=owner`, which needs the owner cookie. When email is on and some saved requests were never emailed, one button appears at the top: Email Me Saved Requests. It sends each to the owner address once.
 
 Going live needs the `LEADS` binding and the Worker passing its `env` to `/api/leads`; see `GO-LIVE.md`. Sale math, receipts, the customer book, the owner code and `/desk` are unchanged.
+
+A visitor who gave a name and a phone or email but did not finish shows too, with a small Unfinished tag; if they finish later it is the same card, without the tag. Posts caught by the spam checks are kept but stay out of the list and the counts. When there are any, a quiet Possible Spam link sits under the list and opens them, so a real person caught by mistake can still be called.

@@ -46,13 +46,17 @@ Check: `GET https://www.agrefining.com/api/leads?status=health` shows `"storage"
    - `AG_LEAD_TO_EMAIL`: where requests go (defaults to `dennis@agrefining.com`).
    - `AG_LEAD_BCC_EMAIL`: optional copy list, comma separated.
 6. **Check health.** `GET /api/leads?status=health` should show `"delivery":true`, `"missing":[]`
-   and `"storage":"ready"`. `unsent_leads` is how many saved requests have not been emailed yet.
+   and `"storage":"ready"`. `unsent_leads` is how many saved requests have not been emailed yet. `possible_spam` is how many
+   were caught by the spam checks; those are kept, never emailed, and shown from the Possible Spam
+   link on the Leads screen.
 7. **Send one test lead.** Fill in `/sell` with a real phone and email of your own. Expect: the
    success screen, a "New Request" email to the owner address, and a "We've Received Your Request"
    email to the address you typed.
 8. **Send the backlog.** Requests saved while email was off go to the owner once: automatically on
    the next request that comes in (up to 10 at a time), or right away from `/owner`, Leads, with the
-   Email Me Saved Requests button. Each is marked sent and never repeats. Health should then show
+   Email Me Saved Requests button. Each is marked sent and never repeats. Requests a
+   visitor started but did not finish are included, labeled Unfinished Request, once they have
+   been quiet for 30 minutes. Health should then show
    `"unsent_leads":0`.
 
 ## Names Used

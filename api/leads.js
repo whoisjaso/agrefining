@@ -354,7 +354,7 @@ const CONFIRMATION_COPY = {
     nextCall: (phone) => `Dennis will call you at ${phone} to confirm the details and a time.`,
     nextShop: "You plan to bring it to the shop. Please call before visiting.",
     nextVisit: "You asked for Dennis to come to you. He will set that up with you on the call.",
-    nextPay: "In most transactions, we can weigh and pay in one simple transaction.",
+    nextPay: "In most cases, we can weigh and pay you in one visit.",
     call: `Call ${PHONE_DISPLAY}`,
     requested: "You Asked For",
     material: "Bringing",
@@ -376,7 +376,7 @@ const CONFIRMATION_COPY = {
     thanksBusiness: (name, business, thing) => `Gracias, ${name}. ${business} está un paso más cerca de recibir el pago por su ${thing}.`,
     nextTitle: "Qué Sigue",
     nextCall: (phone) => `Dennis le llamará al ${phone} para confirmar los detalles y la hora.`,
-    nextShop: "Usted planea llevarlo a la tienda. Por favor llame antes de visitar.",
+    nextShop: "Usted planea llevarlo a la tienda. Por favor llame antes de venir.",
     nextVisit: "Usted pidió que Dennis vaya a donde usted está. Él lo coordinará con usted en la llamada.",
     nextPay: "En la mayoría de los casos, podemos pesar y pagar en una sola visita.",
     call: `Llame al ${PHONE_DISPLAY}`,
@@ -388,8 +388,8 @@ const CONFIRMATION_COPY = {
     asBusiness: "Negocio",
     asPersonal: "Particular",
     business: "Nombre Del Negocio",
-    visitTitle: "Antes De Visitar",
-    visitNote: "Por favor llame antes de visitar.",
+    visitTitle: "Antes De Venir",
+    visitNote: "Por favor llame antes de venir.",
     next: "Si algo cambia, responda a este correo o llámenos.",
     fallbackThing: "material"
   }
@@ -520,17 +520,24 @@ function logLead(tag, payload) {
 
 export function partialContent(payload) {
   const left = payload.lead_status === "left";
-  const heading = left ? "Partial Lead Update" : "Partial Lead";
+  // A saved request sent later, from the backlog: labeled Unfinished, with when it came in.
+  const saved = Boolean(payload.received_at);
+  const reach = payload.phone || payload.email;
+  const heading = saved ? "Unfinished Request" : left ? "Partial Lead Update" : "Partial Lead";
   const parts = {
     lang: "en",
-    preheader: `${payload.name}, ${payload.phone}`,
+    preheader: `${payload.name}, ${reach}`,
     heading,
-    summary: left
+    summary: saved
+      ? `${payload.name} started the form on ${receivedLabel(payload.received_at)} and did not finish. This was saved while email was off.`
+      : left
       ? `${payload.name} left before finishing. Here is what they answered.`
       : `${payload.name} started the form and gave a number. They have not finished yet.`,
-    button: { label: `Call ${firstNameOf(payload.name)}`, href: telHref(payload.phone), plain: payload.phone },
+    button: payload.phone
+      ? { label: `Call ${firstNameOf(payload.name)}`, href: telHref(payload.phone), plain: payload.phone }
+      : { label: `Email ${firstNameOf(payload.name)}`, href: `mailto:${payload.email}`, plain: payload.email },
     rows: [
-      ["Status", left ? "Left Before Finishing" : "Still Filling In The Form"],
+      ["Status", saved ? "Unfinished" : left ? "Left Before Finishing" : "Still Filling In The Form"],
       ["Stopped At", STEP_LABELS[payload.lead_step] || payload.lead_step || "Phone"],
       // Always shown, even when the visitor has not picked a material yet.
       ["Bringing", MATERIALS.has(payload.material) ? label(payload.material) : titled(String(payload.material || "").replaceAll("_", " ")) || "Not Answered Yet"],
@@ -544,7 +551,7 @@ export function partialContent(payload) {
     ],
     note: "If a full request arrives from the same name and number, use that one."
   };
-  return { subject: `${heading}: ${payload.name}, ${payload.phone}`, text: emailPlain(parts), html: emailShell(parts) };
+  return { subject: `${heading}: ${payload.name}, ${reach}`, text: emailPlain(parts), html: emailShell(parts) };
 }
 
 // One "Partial Lead" email when a valid phone first arrives, and at most one "Partial lead update"
@@ -579,6 +586,11 @@ async function deliverLead(env, payload) {
   return delivery;
 }
 
+// The sent mark is what stops a repeat, so one failed write gets a second try.
+async function markSentSurely(store, id) {
+  try { return await store.markSent(id); } catch { return store.markSent(id); }
+}
+
 // Saved requests that never reached the owner by email go out once, oldest first, and are marked
 // sent so they never repeat. The customer is not emailed again here.
 const FLUSH_ON_LEAD = 10;
@@ -590,7 +602,10 @@ export async function flushUnsent(env, store, { limit = FLUSH_ON_BUTTON, skip = 
   for (const record of await store.unsent(limit)) {
     if (record.id === skip) continue;
     try {
-      const content = requestContent({ ...record.answers, attribution: record.source, received_at: record.at });
+      const unfinished = record.status === "unfinished";
+      const content = unfinished
+        ? partialContent({ ...record.answers, lead_status: "left", lead_step: record.step, received_at: record.at })
+        : requestContent({ ...record.answers, attribution: record.source, received_at: record.at });
       const delivery = await sendEmail(env, {
         to: config.owner,
         bcc: config.bcc,
@@ -598,10 +613,12 @@ export async function flushUnsent(env, store, { limit = FLUSH_ON_BUTTON, skip = 
         subject: content.subject,
         text: content.text,
         html: content.html,
-        idempotencyKey: record.id
+        // The finished request's key is the one its first email used, so a request whose sent
+        // mark was lost is not delivered twice.
+        idempotencyKey: unfinished ? `${record.id}-unfinished` : record.id
       });
       if (!delivery.configured) break;
-      await store.markSent(record.id);
+      await markSentSurely(store, record.id);
       sent += 1;
     } catch {
       break;      // the provider is refusing; leave the rest saved for the next try
@@ -626,7 +643,9 @@ function leadView(record) {
     how: titled(a.location),
     note: a.details || "",
     page: record.page || "",
-    emailed: Boolean(record.emailed)
+    emailed: Boolean(record.emailed),
+    unfinished: record.status === "unfinished",
+    spam: Boolean(record.spam)
   };
 }
 async function ownerLeads(req, res, env) {
@@ -642,13 +661,17 @@ async function ownerLeads(req, res, env) {
       if (action !== "flush") return res.status(400).json({ ok: false });
       flushed = (await flushUnsent(env, store)).sent;
     }
-    const leads = (await store.list()).map(leadView);
+    // Possible spam is left out unless the owner asks to see it (?spam=1).
+    const wantSpam = queryValue(req, "spam") === "1";
+    const leads = (await store.list(200, { spam: wantSpam })).map(leadView);
+    const counts = await store.counts();
     return res.status(200).json({
       ok: true,
       storage: true,
       delivery: emailConfig(env).configured,
       leads,
-      unsent: leads.filter((lead) => !lead.emailed).length,
+      unsent: counts.unsent,
+      spam: counts.spam,
       ...(flushed === null ? {} : { flushed })
     });
   } catch {
@@ -750,11 +773,11 @@ export default async function handler(req, res, { env = process.env } = {}) {
     const { configured, provider, missing } = emailConfig(env);
     const store = leadStore(env);
     let storage = store.bound ? "ready" : "not_bound";
-    let counts = { saved: null, unsent: null };
+    let counts = { saved: null, unsent: null, spam: null };
     if (store.bound) {
       try { counts = await store.counts(); } catch { storage = "error"; }
     }
-    return res.status(200).json({ delivery: configured, provider, missing, storage, saved_leads: counts.saved, unsent_leads: counts.unsent });
+    return res.status(200).json({ delivery: configured, provider, missing, storage, saved_leads: counts.saved, unsent_leads: counts.unsent, possible_spam: counts.spam });
   }
 
   if (req.method === "GET" && format === "html" && queryValue(req, "status") === "received") {
@@ -821,18 +844,33 @@ export default async function handler(req, res, { env = process.env } = {}) {
 
   const hasTimingSignal = Number.isFinite(formStarted) && formStarted > 0;
   const tooFast = hasTimingSignal && Date.now() - formStarted < 700;
-  if (payload.company_url || tooFast) return receiptResponse(res, format, locale);
+  const store = leadStore(env);
+  const reachable = payload.phone.replace(/\D/g, "").length >= 7 || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email);
+  const keep = async (options) => {
+    try { return await store.save(leadRecord(payload, Date.now(), options)); } catch { return false; }
+  };
+
+  // The hidden field was filled or the form came back too fast. Never emailed, but kept and flagged,
+  // so a real person caught by mistake still shows for the owner under Possible Spam.
+  if (payload.company_url || tooFast) {
+    if (payload.name && reachable) await keep({ status: stage === "complete" ? "complete" : "unfinished", spam: payload.company_url ? "hidden_field" : "too_fast" });
+    return receiptResponse(res, format, locale);
+  }
 
   // Unfinished leads from the step flow. One person is one lead: the browser's session id
   // (submission_key) is the idempotency key, so a repeat of the same stage never sends twice.
   if (stage !== "complete") {
-    if (payload.name.length < 1 || payload.phone.replace(/\D/g, "").length < 7) {
+    if (payload.name.length < 1 || !reachable) {
       return res.status(422).json({ ok: false });
     }
     logLead("LEAD_PROGRESS", payload);
+    // A name and a way to reach them is a lead, finished or not: saved as Unfinished, and the same
+    // record is updated if they go on (or finish) later.
+    const kept = await keep({ status: "unfinished" });
     if (stage === "progress") return res.status(200).json({ ok: true });
     try {
-      await sendPartial(env, payload);
+      const partial = await sendPartial(env, payload);
+      if (partial.configured && kept) await markSentSurely(store, payload.submission_key);
     } catch {
       // A missed partial notice never blocks the visitor; the function log above still has it.
     }
@@ -858,13 +896,7 @@ export default async function handler(req, res, { env = process.env } = {}) {
   }
 
   // Save first, so the request exists whatever happens to the email.
-  const store = leadStore(env);
-  let saved = false;
-  try {
-    saved = await store.save(leadRecord(payload));
-  } catch {
-    saved = false;
-  }
+  const saved = await keep({ status: "complete" });
   const done = () => receiptResponse(res, format, locale, confirmationScreen(payload));
 
   let configured = false;
@@ -878,7 +910,7 @@ export default async function handler(req, res, { env = process.env } = {}) {
   if (configured && !failed) {
     if (saved) {
       try {
-        await store.markSent(payload.submission_key);
+        await markSentSurely(store, payload.submission_key);
         // Email works now: anything saved while it was off goes to the owner once.
         await flushUnsent(env, store, { limit: FLUSH_ON_LEAD, skip: payload.submission_key });
       } catch {

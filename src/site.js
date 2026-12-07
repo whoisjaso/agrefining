@@ -798,6 +798,8 @@ function showFormDone(form, confirmation) {
   form.dataset.flowDone = "true";
   clearFlowStore();
   form.querySelectorAll(".flow-step, [data-flow-nav], [data-flow-affirm]").forEach((element) => { element.hidden = true; });
+  // The card has its own call button; the "Or call" link under the form would be a second one.
+  document.querySelectorAll(".flow-call").forEach((element) => { element.hidden = true; });
   form.append(panel);
   panel.focus();
 }
