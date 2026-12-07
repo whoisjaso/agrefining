@@ -1757,9 +1757,6 @@ const featuredMaterials = [
 
 // Four steps, per the Nov 30, 2026 review: Contact Us, Schedule, Weigh And Pay, We Come To You.
 const payLine = "In most transactions, we can weigh and pay in one simple transaction.";
-// Sound toggle for the Four Simple Steps bells. Same outline style as the header icons. It stays
-// out of sight until the script runs (and under reduced motion, where the steps make no sound).
-const stepsSoundToggle = `<button class="steps-sound" type="button" data-steps-sound aria-pressed="false" aria-label="Turn step sounds on">${icon('<path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path class="steps-sound-on" d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path class="steps-sound-on" d="M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="steps-sound-off" d="M16 9.5l5 5"/><path class="steps-sound-off" d="M21 9.5l-5 5"/>')}<span data-steps-sound-label>Sound Off</span></button>`;
 const fourSteps = [
   ["Contact Us", "Call or send the short form. Tell us what you have: gold, silver, platinum, coins, or business material."],
   ["Schedule", "Pick a time to bring it to the shop, or a pickup time for a larger lot."],
@@ -1864,7 +1861,7 @@ const home = `
 
   <section class="section home-steps" aria-labelledby="steps-title">
     <div class="shell home-split">
-      <header class="home-head"><h2 id="steps-title">Four Simple Steps.</h2><p>${payLine}</p>${stepsSoundToggle}</header>
+      <header class="home-head"><h2 id="steps-title">Four Simple Steps.</h2><p>${payLine}</p></header>
       <div class="process-steps step-rows">
         ${fourSteps.map(([h, p], i) => `<article><span>0${i + 1}</span><div><h3>${h}</h3><p>${fourStepShort[i]}</p></div></article>`).join("")}
       </div>
