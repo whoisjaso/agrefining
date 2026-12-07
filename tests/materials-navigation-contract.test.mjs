@@ -34,6 +34,36 @@ const taxonomy = [
   ]]
 ];
 
+// The menu lists what we buy by metal: gold first, then silver, platinum and palladium, and the
+// commercial material streams. The cards on /accepted-materials keep the order above.
+const menuTaxonomy = [
+  ["Gold", [["Gold jewelry, coins and scrap", "/gold-buyer-houston"]]],
+  ["Silver", [
+    ["Scrap silver", "/scrap-silver-buyer-houston"],
+    ["Scrap silver jewelry", "/scrap-silver-jewelry"],
+    ["Silver coins", "/sell-silver-coins-houston"],
+    ["Silver bars", "/sell-silver-bars-houston"],
+    ["Sterling and flatware", "/silver-flatware-buyer-houston"]
+  ]],
+  ["Platinum and Palladium", [["Platinum and palladium", "/accepted-materials#refining"]]],
+  ["Commercial and Industrial", [
+    ["Silver oxide watch batteries", "/silver-oxide-watch-battery-recycling-houston"],
+    ["Industrial silver", "/industrial-silver-scrap"],
+    ["Electronics silver recovery", "/electronics-silver-recovery"],
+    ["Silver flake", "/silver-flake-buyer-houston"],
+    ["Silver solder", "/silver-solder-buyer-houston"],
+    ["Laboratory silver", "/laboratory-silver-buyer-houston"],
+    ["Jewelry-store silver recycling", "/jewelry-store-silver-recycling-houston"]
+  ]],
+  ["Imaging and Healthcare", [
+    ["Industrial NDT film", "/industrial-x-ray-silver-recycling"],
+    ["Medical X-ray film", "/medical-x-ray-recycling"],
+    ["Dental scrap", "/dental-scrap-buyer-houston"],
+    ["X-ray recycling services", "/x-ray-recycling-services-houston"]
+  ]]
+];
+const menuItems = menuTaxonomy.flatMap(([, items]) => items);
+
 const expectedItems = taxonomy.flatMap(([, items]) => items);
 const expectedPaths = expectedItems.map(([, path]) => path);
 
@@ -128,7 +158,7 @@ test("the homepage brand returns to the page top while internal brands still nav
   assert.match(headerOf(accepted), /<a class="brand" href="\/" aria-label="AG Refining home">/);
 });
 
-test("the disclosure groups exactly 16 unique destinations with ordinary list semantics", () => {
+test("the disclosure groups 18 unique destinations by metal, gold first, with ordinary list semantics", () => {
   for (const html of englishDocuments) {
     const disclosure = disclosureOf(html);
     const panel = disclosure.match(/<div class="materials-panel"[\s\S]*?<\/div>/)?.[0] || "";
@@ -137,15 +167,16 @@ test("the disclosure groups exactly 16 unique destinations with ordinary list se
     assert.equal(allLinks[0]?.text, "All materials");
     assert.ok(allLinks[0]?.classes.includes("materials-panel-all"));
     const links = allLinks.slice(1);
-    assert.deepEqual(links.map(({ href }) => href), expectedPaths);
-    assert.deepEqual(links.map(({ text }) => text), expectedItems.map(([label]) => label));
-    assert.equal(new Set(links.map(({ href }) => href)).size, 16);
+    assert.deepEqual(links.map(({ href }) => href), menuItems.map(([, path]) => path));
+    assert.deepEqual(links.map(({ text }) => text), menuItems.map(([label]) => label));
+    assert.equal(new Set(links.map(({ href }) => href)).size, 18);
+    assert.equal(links[0].href, "/gold-buyer-houston", "gold leads the menu");
     assert.equal(links.filter(({ href }) => href === "/electronics-silver-recovery").length, 1);
     assert.doesNotMatch(disclosure, /\brole="(?:menu|menuitem)"/);
-    assert.equal((panel.match(/<ul\b/g) || []).length, taxonomy.length);
+    assert.equal((panel.match(/<ul\b/g) || []).length, menuTaxonomy.length);
 
     let cursor = 0;
-    for (const [group, items] of taxonomy) {
+    for (const [group, items] of menuTaxonomy) {
       const headingPosition = panel.toLowerCase().indexOf(`>${group.toLowerCase()}</h`);
       assert.ok(headingPosition >= cursor, `${group} must appear in the approved order`);
       cursor = headingPosition;
@@ -185,7 +216,7 @@ test("homepage material labels use the approved purchase taxonomy", () => {
 });
 
 test("the industrial film page explains NDT consistently and expands the term once", () => {
-  assert.match(industrial, /<title>Industrial NDT Film Silver Recycling in Houston \| AG Refining<\/title>/);
+  assert.match(industrial, /<title>Industrial NDT Film Silver Recycling Houston \| AG Refining<\/title>/);
   assert.match(industrial, /<meta name="description" content="[^"]*industrial NDT film[^"]*">/);
   assert.match(industrial, /<p class="eyebrow">Industrial NDT Film<\/p>/);
   assert.match(industrial, /<h1>Recover Silver From Industrial NDT Film\.<\/h1>/);
@@ -209,7 +240,7 @@ test("medical and general X-ray terminology remains accurate", () => {
   assert.match(medical, /<title>Medical X-Ray Film Recycling in Houston \| AG Refining<\/title>/);
   assert.match(medical, /<p class="eyebrow">Medical X-Ray Film<\/p>/);
   assert.match(customerFacingText(medical), /silver-bearing X-ray film/);
-  assert.match(xrayHub, /<title>X-Ray Recycling Services Houston \| X-Ray Film Recycling \| AG Refining<\/title>/);
+  assert.match(xrayHub, /<title>X-Ray Film Recycling Services in Houston \| AG Refining<\/title>/);
   assert.match(xrayHub, /<h1>Secure X-Ray Film Recycling in Houston\.<\/h1>/);
 });
 

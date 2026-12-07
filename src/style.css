@@ -6099,3 +6099,63 @@ html.pill-up .atelier-hero .hero-actions .button {
     column-gap: 0.6rem;
   }
 }
+
+/* Live strip without prices: one plain line and the phone number, never a stuck "Loading". */
+.spot-off {
+  color: var(--paper);
+  flex: 1 1 auto;
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.spot-off a {
+  color: var(--paper);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.spot-bar[data-state="off"] .spot-dot,
+.spot-bar[data-state="stale"] .spot-dot {
+  animation: none;
+  background: rgba(250, 248, 242, 0.4);
+}
+
+/* What We Buy: the by-metal row sits closer to the cards than a full section would. */
+.metals-index {
+  padding-block: clamp(48px, 6vw, 88px);
+}
+
+/* Four metals: gold, silver, platinum and palladium. Two by two on phones and
+   tablets, one row of four from 1024px, so the set always reads as balanced. */
+.metal-palladium .metal-bar { --m1: #f1ece4; --m2: #c9c0b3; --m3: #9b9184; }
+
+.metal-trio {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 767px) {
+  .metal-trio {
+    gap: 12px;
+  }
+
+  .metal-tile {
+    padding-inline: 18px;
+  }
+
+  .metal-tile small {
+    font-size: 0.9375rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .metal-trio {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .metal-tile {
+    grid-template-columns: 1fr;
+  }
+}

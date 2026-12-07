@@ -1,9 +1,13 @@
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderReviewForm } from "../src/review-form.mjs";
 import { guides, guidesPublished, pendingPages, dennisConfirmed } from "./content/guides.mjs";
 import { areaPages, localServiceAreas } from "./content/areas.mjs";
+import { business, entityIds } from "./business.mjs";
+import { htmlToMarkdown, markdownPath } from "./markdown.mjs";
+import { metadata } from "./content/metadata.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "dist");
@@ -34,28 +38,58 @@ cpSync(join(root, "src", "assay-scene.js"), join(out, "assay-scene.js"));
 // Vercel serves the site on the www host and 308-redirects the apex there, so
 // every canonical, sitemap entry, and schema URL must use the www host or
 // search engines see a canonical that redirects.
-const siteUrl = "https://www.agrefining.com";
-const siteName = "AG Refining";
-const firstPublished = "2026-07-30";
-const lastUpdated = process.env.AG_CONTENT_DATE || "2026-11-25";
-const geoCoordinates = { latitude: 29.6522061, longitude: -95.2579947 };
+// Business facts (name, address, phone, hours, map pin) live in scripts/business.mjs.
+const siteUrl = business.url;
+const siteName = business.name;
+const firstPublished = business.firstPublished;
+
+// Real last-modified dates, one per page. scripts/content/lastmod.json keeps
+// a fingerprint of each page's title, description and <main> markup with the
+// date that content last changed. A build that finds a different fingerprint
+// stamps the page with the build date and rewrites the file, so commit it with
+// the change. Header, footer and style changes do not move a page's date.
+const lastmodFile = join(root, "scripts", "content", "lastmod.json");
+const lastmodManifest = existsSync(lastmodFile) ? JSON.parse(readFileSync(lastmodFile, "utf8")) : {};
+const buildDate = process.env.AG_CONTENT_DATE
+  || new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+let lastmodDirty = false;
+const pageDates = new Map();
+function pageLastmod(path, html) {
+  const title = /<title>([\s\S]*?)<\/title>/.exec(html)?.[1] ?? "";
+  const description = /<meta name="description" content="([^"]*)">/.exec(html)?.[1] ?? "";
+  const main = /<main id="main">([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
+  const hash = createHash("sha256").update(`${title}\n${description}\n${main}`).digest("hex").slice(0, 16);
+  const key = path || "/";
+  const entry = lastmodManifest[key];
+  if (!entry || entry.hash !== hash) {
+    lastmodManifest[key] = { date: buildDate, hash };
+    lastmodDirty = true;
+  }
+  pageDates.set(path, lastmodManifest[key].date);
+  return lastmodManifest[key].date;
+}
+const geoCoordinates = business.geo;
 const indexNowKey = "c8325a3fa9a6acb1e94923fd669bb439";
 const googleSiteVerification = process.env.GOOGLE_SITE_VERIFICATION || "";
 const bingSiteVerification = process.env.BING_SITE_VERIFICATION || "";
 const businessDescription = "AG Refining is a family-owned gold and silver buyer in Houston, Texas. We buy gold jewelry, gold coins, platinum, palladium, scrap silver, silver oxide watch batteries, X-ray film, dental scrap, silver coins, sterling, and industrial silver-bearing material from individuals, families, and estates, and from commercial, industrial, medical, educational, and business accounts across the Houston Metro Area, with free pickup and on-site weighing.";
-const phoneDisplay = "(281) 898-2719";
-const phoneHref = "+12818982719";
-const email = "dennis@agrefining.com";
-const street = "9125 Airport Blvd., Suite B-1";
-const cityLine = "Houston, TX 77061";
+const phoneDisplay = business.phone.display;
+const phoneHref = business.phone.e164;
+const email = business.email;
+const street = business.address.street;
+const cityLine = business.address.cityLine;
+const postalAddress = {
+  "@type": "PostalAddress",
+  streetAddress: business.address.street,
+  addressLocality: business.address.locality,
+  addressRegion: business.address.region,
+  postalCode: business.address.postalCode,
+  addressCountry: business.address.country
+};
 // One call to action site-wide: direct, and it says what the visitor gets.
 const primaryCta = "Get Paid for Gold and Silver";
-// Hours match the verified Google Business Profile (set Nov 2026).
-const openingHours = [
-  { days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], label: "Monday to Friday", opens: "09:00", closes: "17:00", display: "9:00 AM to 5:00 PM" },
-  { days: ["Saturday"], label: "Saturday", opens: "09:00", closes: "12:00", display: "9:00 AM to 12:00 PM" }
-];
-const hoursLine = "Monday to Friday 9:00 AM to 5:00 PM, Saturday 9:00 AM to 12:00 PM, closed Sunday";
+const openingHours = business.hours;
+const hoursLine = business.hoursLine;
 // Add each official profile URL here once it is claimed and matches the NAP
 // exactly (Google Maps CID link, Bing Places, Apple Maps, Yelp, Facebook, BBB).
 // AG_SAME_AS (comma-separated URLs, set in Vercel) adds profiles without a code change.
@@ -243,10 +277,10 @@ function withMaterialImage(page) {
 // Page art from Media v2. "hero" pages get a short dark hero behind the page intro (the only image a
 // page preloads); "header" pages get one 16:9 still under the intro, lazy-loaded.
 const pageArt = {
-  about: { kind: "hero", base: "hero-about" },
-  "how-it-works": { kind: "hero", base: "hero-how-it-works" },
-  contact: { kind: "hero", base: "hero-contact" },
-  espanol: { kind: "hero", base: "hero-espanol" },
+  about: { kind: "hero", base: "hero-about", alt: "Hands holding a sterling spoon under a jeweler's loupe" },
+  "how-it-works": { kind: "hero", base: "hero-how-it-works", alt: "A silver bar on a scale pan beside a loupe and a small bowl" },
+  contact: { kind: "hero", base: "hero-contact", alt: "A silver ring on a cream tray beside a small silver vase of dried grass" },
+  espanol: { kind: "hero", base: "hero-espanol", alt: "Una balanza con monedas de plata junto a un paño doblado" },
   faq: { kind: "header", base: "faq", alt: "A silver spoon and a loupe resting on an open blank notebook" },
   "guides/sterling-vs-silver-plate": { kind: "header", base: "guide-sterling-vs-plate", alt: "Two ornate silver spoons and a jeweler's loupe on dark blue cloth" },
   "guides/how-silver-is-valued": { kind: "header", base: "guide-how-valued", alt: "A silver bowl on a digital scale beside a loupe and a notebook" },
@@ -260,10 +294,10 @@ const pageArt = {
   "guides/selling-silver-refiner-vs-pawn-shop-vs-online": { kind: "header", base: "guide-refiner-vs-pawn", alt: "A silver bar on a digital scale beside a touchstone and a loupe" }
 };
 
-// The dark backdrop for a page hero. Decorative (the words carry the page), so the alt is empty.
+// The dark backdrop for a page hero. The alt says plainly what the still shows.
 function pageHeroBackdrop(path) {
-  const { base } = pageArt[path];
-  return `<picture class="page-hero-backdrop"><source media="(max-width: 700px)" srcset="/assets/v2/${base}-mobile-720.webp 720w, /assets/v2/${base}-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/${base}-1600.webp" srcset="/assets/v2/${base}-1600.webp 1600w, /assets/v2/${base}-2400.webp 2400w" sizes="100vw" alt="" width="1600" height="900" fetchpriority="high" decoding="async"></picture>`;
+  const { base, alt = "" } = pageArt[path];
+  return `<picture class="page-hero-backdrop"><source media="(max-width: 700px)" srcset="/assets/v2/${base}-mobile-720.webp 720w, /assets/v2/${base}-mobile.webp 1080w" sizes="100vw" width="1080" height="1920"><img src="/assets/v2/${base}-1600.webp" srcset="/assets/v2/${base}-1600.webp 1600w, /assets/v2/${base}-2400.webp 2400w" sizes="100vw" alt="${alt}" width="1600" height="900" fetchpriority="high" decoding="async"></picture>`;
 }
 
 function pageHeroPreload(path) {
@@ -974,6 +1008,9 @@ Object.assign(locationPages.find((page) => page.path === "houston-silver-buyer")
 });
 
 const allServicePages = [...materialPages, ...industryPages, ...locationPages];
+// Search-result titles and descriptions from scripts/content/metadata.mjs win over the ones
+// written beside each page, so schema, llms.txt and the head all carry the same words.
+for (const page of [...allServicePages, ...areaPages, ...guides, ...pendingPages]) Object.assign(page, metadata[page.path] || {});
 allServicePages.forEach(withMaterialImage);
 const allServicePagesByPath = new Map(allServicePages.map((page) => [page.path, page]));
 
@@ -1004,16 +1041,43 @@ const materialTaxonomyPages = materialTaxonomyItems.map((item) => {
 
 const languageNote = '<small class="language-note">en ingles</small>';
 
+// The menu's What We Buy list, by metal: gold first, then silver, platinum and palladium, and
+// the commercial material streams. The cards on /accepted-materials keep their own order.
+const materialMenuGroups = [
+  ["Gold", [["Gold jewelry, coins and scrap", "gold-buyer-houston"]]],
+  ["Silver", [
+    ["Scrap silver", "scrap-silver-buyer-houston"],
+    ["Scrap silver jewelry", "scrap-silver-jewelry"],
+    ["Silver coins", "sell-silver-coins-houston"],
+    ["Silver bars", "sell-silver-bars-houston"],
+    ["Sterling and flatware", "silver-flatware-buyer-houston"]
+  ]],
+  ["Platinum and palladium", [["Platinum and palladium", "accepted-materials#refining"]]],
+  ["Commercial and industrial", [
+    ["Silver oxide watch batteries", "silver-oxide-watch-battery-recycling-houston"],
+    ["Industrial silver", "industrial-silver-scrap"],
+    ["Electronics silver recovery", "electronics-silver-recovery"],
+    ["Silver flake", "silver-flake-buyer-houston"],
+    ["Silver solder", "silver-solder-buyer-houston"],
+    ["Laboratory silver", "laboratory-silver-buyer-houston"],
+    ["Jewelry-store silver recycling", "jewelry-store-silver-recycling-houston"]
+  ]],
+  ["Imaging and healthcare", [
+    ["Industrial NDT film", "industrial-x-ray-silver-recycling"],
+    ["Medical X-ray film", "medical-x-ray-recycling"],
+    ["Dental scrap", "dental-scrap-buyer-houston"],
+    ["X-ray recycling services", "x-ray-recycling-services-houston"]
+  ]]
+];
+
 function renderMaterialsDisclosure() {
-  const groups = [...new Set(materialTaxonomyPages.map(({ group }) => group))];
   return `<div class="materials-disclosure" data-materials-disclosure>
           <a class="materials-link menu-row" href="/accepted-materials">What We Buy</a>
           <button class="materials-disclosure-toggle" type="button" aria-expanded="false" aria-controls="materials-panel" aria-label="Show material pages" data-materials-disclosure-toggle>${iconChevron}</button>
           <div class="materials-panel" id="materials-panel" data-materials-panel>
             <a class="materials-panel-all" href="/accepted-materials">All materials</a>
-            ${groups.map((group) => `<section><h2>${group}</h2><ul>${materialTaxonomyPages
-              .filter((item) => item.group === group)
-              .map(({ label, path }) => `<li><a href="/${path}">${label}</a></li>`)
+            ${materialMenuGroups.map(([group, items]) => `<section><h2>${group}</h2><ul>${items
+              .map(([label, path]) => `<li><a href="/${path}">${label}</a></li>`)
               .join("")}</ul></section>`).join("")}
           </div>
         </div>`;
@@ -1035,8 +1099,8 @@ const directionsHref = `https://www.google.com/maps/dir/?api=1&destination=${enc
 function renderNav(locale = "en", homepage = false) {
   const spanish = locale === "es";
   const t = spanish
-    ? { menu: "Menú", open: "Menú: abrir navegación", close: "Cerrar menú", nav: "Navegación principal", call: "Llamar a AG Refining", dir: "Cómo llegar a AG Refining", account: "Cuenta", paid: "Reciba Su Pago" }
-    : { menu: "Menu", open: "Menu: open navigation", close: "Close menu", nav: "Primary navigation", call: "Call AG Refining", dir: "Get directions to AG Refining", account: "Account", paid: "Get Paid" };
+    ? { menu: "Menú", open: "Menú: abrir navegación", close: "Cerrar menú", nav: "Navegación principal", call: "Llamar a AG Refining", dir: "Cómo llegar a AG Refining", account: "Cuenta", team: "Acceso del equipo", paid: "Reciba Su Pago" }
+    : { menu: "Menu", open: "Menu: open navigation", close: "Close menu", nav: "Primary navigation", call: "Call AG Refining", dir: "Get directions to AG Refining", account: "Account", team: "Team Sign In", paid: "Get Paid" };
   const sell = spanish ? "/vender" : "/contact?intent=pickup";
   const en = spanish ? ' hreflang="en"' : "";
   const note = spanish ? ` ${languageNote}` : "";
@@ -1063,15 +1127,15 @@ function renderNav(locale = "en", homepage = false) {
     <div class="hdr-bar">
       <button class="hdr-menu" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-menu" aria-label="${t.open}"><span class="hdr-burger" aria-hidden="true"><i></i><i></i></span><span class="hdr-menu-word" data-nav-toggle-label>${t.menu}</span></button>
       <a class="brand" href="${homepage ? "#top" : spanish ? "/espanol" : "/"}" aria-label="${homepage ? "AG Refining, Back to Top" : spanish ? "Inicio de AG Refining" : "AG Refining home"}">
-        <img class="brand-mark brand-mark-color" src="/assets/ag-mark-path.svg" alt="" width="48" height="48">
-        <img class="brand-mark brand-mark-white" src="/assets/ag-mark-white.svg" alt="" width="48" height="48">
+        <img class="brand-mark brand-mark-color" src="/assets/ag-mark-path.svg" alt="AG Refining logo" width="48" height="48">
+        <img class="brand-mark brand-mark-white" src="/assets/ag-mark-white.svg" alt="AG Refining logo" width="48" height="48">
         <span class="brand-word"><strong>AG</strong> Refining</span>
       </a>
       <div class="hdr-actions">
         <a class="hdr-cta" href="${sell}">${t.paid}</a>
         <a class="hdr-icon" href="tel:${phoneHref}" aria-label="${t.call}">${iconPhone}</a>
         <a class="hdr-icon hdr-icon-directions" ${directions} aria-label="${t.dir}">${iconPin}</a>
-        <a class="hdr-icon" href="/account"${en} aria-label="${t.account}">${iconPerson}</a>
+        <a class="hdr-icon" href="/owner" aria-label="${t.team}">${iconPerson}</a>
       </div>
     </div>
     <div class="menu-panel" id="site-menu" data-nav hidden>
@@ -1176,7 +1240,7 @@ function renderFooter(locale = "en", path = "") {
   <footer class="footer">
     <div class="shell footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="/espanol"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word">AG Refining</span></a>
+        <a class="brand" href="/espanol" aria-label="Inicio de AG Refining"><img src="/assets/ag-mark-path.svg" alt="AG Refining logo" width="48" height="48"><span class="brand-word">AG Refining</span></a>
         <p>Compra y recogida de plata en Houston para cuentas comerciales, industriales, médicas y empresariales.</p>
       </div>
       <div class="footer-navigation">
@@ -1192,7 +1256,7 @@ function renderFooter(locale = "en", path = "") {
   <footer class="footer">
     <div class="shell footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="/"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word">AG Refining</span></a>
+        <a class="brand" href="/" aria-label="AG Refining home"><img src="/assets/ag-mark-path.svg" alt="AG Refining logo" width="48" height="48"><span class="brand-word">AG Refining</span></a>
         <p>Houston gold and silver buying for individuals, families, and businesses.</p>
       </div>
       <div class="footer-navigation">
@@ -1211,11 +1275,13 @@ function renderMaterialGuide(locale = "en") {
   <details class="material-guide">
     <summary><span class="guide-mark" aria-hidden="true"></span><span>Identifique su material</span></summary>
     <div class="material-guide-panel">
-      <h2>Comience con el material.</h2>
+      <h2 id="material-guide-title">Comience con el material.</h2>
+      <nav aria-labelledby="material-guide-title">
       <a href="/accepted-materials" hreflang="en">Vea lo que compramos ${languageNote} ${arrow}</a>
       <a href="/how-it-works" hreflang="en">Vea cómo funciona la recogida ${languageNote} ${arrow}</a>
       <a href="/vender">Solicite una revisión ${arrow}</a>
       <a href="tel:${phoneHref}">Llame al ${phoneDisplay}</a>
+      </nav>
     </div>
   </details>`;
   }
@@ -1223,11 +1289,13 @@ function renderMaterialGuide(locale = "en") {
   <details class="material-guide">
     <summary><span class="guide-mark" aria-hidden="true"></span><span>Identify your material</span></summary>
     <div class="material-guide-panel">
-      <h2>Start with the material.</h2>
+      <h2 id="material-guide-title">Start with the material.</h2>
+      <nav aria-labelledby="material-guide-title">
       <a href="/accepted-materials">See what we buy ${arrow}</a>
       <a href="/how-it-works">See how pickup works ${arrow}</a>
       <a href="/contact">Request a review ${arrow}</a>
       <a href="tel:${phoneHref}">Call ${phoneDisplay}</a>
+      </nav>
     </div>
   </details>`;
 }
@@ -1268,58 +1336,75 @@ function plainText(markup) {
 }
 
 const serviceCities = [...new Set(serviceCoverageLinks.map(([city]) => city))];
-const organizationId = `${siteUrl}/#organization`;
-const websiteId = `${siteUrl}/#website`;
-const founderId = `${siteUrl}/about#dennis-stevens`;
+const organizationId = entityIds.organization;
+const businessId = entityIds.business;
+const websiteId = entityIds.website;
+const founderId = entityIds.owner;
 
+// The entity graph, the same on every page, with stable @id values:
+//   /#organization  the company (who publishes the site, who to contact)
+//   /#business      the shop at the street address (hours, map pin, area served, what it buys)
+//   /#website       the website
+//   /about#dennis-stevens  the owner
+// AG Refining buys precious metals; it is not a jewelry retailer, and what it
+// buys is described as services, never as Product listings.
 const founderSchema = {
   "@type": "Person",
   "@id": founderId,
-  name: "Dennis Stevens",
-  jobTitle: "Owner",
+  name: business.owner.name,
+  jobTitle: business.owner.jobTitle,
   worksFor: { "@id": organizationId },
   email,
   telephone: phoneHref,
-  workLocation: { "@type": "Place", address: { "@type": "PostalAddress", streetAddress: street, addressLocality: "Houston", addressRegion: "TX", postalCode: "77061", addressCountry: "US" } }
+  workLocation: { "@id": businessId }
 };
 
 const organizationSchema = {
-  "@type": ["LocalBusiness", "Organization"],
+  "@type": "Organization",
   "@id": organizationId,
   name: siteName,
-  alternateName: ["Ag Refining", "AG Refining Houston"],
-  legalName: "AG Refining",
+  alternateName: business.alternateNames,
+  legalName: business.legalName,
+  description: businessDescription,
+  url: `${siteUrl}/`,
+  logo: { "@type": "ImageObject", "@id": `${siteUrl}/#logo`, url: `${siteUrl}/assets/ag-mark-path.svg` },
+  image: `${siteUrl}/assets/v2/og-default-1200x630.jpg`,
+  telephone: phoneHref,
+  email,
+  address: postalAddress,
+  ...(sameAsProfiles.length ? { sameAs: sameAsProfiles } : {}),
+  founder: { "@id": founderId },
+  employee: { "@id": founderId },
+  contactPoint: [
+    { "@type": "ContactPoint", contactType: "sales", telephone: phoneHref, email, areaServed: "US", availableLanguage: business.languages },
+    { "@type": "ContactPoint", contactType: "customer service", telephone: phoneHref, email, areaServed: "US", availableLanguage: business.languages }
+  ],
+  knowsLanguage: ["en", "es"],
+  location: { "@id": businessId }
+};
+
+const localBusinessSchema = {
+  "@type": "LocalBusiness",
+  "@id": businessId,
+  name: siteName,
   description: businessDescription,
   slogan: "Houston Gold and Silver Buyer, Valued Precisely.",
   url: `${siteUrl}/`,
-  logo: { "@type": "ImageObject", url: `${siteUrl}/assets/ag-mark-path.svg` },
+  parentOrganization: { "@id": organizationId },
+  logo: { "@id": `${siteUrl}/#logo` },
   image: [`${siteUrl}/assets/v2/og-default-1200x630.jpg`, `${siteUrl}/assets/v2/hero-home-1600.webp`],
   telephone: phoneHref,
   email,
-  address: {
-    "@type": "PostalAddress",
-    streetAddress: street,
-    addressLocality: "Houston",
-    addressRegion: "TX",
-    postalCode: "77061",
-    addressCountry: "US"
-  },
+  address: postalAddress,
   geo: { "@type": "GeoCoordinates", ...geoCoordinates },
   hasMap: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${street}, ${cityLine}`)}`,
   openingHoursSpecification: openingHours.map(({ days, opens, closes }) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: days, opens, closes })),
   ...(sameAsProfiles.length ? { sameAs: sameAsProfiles } : {}),
   currenciesAccepted: "USD",
   areaServed: [
-    { "@type": "AdministrativeArea", name: "Greater Houston Metro Area" },
+    { "@type": "AdministrativeArea", name: business.serviceArea },
     ...serviceCities.map((name) => ({ "@type": "City", name, containedInPlace: { "@type": "State", name: "Texas" } }))
   ],
-  founder: { "@id": founderId },
-  employee: { "@id": founderId },
-  contactPoint: [
-    { "@type": "ContactPoint", contactType: "sales", telephone: phoneHref, email, areaServed: "US", availableLanguage: ["English", "Spanish"] },
-    { "@type": "ContactPoint", contactType: "customer service", telephone: phoneHref, email, areaServed: "US", availableLanguage: ["English", "Spanish"] }
-  ],
-  knowsLanguage: ["en", "es"],
   knowsAbout: [
     "Gold buying",
     "Gold jewelry and gold coin buying",
@@ -1340,10 +1425,10 @@ const organizationSchema = {
   ],
   hasOfferCatalog: {
     "@type": "OfferCatalog",
-    name: "Gold, silver, and platinum AG Refining buys",
+    name: "Gold, silver, platinum and palladium AG Refining buys",
     itemListElement: [
       { "@type": "Offer", itemOffered: { "@type": "Service", name: "Gold Buyer in Houston", url: `${siteUrl}/gold-buyer-houston` } },
-      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Platinum and Palladium Buying in Houston", url: `${siteUrl}/#refining` } },
+      { "@type": "Offer", itemOffered: { "@type": "Service", name: "Platinum and Palladium Buying in Houston", url: `${siteUrl}/accepted-materials#refining` } },
       ...materialPages.map((page) => ({
         "@type": "Offer",
         itemOffered: { "@type": "Service", "@id": `${siteUrl}/${page.path}#service`, name: page.title.split(" | ")[0], url: `${siteUrl}/${page.path}` }
@@ -1374,7 +1459,7 @@ function serviceSchema(page) {
     serviceType: location ? `Silver buying and pickup in ${page.city}, Texas` : name,
     category: "Precious metal recycling",
     image: `${siteUrl}/assets/${page.image}`,
-    provider: { "@id": organizationId },
+    provider: { "@id": businessId },
     areaServed: location
       ? { "@type": "City", name: page.city, containedInPlace: { "@type": "State", name: "Texas" } }
       : { "@type": "AdministrativeArea", name: "Greater Houston Metro Area" },
@@ -1415,7 +1500,8 @@ function webPageSchema({ canonical, title, description, lang, pageType, image, d
     name: title,
     description,
     isPartOf: { "@id": websiteId },
-    about: { "@id": organizationId },
+    about: { "@id": businessId },
+    publisher: { "@id": organizationId },
     inLanguage: lang,
     datePublished,
     dateModified,
@@ -1462,8 +1548,11 @@ function document({
   moduleScripts = [],
   pageType = "WebPage",
   datePublished = firstPublished,
-  dateModified = lastUpdated
+  dateModified = ""
 }) {
+  ({ title, description } = { title, description, ...(metadata[path || "/"] || {}) });
+  const headTitle = xmlEscape(title);
+  const headDescription = xmlEscape(description);
   const locale = lang === "es" ? "es" : "en";
   const canonical = path ? `${siteUrl}/${path}` : `${siteUrl}/`;
   const art = pageArt[path];
@@ -1474,17 +1563,19 @@ function document({
   const breadcrumb = indexable ? breadcrumbSchema(content, canonical) : null;
   const schema = [
     organizationSchema,
+    localBusinessSchema,
+    founderSchema,
     websiteSchema,
-    ...(indexable ? [webPageSchema({ canonical, title, description, lang: locale, pageType, image, datePublished, dateModified, breadcrumb })] : []),
+    ...(indexable ? [webPageSchema({ canonical, title, description, lang: locale, pageType, image, datePublished, dateModified: dateModified || "__AG_LASTMOD__", breadcrumb })] : []),
     ...(breadcrumb ? [breadcrumb] : []),
     ...pageSchema
   ];
   const bilingual = path === "" || path === "espanol";
   const alternateLinks = bilingual
-    ? `<link rel="alternate" hreflang="en" href="${siteUrl}/">
-    <link rel="alternate" hreflang="es" href="${siteUrl}/espanol">
+    ? `<link rel="alternate" hreflang="en-US" href="${siteUrl}/">
+    <link rel="alternate" hreflang="es-US" href="${siteUrl}/espanol">
     <link rel="alternate" hreflang="x-default" href="${siteUrl}/">`
-    : `<link rel="alternate" hreflang="${locale}" href="${canonical}">
+    : `<link rel="alternate" hreflang="${locale === "es" ? "es-US" : "en-US"}" href="${canonical}">
     <link rel="alternate" hreflang="x-default" href="${canonical}">`;
   const extraHead = [
     bilingual ? `<meta property="og:locale:alternate" content="${locale === "es" ? "en_US" : "es_US"}">` : "",
@@ -1494,14 +1585,18 @@ function document({
   ].filter(Boolean).join("\n    ");
   const homepage = bodyClass.split(/\s+/).includes("home-page");
   const themeColor = homepage ? "#000000" : portalPage ? "#060d1c" : "#f1ede4";
-  return withFormAnchor(normalizeTitleCaseMarkup(`<!DOCTYPE html>
+  // Indexable pages get a Markdown twin for AI agents, advertised in the head.
+  const markdownTwin = indexable && chrome && path !== "404";
+  const dateToken = "__AG_LASTMOD__";
+  const html = withFormAnchor(normalizeTitleCaseMarkup(`<!DOCTYPE html>
 <html lang="${lang}"${homepage ? ' class="home-document"' : ""}>
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <title>${title}</title>
-    <meta name="description" content="${description}">
+    <title>${headTitle}</title>
+    <meta name="description" content="${headDescription}">
     <link rel="canonical" href="${canonical}">
+    ${markdownTwin ? `<link rel="alternate" type="text/markdown" href="/${markdownPath(path)}" title="Markdown version of this page">` : ""}
     <meta name="robots" content="${robots}">
     <meta name="theme-color" content="${themeColor}">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1509,17 +1604,18 @@ function document({
     <meta name="apple-mobile-web-app-title" content="AG Refining">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="AG Refining">
-    <meta property="og:title" content="${title}">
-    <meta property="og:description" content="${description}">
+    <meta property="og:title" content="${headTitle}">
+    <meta property="og:description" content="${headDescription}">
     <meta property="og:url" content="${canonical}">
     <meta property="og:image" content="${siteUrl}/assets/${social}">
     <meta property="og:image:width" content="${ogSize(social).w}">
     <meta property="og:image:height" content="${ogSize(social).h}">
-    <meta property="og:image:alt" content="${siteName}: Houston silver buyer with free pickup and on-site weighing">
+    <meta property="og:image:alt" content="${siteName}: Houston gold and silver buyer near Hobby Airport">
     <meta property="og:locale" content="${locale === "es" ? "es_US" : "en_US"}">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="${title}">
-    <meta name="twitter:description" content="${description}">
+    <meta name="twitter:title" content="${headTitle}">
+    <meta name="twitter:description" content="${headDescription}">
+    <meta name="twitter:image:alt" content="${siteName}: Houston gold and silver buyer near Hobby Airport">
     <meta name="twitter:image" content="${siteUrl}/assets/${social}">
     <meta name="author" content="${siteName}">
     <meta name="geo.region" content="US-TX">
@@ -1551,6 +1647,37 @@ function document({
     ${moduleScripts.map((src) => `<script type="module" src="${src}"></script>`).join("\n    ")}
   </body>
 </html>`, locale), locale);
+  const modified = indexable ? pageLastmod(path, html) : buildDate;
+  if (markdownTwin) writeMarkdownTwin({ path, canonical, html, locale, modified });
+  return html.replaceAll(dateToken, modified);
+}
+
+// The Markdown twin: the page's own words, then the business facts every answer needs.
+function writeMarkdownTwin({ path, canonical, html, locale, modified }) {
+  const main = /<main id="main">([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
+  const description = /<meta name="description" content="([^"]*)">/.exec(html)?.[1] ?? "";
+  const spanish = locale === "es";
+  const body = htmlToMarkdown(main, siteUrl);
+  const facts = spanish
+    ? ["## AG Refining", "", `- Dirección: ${street}, ${cityLine}`, `- Teléfono: ${phoneDisplay}`, `- Correo: ${email}`, "- Horario: lunes a viernes de 9:00 AM a 5:00 PM, sábado de 9:00 AM a 12:00 PM, cerrado el domingo", `- Sitio web: ${siteUrl}/`]
+    : ["## AG Refining", "", `- Address: ${street}, ${cityLine}`, `- Phone: ${phoneDisplay}`, `- Email: ${email}`, `- Hours: ${hoursLine}`, `- Website: ${siteUrl}/`];
+  const text = [
+    body,
+    "",
+    "---",
+    "",
+    `${spanish ? "Página" : "Page"}: ${canonical}`,
+    "",
+    `${spanish ? "Resumen" : "Summary"}: ${description.replace(/&amp;/g, "&")}`,
+    "",
+    `${spanish ? "Última actualización" : "Last updated"}: ${modified}`,
+    "",
+    ...facts,
+    ""
+  ].join("\n");
+  const file = join(out, markdownPath(path));
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
 }
 
 // Every pickup call to action opens the standalone portal: "/contact?intent=pickup..." becomes
@@ -1572,7 +1699,7 @@ function renderMapBand({ home = false } = {}) {
     <a class="map-band-map" href="${directions}" target="_blank" rel="noopener" data-directions data-destination="${destination}" data-place="${siteName}" aria-label="Get directions to ${siteName}, ${destination}">
       <picture>
         <source media="(max-width: 700px)" srcset="/images/ag-refining-map-hobby-airport-mobile.webp" width="1100" height="1100">
-        <img src="/images/ag-refining-map-hobby-airport.webp" alt="" width="2560" height="1100" loading="lazy" decoding="async">
+        <img src="/images/ag-refining-map-hobby-airport.webp" alt="Street map of the area around ${siteName} on Airport Blvd. near Hobby Airport" width="2560" height="1100" loading="lazy" decoding="async">
       </picture>
       <span class="map-band-pin" aria-hidden="true"></span>
     </a>
@@ -1631,9 +1758,6 @@ function assayLine(label = "Ag / 47") {
   return `<div class="assay-line" aria-hidden="true"><span>${label}</span><i></i></div>`;
 }
 
-function serviceAreaEmblem(page, className = "") {
-  return `<svg class="service-area-emblem${className ? ` ${className}` : ""}" aria-hidden="true" focusable="false" viewBox="0 0 160 160" width="160" height="160"><use href="/assets/service-area-emblems.svg#${page.emblem}"></use></svg>`;
-}
 
 const featuredMaterials = [
   ["Scrap Silver Jewelry", "scrap-silver-jewelry", "Jewelry, flatware, coins, and mixed silver items."],
@@ -1676,7 +1800,7 @@ const acceptedMatrix = [
 function renderAcceptedMatrix() {
   return `<table class="accepted-matrix"><caption class="visually-hidden">Metals and materials AG Refining accepts</caption>
     <thead><tr><th scope="col">Material</th><th scope="col">We Buy It</th></tr></thead>
-    <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}"><span aria-hidden="true">${yes ? "&#10003;" : "&#10005;"}</span> ${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
+    <tbody>${acceptedMatrix.map(([name, yes]) => `<tr><th scope="row">${name}</th><td class="${yes ? "is-yes" : "is-no"}">${yes ? "Yes" : "No"}</td></tr>`).join("")}</tbody></table>`;
 }
 // The live spot price bar: gold, silver and platinum in dollars per troy ounce, filled in by site.js.
 function renderSpotBar(locale = "en") {
@@ -1688,10 +1812,11 @@ function renderSpotBar(locale = "en") {
     ["platinum", es ? "Platino" : "Platinum", "Pt", 78],
     ["palladium", es ? "Paladio" : "Palladium", "Pd", 46]
   ];
-  return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy" : "Live spot prices, US dollars per troy ounce"}">
+  return `<section class="spot-bar" id="spot" data-spot-bar aria-label="${es ? "Precios spot en vivo, dólares por onza troy. Son precios de referencia del mercado, no ofertas de compra." : "Live spot prices, US dollars per troy ounce. These are market reference prices, not purchase offers."}">
     <div class="shell spot-inner">
-      <p class="spot-title"><span class="spot-live"><i class="spot-dot" aria-hidden="true"></i>${es ? "Mercado en Vivo" : "Live Market"}</span><span class="spot-unit">${es ? "USD por Onza Troy" : "USD per Troy Ounce"}</span></p>
+      <p class="spot-title"><span class="spot-live"><i class="spot-dot" aria-hidden="true"></i>${es ? "Mercado en Vivo" : "Live Market"}</span><span class="spot-unit" data-spot-unit data-label="${es ? "USD por Onza Troy" : "USD per Troy Ounce"}" data-delayed="${es ? "Con retraso, a las" : "Delayed, as of"}">${es ? "USD por Onza Troy" : "USD per Troy Ounce"}</span><span class="visually-hidden" data-spot-time aria-live="polite"></span></p>
       <ul class="spot-list">${metals.map(([m, name, symbol, number]) => `<li data-metal="${m}" data-dir="flat"><span class="spot-bar-mark" aria-hidden="true"></span><span class="spot-name">${name}</span><b class="spot-price"><span data-price>${es ? "Cargando" : "Loading"}</span><small>/oz</small></b><span class="spot-change" data-change></span></li>`).join("")}</ul>
+      <p class="spot-off" data-spot-off hidden>${es ? `Los precios del mercado no están disponibles en este momento. Llame a AG Refining para una evaluación actual: <a href="tel:${phoneHref}">${phoneDisplay}</a>.` : `Market pricing is temporarily unavailable. Contact AG Refining for a current evaluation: <a href="tel:${phoneHref}">${phoneDisplay}</a>.`}</p>
     </div>
   </section>`;
 }
@@ -1712,7 +1837,7 @@ const home = `
     <div class="cinematic-hero-media" aria-hidden="true" data-cinematic-hero-media>
       <picture class="cinematic-hero-poster" data-cinematic-poster>
         <source media="(max-width: 767px), (orientation: portrait)" srcset="/images/ag-refining-process-01-pile-poster-mobile.webp" width="540" height="960">
-        <img src="/images/ag-refining-process-01-pile-poster.webp" alt="" width="1920" height="1080" fetchpriority="high">
+        <img src="/images/ag-refining-process-01-pile-poster.webp" alt="Tarnished silver chains, rings, coins and a spoon gathered on dark cloth" width="1920" height="1080" fetchpriority="high">
       </picture>
       <div class="cinematic-hero-video-stack" data-cinematic-video-stack>
         <video class="cinematic-hero-video" autoplay muted playsinline aria-hidden="true" tabindex="-1" preload="none" data-video-layer="0">
@@ -1742,11 +1867,12 @@ const home = `
 
   <section class="section home-metals" aria-labelledby="metals-title">
     <div class="shell">
-      <header class="home-head"><h2 id="metals-title">Gold, Silver And Platinum.</h2><p>Weighed in front of you, priced at the live market.</p></header>
+      <header class="home-head"><h2 id="metals-title">Gold, Silver, Platinum and Palladium.</h2><p>Weighed in front of you, priced at the live market.</p></header>
       <div class="metal-trio">
-        <a class="metal-tile metal-gold" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
+        <a class="metal-tile metal-gold" href="/gold-buyer-houston" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
         <a class="metal-tile metal-silver" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
-        <a class="metal-tile metal-platinum" href="/accepted-materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Platinum and palladium, any form.</small></a>
+        <a class="metal-tile metal-platinum" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Any form, priced on confirmed content.</small></a>
+        <a class="metal-tile metal-palladium" href="/accepted-materials#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Palladium</b><small>Any form, including dental alloys.</small></a>
       </div>
     </div>
   </section>
@@ -1838,9 +1964,7 @@ function servicePage(page) {
             ${page.heroGuardrail ? `<p class="material-hero-note">${page.heroGuardrail}</p>` : ""}
             <a class="button button-primary" href="/contact?intent=pickup${materialQuery}">${primaryCta} ${arrow}</a>
           </div>
-          ${page.emblem
-            ? renderServiceVisual(page, `<span class="location-emblem">${serviceAreaEmblem(page, "location-emblem-svg")}</span>`, "service-visual service-visual-location")
-            : renderServiceVisual(page, "")}
+          ${renderServiceVisual(page, "", page.emblem ? "service-visual service-visual-location" : "service-visual")}
         </div>
       </div>
     </section>
@@ -1859,9 +1983,9 @@ function servicePage(page) {
     ${page.city ? `<section class="section metals-local" aria-labelledby="metals-local-title">
       <div class="shell"><div class="section-title-row"><div><p class="eyebrow">${page.city}</p><h2 id="metals-local-title">Gold, Silver and Platinum.</h2></div><p class="section-intro-small">${payLine}</p></div>
         <div class="metal-cards metal-cards-compact">
-          <a class="metal-card metal-gold" href="/gold-buyer-houston"><p class="metal-symbol" aria-hidden="true">Au</p><h3>Sell Gold</h3><p>Jewelry, coins, charms, and scrap gold.</p></a>
-          <a class="metal-card metal-silver" href="/accepted-materials"><p class="metal-symbol" aria-hidden="true">Ag</p><h3>Sell Silver</h3><p>Sterling, coins, bars, and scrap silver.</p></a>
-          <a class="metal-card metal-platinum" href="/#refining"><p class="metal-symbol" aria-hidden="true">Pt</p><h3>Sell Platinum</h3><p>Platinum and palladium, by confirmed content.</p></a>
+          <a class="metal-card metal-gold" href="/gold-buyer-houston"><h3>Sell Gold</h3><p>Jewelry, coins, charms, and scrap gold.</p></a>
+          <a class="metal-card metal-silver" href="/accepted-materials"><h3>Sell Silver</h3><p>Sterling, coins, bars, and scrap silver.</p></a>
+          <a class="metal-card metal-platinum" href="/accepted-materials#refining"><h3>Sell Platinum</h3><p>Platinum and palladium, by confirmed content.</p></a>
         </div></div>
     </section>` : ""}
     <section class="section detail-section">
@@ -1940,7 +2064,7 @@ function coinServicePage(page) {
             </div>
             <p class="coin-hero-note">No pressure to sell. We explain the offer before any transaction.</p>
           </div>
-          ${renderServiceVisual(page, "<figcaption><span>Ag</span><p>Silver<br>Atomic no. 47</p></figcaption>", "service-visual coin-visual")}
+          ${renderServiceVisual(page, "", "service-visual coin-visual")}
         </div>
       </div>
     </section>
@@ -2068,7 +2192,7 @@ function longMaterialPage(page) {
             </div>
             <p class="material-hero-note">Nothing moves until the material and next step are confirmed.</p>
           </div>
-          ${renderServiceVisual(page, "<figcaption><span>Ag</span><p>Houston<br>Material review</p></figcaption>")}
+          ${renderServiceVisual(page, "")}
         </div>
       </div>
     </section>
@@ -2219,7 +2343,7 @@ function xrayHubPage(page) {
             </div>
             <p class="material-hero-note">Do not upload patient information, private records, or readable X-ray images.</p>
           </div>
-          ${renderServiceVisual(page, "<figcaption><span>Ag</span><p>Film review<br>Silver recovery</p></figcaption>")}
+          ${renderServiceVisual(page, "")}
         </div>
       </div>
     </section>
@@ -2352,7 +2476,7 @@ function houstonHubPage(page) {
             </div>
             <p class="material-hero-note">Pickup, on-site weighing, and prompt payment depend on the material, account, location, and schedule.</p>
           </div>
-          ${renderServiceVisual(page, `<span class="location-emblem">${serviceAreaEmblem(page, "location-emblem-svg")}</span><figcaption><span>47</span><p>Houston<br>Silver buyer</p></figcaption>`, "service-visual material-visual service-visual-location")}
+          ${renderServiceVisual(page, "", "service-visual material-visual service-visual-location")}
         </div>
       </div>
     </section>
@@ -2446,7 +2570,7 @@ allServicePages.forEach((page) => {
   servicePage(page);
 });
 
-function taxonomyPage({ path, title, description, eyebrow, heading, intro, items, extra = "" }) {
+function taxonomyPage({ path, title, description, eyebrow, heading, intro, items, extra = "", lead = "" }) {
   const firstRegularIndex = items.findIndex((item) => !item.featured);
   const cards = items.map((item, index) => {
     const page = item.page || item;
@@ -2470,7 +2594,8 @@ function taxonomyPage({ path, title, description, eyebrow, heading, intro, items
   }).join("");
   const content = `
     <section class="page-hero page-intro"><div class="shell">${breadcrumbs([["Home", "/"], [eyebrow, null]])}<div class="page-intro-grid"><div><p class="eyebrow">${eyebrow}</p><h1>${heading}</h1></div><p>${intro}</p></div></div></section>
-    <section class="section decision-section"><div class="shell"><div class="editorial-index taxonomy-grid">${cards}</div></div></section>
+    ${lead}
+    <section class="section decision-section" id="materials"><div class="shell"><div class="editorial-index taxonomy-grid">${cards}</div></div></section>
     ${extra}
     <section class="conversion-band"><div class="shell"><p class="eyebrow">Not sure?</p><h2>Tell us what you have.</h2><p>We will help you find the right material page and pickup path.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
   const dir = join(out, path);
@@ -2489,7 +2614,6 @@ function serviceAreasPage() {
         sizes: "(max-width: 700px) calc(100vw - 2rem), (max-width: 1100px) calc(50vw - 2.5rem), 30rem",
         loading: "lazy"
       })}
-      <span class="city-artifact-medallion">${serviceAreaEmblem(page)}</span>
     </span>
     <div class="city-artifact-copy"><h2>${page.city}</h2><p class="city-artifact-description">${page.artifactDescription}</p><span class="city-artifact-action" data-card-cta>View city service ${arrow}</span></div>
   </a>`).join("");
@@ -2521,12 +2645,23 @@ function serviceAreasPage() {
 
 taxonomyPage({
   path: "accepted-materials",
-  title: "Silver Materials We Buy | AG Refining Houston",
-  description: "See the scrap silver, X-ray film, silver oxide batteries, coins, jewelry, dental material, and industrial silver AG Refining reviews.",
+  title: "Gold, Silver and Platinum We Buy in Houston | AG Refining",
+  description: "See what AG Refining buys in Houston: gold, silver, platinum and palladium, plus dental scrap, X-ray film, watch batteries, and industrial silver.",
   eyebrow: "Materials",
   heading: "We purchase.",
-  intro: "Choose the closest material. Each page explains what to share, what we buy, and how pickup works.",
+  intro: "AG Refining buys gold, silver, platinum, and palladium. Choose the closest material. Each page explains what to share, what we buy, and how pickup works.",
   items: materialTaxonomyPages,
+  lead: `<section class="section home-metals metals-index" aria-labelledby="by-metal-title">
+    <div class="shell">
+      <header class="home-head"><h2 id="by-metal-title">Gold, Silver, Platinum and Palladium.</h2><p>Start with the metal. Every lot is weighed in front of you.</p></header>
+      <div class="metal-trio">
+        <a class="metal-tile metal-gold" href="/gold-buyer-houston" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Gold</b><small>Jewelry, coins, bars, and dental gold.</small></a>
+        <a class="metal-tile metal-silver" href="#materials" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Silver</b><small>Sterling, coins, bars, film, and scrap.</small></a>
+        <a class="metal-tile metal-platinum" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Platinum</b><small>Any form, priced on confirmed content.</small></a>
+        <a class="metal-tile metal-palladium" href="#refining" data-card-cta><span class="metal-bar" aria-hidden="true"></span><b>Palladium</b><small>Any form, including dental alloys.</small></a>
+      </div>
+    </div>
+  </section>`,
   extra: `<section class="section refining-section" id="refining" aria-labelledby="refining-title">
       <div class="shell">
         <div class="section-title-row"><div><h2 id="refining-title">Accepted Metals.</h2></div><p class="section-intro-small">A plain yes or no for the things people ask about most.</p></div>
@@ -2578,7 +2713,7 @@ writeFileSync(join(out, "how-it-works", "index.html"), document({
 
 const about = `
   <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("about")}<div class="shell">${breadcrumbs([["Home", "/"], ["Our story", null]])}<div class="page-intro-grid"><div><p class="eyebrow">The Stevens family</p><h1>Built on fairness and hard work.</h1></div><p>AG Refining is a Houston-based family business with a direct promise: treat people fairly and make the silver-selling process clear.</p></div></div></section>
-  <section class="section provenance-story about-story"><div class="shell legacy-editorial"><div><p class="legacy-number">Ag</p><p class="legacy-caption">Silver, atomic number 47</p></div><div><p class="eyebrow">The family story</p><blockquote>“My father taught us the importance of honesty, hard work, and respect.”</blockquote><cite>Dennis Stevens</cite><p>John Stevens built his reputation by working hard and treating customers fairly. Years later, Dennis returned to silver refining after his youngest son asked him to melt a small amount of old silver. The work felt familiar. It also showed him what the family could build next.</p><p>Today, AG Refining helps Houston businesses turn silver-bearing material into cash through clear pickup, weighing, pricing, and payment.</p></div></div></section>
+  <section class="section provenance-story about-story"><div class="shell legacy-editorial"><div><p class="legacy-number">Ag</p><p class="legacy-caption">Silver, atomic number 47</p></div><div><p class="eyebrow">The family story</p><blockquote>“My father taught us the importance of honesty, hard work, and respect.”</blockquote><cite>Dennis Stevens</cite><p>John Stevens built his reputation by working hard and treating customers fairly. Years later, Dennis returned to silver refining after his youngest son asked him to melt a small amount of old silver. The work felt familiar. It also showed him what the family could build next.</p><p>Today, AG Refining helps Houston businesses turn silver-bearing material into cash through clear pickup, weighing, pricing, and payment.</p><p>The shop buys gold, silver, platinum, and palladium from individuals, families, and estates, and from dental offices, imaging centers, jewelers, and industrial accounts across the Houston area. Every lot is weighed in front of the seller before an offer is made.</p><p>Visit us at ${street}, ${cityLine}, near Hobby Airport. We are open ${hoursLine}. Call <a href="tel:${phoneHref}">${phoneDisplay}</a> before you come in, and see <a href="/accepted-materials">what we buy</a> or <a href="/how-it-works">how a sale works</a>.</p></div></div></section>
   <section class="conversion-band"><div class="shell"><p class="eyebrow">Work with AG Refining</p><h2>Let us earn your business.</h2><p>Start with a clear review of your material.</p><a class="button button-inverse" href="/contact?intent=pickup">${primaryCta} ${arrow}</a></div></section>`;
 mkdirSync(join(out, "about"), { recursive: true });
 writeFileSync(join(out, "about", "index.html"), document({
@@ -2587,7 +2722,7 @@ writeFileSync(join(out, "about", "index.html"), document({
   path: "about",
   content: about,
   pageType: "AboutPage",
-  pageSchema: [founderSchema]
+  pageSchema: []
 }));
 
 const contact = `
@@ -2702,8 +2837,10 @@ writeFileSync(join(out, "contact", "index.html"), document({
 }));
 
 const spanish = `
-  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("espanol")}<div class="shell"><nav class="breadcrumbs" aria-label="Migas de pan"><ol><li><a href="/" hreflang="en">Inicio ${languageNote}</a></li><li>Español</li></ol></nav><div class="page-intro-grid"><div><p class="eyebrow">Servicio en español</p><h1>Venda su plata en Houston.</h1></div><p>AG Refining ofrece recogida gratis, pesaje en su local y precios claros.</p></div></div></section>
+  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("espanol")}<div class="shell"><nav class="breadcrumbs" aria-label="Migas de pan"><ol><li><a href="/" hreflang="en">Inicio ${languageNote}</a></li><li>Español</li></ol></nav><div class="page-intro-grid"><div><p class="eyebrow">Servicio en español</p><h1>Venda su oro y plata en Houston.</h1></div><p>AG Refining compra oro, plata, platino y paladio. Ofrecemos recogida gratis, pesaje en su local y precios claros.</p></div></div></section>
   <section class="section"><div class="shell spanish-materials">
+    <article><h2>Qué compramos</h2><p>Oro, plata, platino y paladio: joyería, monedas, lingotes, plata de ley, material dental, película de rayos X y chatarra de plata. Vea la lista completa en <a href="/accepted-materials" hreflang="en">Materiales ${languageNote}</a>.</p></article>
+    <article><h2>Visítenos</h2><p>${street}, ${cityLine}, cerca del Aeropuerto Hobby. Lunes a viernes de 9:00 a. m. a 5:00 p. m., sábado de 9:00 a. m. a 12:00 p. m. Cerrado el domingo.</p></article>
     <article><h2>Recogida</h2><p>Cuéntenos qué material tiene, cuánto pesa y dónde está. Le daremos una cotización en el momento.</p></article>
     <article><h2>Pesaje</h2><p>Pesamos el material en su presencia para que pueda ver el peso antes del pago.</p></article>
     <article><h2>Condiciones de pago</h2><p>El plazo de pago se confirma con la oferta y depende del material aprobado y de la transacción.</p></article>
@@ -2791,7 +2928,7 @@ function articleSchema(page, canonical) {
     headline: page.heading,
     description: page.description,
     datePublished: page.published || guidesPublished,
-    dateModified: page.published || guidesPublished,
+    dateModified: "__AG_LASTMOD__",
     inLanguage: "en-US",
     author: { "@id": organizationId },
     publisher: { "@id": organizationId },
@@ -2831,8 +2968,7 @@ for (const page of guides) {
     path: page.path,
     content: renderLongform(page, [["Home", "/"], ["Guides", "/guides"], [page.heading, null]]),
     pageSchema: [articleSchema(page, canonical), faqSchema(page.faqs)],
-    datePublished: page.published || guidesPublished,
-    dateModified: page.published || guidesPublished
+    datePublished: page.published || guidesPublished
   }));
 }
 const guidesHub = `
@@ -2902,23 +3038,36 @@ writeFileSync(join(out, "sitemap", "index.html"), document({
 }));
 
 // robots.txt: open to search engines and to the crawlers behind AI answer
-// engines (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple, Meta).
-const aiCrawlers = [
-  "GPTBot", "OAI-SearchBot", "ChatGPT-User",
-  "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai",
-  "PerplexityBot", "Perplexity-User",
-  "Google-Extended", "Googlebot", "Bingbot", "Applebot", "Applebot-Extended",
-  "DuckAssistBot", "Amazonbot", "meta-externalagent", "CCBot", "cohere-ai", "YouBot"
+// engines (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple, Meta). The
+// crawlers are grouped by what they do, so a future policy change touches one
+// group. Every group has the same rule: nothing is blocked. The owner's decision
+// (Dec 7, 2026) is to be found and quoted everywhere, training crawlers included,
+// so each group carries the same Content-Signal line (https://contentsignals.org).
+const contentSignal = "Content-Signal: search=yes, ai-input=yes, ai-train=yes";
+const crawlerGroups = [
+  ["Search engines", ["Googlebot", "Bingbot", "Applebot"]],
+  ["AI search and answer engines (they index pages so answers can cite and link to them)", ["OAI-SearchBot", "Claude-SearchBot", "PerplexityBot", "DuckAssistBot", "YouBot", "Amazonbot"]],
+  ["AI assistants fetching a page because a person asked for it", ["ChatGPT-User", "Claude-User", "Perplexity-User"]],
+  ["AI model training crawlers (allowed by the owner's decision)", ["GPTBot", "ClaudeBot", "anthropic-ai", "Google-Extended", "Applebot-Extended", "CCBot", "cohere-ai", "meta-externalagent"]]
 ];
 writeFileSync(join(out, "robots.txt"), [
-  "User-agent: *",
-  "Allow: /",
-  "Disallow: /api/",
+  `# ${siteName} (${siteUrl}/)`,
+  "# Every public page is open to search engines, AI answer engines and AI training crawlers.",
+  "# /api/ holds the form and price endpoints, not content. The private staff tools",
+  "# carry a noindex tag on the pages themselves.",
   "",
-  "# Search and AI answer-engine crawlers are welcome to index AG Refining.",
-  ...aiCrawlers.map((agent) => `User-agent: ${agent}`),
+  "User-agent: *",
+  contentSignal,
   "Allow: /",
   "Disallow: /api/",
+  ...crawlerGroups.flatMap(([label, agents]) => [
+    "",
+    `# ${label}`,
+    ...agents.map((agent) => `User-agent: ${agent}`),
+    contentSignal,
+    "Allow: /",
+    "Disallow: /api/"
+  ]),
   "",
   `Sitemap: ${siteUrl}/sitemap.xml`,
   ""
@@ -2946,14 +3095,31 @@ const llmsHeader = [
   "- Metals: gold (jewelry, coins, bars, charms, dental and scrap gold), silver, platinum, and palladium; silver-plated items are not bought",
   "- Process: four steps: contact us, schedule, weigh and pay, and we come to you for larger lots; in most transactions, we can weigh and pay in one simple transaction",
   "- Pricing: offers depend on confirmed metal content, weight, condition, and the live market price per troy ounce",
+  "- Spot prices shown on the site are market reference prices, not purchase offers; an offer is made after the material is weighed and its metal content is confirmed",
   "- Free pickup depends on material, location, account type, and schedule",
+  `- Markdown: every page has a plain Markdown copy at the same address ending in .md (the home page is ${siteUrl}/index.md)`,
   ""
 ];
+const llmsLink = (page) => `- [${page.title.split(" | ")[0]}](${siteUrl}/${page.path}): ${page.description}`;
+const llmsSilverPaths = ["scrap-silver-buyer-houston", "scrap-silver-jewelry", "sell-silver-coins-houston", "sell-silver-bars-houston", "silver-flatware-buyer-houston"];
+const goldPage = builtPendingPages.find((page) => page.path === "gold-buyer-houston");
 const llmsIndex = [
   ...llmsHeader,
-  "## Materials we buy",
+  "## Gold",
   "",
-  ...materialPages.map((page) => `- [${page.title.split(" | ")[0]}](${siteUrl}/${page.path}): ${page.description}`),
+  ...(goldPage ? [`- [${goldPage.heading}](${siteUrl}/${goldPage.path}): ${goldPage.answer}`] : []),
+  "",
+  "## Silver",
+  "",
+  ...llmsSilverPaths.map((path) => llmsLink(allServicePagesByPath.get(path))),
+  "",
+  "## Platinum and palladium",
+  "",
+  `- [Accepted metals](${siteUrl}/accepted-materials#refining): AG Refining buys platinum and palladium, priced on confirmed metal content and weight.`,
+  "",
+  "## Commercial and industrial materials",
+  "",
+  ...materialPages.filter((page) => !llmsSilverPaths.includes(page.path)).map(llmsLink),
   "",
   "## Industries we serve",
   "",
@@ -2966,7 +3132,7 @@ const llmsIndex = [
   "## Guides",
   "",
   ...guides.map((g) => `- [${g.heading}](${siteUrl}/${g.path}): ${g.answer}`),
-  ...builtPendingPages.map((p) => `- [${p.heading}](${siteUrl}/${p.path}): ${p.answer}`),
+  ...builtPendingPages.filter((p) => p !== goldPage).map((p) => `- [${p.heading}](${siteUrl}/${p.path}): ${p.answer}`),
   "",
   "## Southeast Houston areas",
   "",
@@ -2974,7 +3140,8 @@ const llmsIndex = [
   "",
   "## Company pages",
   "",
-  `- [How it works](${siteUrl}/how-it-works): the six-step process from first call to payment`,
+  `- [How it works](${siteUrl}/how-it-works): the steps from first call to payment`,
+  `- [What we buy](${siteUrl}/accepted-materials): every material page, with a yes or no table of accepted metals`,
   `- [About the Stevens family](${siteUrl}/about): who runs AG Refining and why`,
   `- [FAQ](${siteUrl}/faq): every question the site answers, in one place`,
   `- [Contact and pickup request](${siteUrl}/contact): schedule a pickup or ask for a quote`,
@@ -2994,7 +3161,16 @@ const llmsFull = [
   "## Frequently asked questions",
   "",
   ...allFaqItems.flatMap(([question, answer]) => [`### ${plainText(question)}`, "", plainText(answer), ""]),
-  "## Materials we buy",
+  "## Gold",
+  "",
+  ...(goldPage ? [`### ${goldPage.heading}`, "", `URL: ${siteUrl}/${goldPage.path}`, "", goldPage.answer, ""] : []),
+  "## Platinum and palladium",
+  "",
+  `URL: ${siteUrl}/accepted-materials#refining`,
+  "",
+  "AG Refining buys platinum and palladium, priced on confirmed metal content and weight. Dental crowns and lab scrap can contain gold, silver, platinum, or palladium and are reviewed separately.",
+  "",
+  "## Silver and commercial materials we buy",
   "",
   ...materialPages.flatMap((page) => [
     `### ${page.title.split(" | ")[0]}`,
@@ -3016,12 +3192,7 @@ const llmsFull = [
   ...locationPages.flatMap((page) => [`### ${page.city}`, "", `URL: ${siteUrl}/${page.path}`, "", plainText(page.intro), "", ...(page.details || []).map(([heading, text]) => `- ${plainText(heading)}: ${plainText(text)}`), ""]),
   "## How it works",
   "",
-  "1. Tell us what you have: material type, amount, condition, location, and whether it is a one-time or repeat lot.",
-  "2. We review the details and may ask for markings, weights, photos, or box counts.",
-  "3. We schedule the pickup. Free pickup may be available in the Houston Metro Area.",
-  "4. We weigh on-site so you see the weight before payment.",
-  "5. You review the offer, which depends on confirmed material, recoverable silver, weight, condition, and current silver market values.",
-  "6. You get paid. Fast payment is available for transactions, with timing confirmed in the offer.",
+  ...fourSteps.map(([name, text], index) => `${index + 1}. ${name.replace("&", "and")}: ${plainText(text)}`),
   "",
   "## Handling notes",
   "",
@@ -3044,12 +3215,12 @@ function sitemapEntry(path) {
   const priority = path === "" ? "1.0" : page ? "0.8" : ["privacy", "sitemap"].includes(path) ? "0.3" : "0.7";
   const changefreq = path === "" ? "weekly" : page ? "monthly" : "monthly";
   const alternates = path === "" || path === "espanol"
-    ? `<xhtml:link rel="alternate" hreflang="en" href="${siteUrl}/"/><xhtml:link rel="alternate" hreflang="es" href="${siteUrl}/espanol"/><xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}/"/>`
+    ? `<xhtml:link rel="alternate" hreflang="en-US" href="${siteUrl}/"/><xhtml:link rel="alternate" hreflang="es-US" href="${siteUrl}/espanol"/><xhtml:link rel="alternate" hreflang="x-default" href="${siteUrl}/"/>`
     : "";
   const image = page
     ? `<image:image><image:loc>${siteUrl}/assets/${page.image}</image:loc><image:title>${xmlEscape(page.imageAlt)}</image:title></image:image>`
     : "";
-  return `<url><loc>${loc}</loc><lastmod>${lastUpdated}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority>${alternates}${image}</url>`;
+  return `<url><loc>${loc}</loc><lastmod>${pageDates.get(path) || buildDate}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority>${alternates}${image}</url>`;
 }
 writeFileSync(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">${sitemapPaths.map(sitemapEntry).join("")}</urlset>`);
 
@@ -3071,6 +3242,11 @@ writeFileSync(join(out, "404.html"), document({
   content: `<section class="page-hero page-intro"><div class="shell"><p class="eyebrow">404</p><h1>That page is not here.</h1><p>View the materials we buy or schedule a pickup.</p><p><a class="button button-primary" href="/accepted-materials">View materials ${arrow}</a></p></div></section>`
 }));
 
+if (lastmodDirty) {
+  const sorted = Object.fromEntries(Object.keys(lastmodManifest).sort().map((key) => [key, lastmodManifest[key]]));
+  writeFileSync(lastmodFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  console.log("Updated scripts/content/lastmod.json (page content changed). Commit it with this change.");
+}
 console.log(`Built ${sitemapPaths.length} public pages in dist`);
 
 // The private Buy Desk app ships with every build so no build path can drop it.

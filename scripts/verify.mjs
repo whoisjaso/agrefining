@@ -1,19 +1,11 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { metadata } from "./content/metadata.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const out = join(root, "dist");
 const failures = [];
-const serviceAreaEmblemPath = join(root, "assets", "service-area-emblems.svg");
-const serviceAreaEmblems = existsSync(serviceAreaEmblemPath) ? readFileSync(serviceAreaEmblemPath, "utf8") : "";
-
-if (!serviceAreaEmblems) failures.push("Missing assets/service-area-emblems.svg");
-if ((serviceAreaEmblems.match(/<symbol\b/g) || []).length !== 7) failures.push("Service-area emblem sheet must contain seven symbols");
-if ((serviceAreaEmblems.match(/viewBox="0 0 160 160"/g) || []).length !== 7) failures.push("Service-area symbols must share the normalized viewBox");
-if (/<text\b|<image\b|data:image\/|\bfilter\s*=|<filter\b|<feTurbulence\b/i.test(serviceAreaEmblems)) {
-  failures.push("Service-area emblem sheet must remain text-free geometric SVG");
-}
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -103,10 +95,10 @@ for (const path of htmlFiles) {
 
 const home = readFileSync(join(out, "index.html"), "utf8");
 const exactHomeChecks = [
-  "<title>AG Refining | Houston Gold and Silver Buyer Near Hobby Airport</title>",
-  '<meta name="description" content="Sell gold, silver, and platinum in Houston with AG Refining near Hobby Airport. Live spot prices, on-site weighing, and in most transactions we weigh and pay in one visit.">',
+  "<title>Houston Gold &amp; Silver Buyer Near Hobby Airport | AG Refining</title>",
+  '<meta name="description" content="Sell gold, silver, and platinum in Houston near Hobby Airport. AG Refining weighs it in front of you and prices it at the live market. Call (281) 898-2719.">',
   '<section class="spot-bar" id="spot" data-spot-bar',
-  '<h2 id="metals-title">Gold, Silver and Platinum.</h2>',
+  '<h2 id="metals-title">Gold, Silver, Platinum and Palladium.</h2>',
   '<h2 id="steps-title">Four Simple Steps.</h2>',
   '<h2 id="map-band-title">Visit Us Near Hobby Airport.</h2>',
   '<h2 id="faq-title">Questions.</h2>',
@@ -169,7 +161,7 @@ else {
 if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must keep the v2 home still as its schema image");
 if (home.includes('class="intake-panel"')) failures.push("Homepage must not carry the inline intake form: Get Paid opens the portal");
 if (/class="choice-card"|home-who/.test(home)) failures.push("Homepage must ask no question: the questions live in the sell portal");
-if ((home.match(/<a class="metal-tile [^"]+" href="\/accepted-materials"/g) || []).length !== 3) failures.push("Homepage needs three metal cards linking to What We Buy");
+if ((home.match(/<a class="metal-tile [^"]+" href="\/(?:gold-buyer-houston|accepted-materials(?:#refining)?)"/g) || []).length !== 4) failures.push("Homepage needs four metal cards (gold, silver, platinum, palladium) linking to the gold page and What We Buy");
 if (/class="eyebrow"/.test(home.slice(home.indexOf("<main"), home.indexOf("</main>")))) failures.push("Homepage sections must not use tracked-caps eyebrows");
 for (const heading of home.slice(home.indexOf("<main"), home.indexOf("</main>")).match(/<h2\b[^>]*>[^<]+<\/h2>/g) || []) {
   const words = heading.replace(/<[^>]+>/g, "").trim().split(/\s+/).length;
@@ -269,7 +261,9 @@ const seoPages = [
   }
 ];
 
-for (const page of seoPages) {
+for (const listed of seoPages) {
+  // Titles and descriptions tuned in scripts/content/metadata.mjs win over the page's own.
+  const page = { ...listed, ...(metadata[listed.path] || {}) };
   const source = readFileSync(join(out, page.path, "index.html"), "utf8");
   const expected = [
     `<title>${page.title}</title>`,
@@ -360,10 +354,7 @@ if (
 ) {
   failures.push("Service areas must keep the marked 23-city coverage ledger");
 }
-const emittedServiceEmblems = [...serviceAreas.matchAll(/<svg\b([^>]*)>[\s\S]*?<use\b[^>]*href="\/assets\/service-area-emblems\.svg#[^"]+"[^>]*>[\s\S]*?<\/svg>/g)];
-if (emittedServiceEmblems.length !== 7 || emittedServiceEmblems.some(([, attributes]) => !attributes.includes('aria-hidden="true"') || !attributes.includes('focusable="false"'))) {
-  failures.push("Service-area emblems must remain decorative and unfocusable");
-}
+if (/service-area-emblems|city-artifact-medallion|location-emblem/.test(serviceAreas)) failures.push("Service areas must not carry emblem pictograms: the city pictures stand alone");
 
 if (/<input(?![^>]*\btype=)[^>]*>/.test(generatedMarkup)) {
   failures.push("Generated form markup contains an input without an explicit type");

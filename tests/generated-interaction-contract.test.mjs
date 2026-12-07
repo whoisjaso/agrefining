@@ -339,9 +339,10 @@ test("every page carries the same header: Menu, the logo, three icons and one me
     assert.match(header, /data-nav-scrim[^>]*\bhidden\b/, `${name}: the scrim starts hidden`);
     assert.match(header, /<a class="hdr-icon" href="tel:\+12818982719" aria-label="(?:Call AG Refining|Llamar a AG Refining)">/, `${name}: Call icon`);
     assert.match(header, /<a class="hdr-icon hdr-icon-directions"[^>]*data-directions[^>]*aria-label="[^"]+">/, `${name}: Directions icon`);
-    assert.match(header, /<a class="hdr-icon" href="\/account"[^>]*aria-label="(?:Account|Cuenta)">/, `${name}: Account icon`);
+    assert.match(header, /<a class="hdr-icon" href="\/owner" aria-label="(?:Team Sign In|Acceso del equipo)">/, `${name}: the person icon opens the team sign-in`);
     assert.doesNotMatch(header, /href="\/desk"/, `${name}: the public header never links the Buy Desk`);
-    assert.doesNotMatch(header.split('class="menu-foot"')[0], /href="\/owner"/, `${name}: the bar and the menu rows never link the owner dashboard`);
+    assert.doesNotMatch(header.split('class="menu-rows"')[1].split('class="menu-foot"')[0], /href="\/owner"/, `${name}: the menu rows never link the owner dashboard`);
+    assert.doesNotMatch(header, /href="\/desk"/, `${name}: the header never links the Buy Desk`);
     assert.equal((header.match(/<svg class="hdr-glyph"[^>]*stroke-width="1\.5"/g) || []).length >= 4, true, `${name}: icons are 1.5px line drawings`);
     if (/<html lang="en">/.test(html)) {
       const rows = [...header.matchAll(/class="(?:materials-link )?menu-row(?: menu-row-primary)?" href="([^"]+)">([^<]+)</g)].map((m) => `${m[2]}|${m[1]}`);
@@ -510,7 +511,7 @@ test("the pickup form is one question per screen and still works as a plain form
 test("the map band is one static image with a directions link and no map service", () => {
   const homePage = readFileSync(join(dist, "index.html"), "utf8");
   const band = homePage.match(/<section class="location-section map-band"[\s\S]*?<\/section>/)?.[0] || "";
-  assert.match(band, /<img src="\/images\/ag-refining-map-hobby-airport\.webp" alt="" width="2560" height="1100" loading="lazy"/);
+  assert.match(band, /<img src="\/images\/ag-refining-map-hobby-airport\.webp" alt="Street map of the area around AG Refining on Airport Blvd\. near Hobby Airport" width="2560" height="1100" loading="lazy"/);
   assert.match(band, /href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&(?:amp;)?destination=[^"]+" target="_blank" rel="noopener" data-directions/);
   assert.match(band, /data-destination="9125 Airport Blvd\., Suite B-1, Houston, TX 77061"/);
   assert.match(band, />Get Directions/);
