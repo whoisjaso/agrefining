@@ -72,7 +72,7 @@ await check("desk noindex", async () => {
 
 // 5. Video range requests (iOS Safari needs 206 for the hero film).
 await check("video range", async () => {
-  const res = await call(`${site}/videos/ag-refining-molten-pour.mp4`, { headers: { Range: "bytes=0-1023" } });
+  const res = await call(`${site}/videos/ag-refining-process-01-pile.mp4`, { headers: { Range: "bytes=0-1023" } });
   assert.equal(res.status, 206);
   assert.equal((await res.arrayBuffer()).byteLength, 1024);
 });
