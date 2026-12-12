@@ -161,7 +161,7 @@ else {
 if (!home.includes("/assets/v2/hero-home-1600.webp")) failures.push("Homepage must keep the v2 home still as its schema image");
 if (home.includes('class="intake-panel"')) failures.push("Homepage must not carry the inline intake form: Get Paid opens the portal");
 if (/class="choice-card"|home-who/.test(home)) failures.push("Homepage must ask no question: the questions live in the sell portal");
-if ((home.match(/<a class="metal-tile [^"]+" href="\/(?:gold-buyer-houston|accepted-materials(?:#refining)?)"/g) || []).length !== 4) failures.push("Homepage needs four metal cards (gold, silver, platinum, palladium) linking to the gold page and What We Buy");
+if ((home.match(/<a class="metal-tile [^"]+" href="\/(?:gold-buyer-houston|platinum-buyer-houston|palladium-buyer-houston|accepted-materials(?:#refining)?)"/g) || []).length !== 4) failures.push("Homepage needs four metal cards (gold, silver, platinum, palladium) linking to the metal pages and What We Buy");
 if (/class="eyebrow"/.test(home.slice(home.indexOf("<main"), home.indexOf("</main>")))) failures.push("Homepage sections must not use tracked-caps eyebrows");
 for (const heading of home.slice(home.indexOf("<main"), home.indexOf("</main>")).match(/<h2\b[^>]*>[^<]+<\/h2>/g) || []) {
   const words = heading.replace(/<[^>]+>/g, "").trim().split(/\s+/).length;
@@ -438,7 +438,7 @@ if (!privacyPage.includes('<nav aria-label="Privacy sections">')) {
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
 const sitemapEntries = (sitemap.match(/<url>/g) || []).length;
-if (sitemapEntries !== 55) failures.push(`Expected 55 sitemap pages, found ${sitemapEntries}`);
+if (sitemapEntries !== 61) failures.push(`Expected 61 sitemap pages, found ${sitemapEntries}`);
 const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 if (new Set(sitemapLocations).size !== sitemapLocations.length) failures.push("Sitemap contains a duplicate URL");
 

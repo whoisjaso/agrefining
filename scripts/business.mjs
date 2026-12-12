@@ -33,7 +33,8 @@
  * @property {string} landmark
  * @property {string} serviceArea
  * @property {string[]} languages
- * @property {{name: string, jobTitle: string}} owner
+ * @property {{name: string, jobTitle: string, description: string}} owner
+ * @property {{name: string}} founder
  * @property {string} category
  * @property {string[]} metals
  * @property {string} firstPublished      ISO date the current site first went live.
@@ -67,7 +68,8 @@ export const business = Object.freeze({
   landmark: "on Airport Blvd. near William P. Hobby Airport in southeast Houston",
   serviceArea: "Greater Houston Metro Area",
   languages: ["English", "Spanish"],
-  owner: { name: "Dennis Stevens", jobTitle: "Owner" },
+  owner: { name: "Dennis Stevens", jobTitle: "Owner", description: "Owner of AG Refining in Houston. He runs the family business built by his father, founder John Stevens." },
+  founder: { name: "John Stevens" },
   category: "Precious metals buying and recovery",
   metals: ["Gold", "Silver", "Platinum", "Palladium"],
   firstPublished: "2026-07-30"

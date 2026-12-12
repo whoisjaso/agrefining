@@ -329,7 +329,51 @@ function initializeSpotBar() {
     };
     cell.spotFrame = window.requestAnimationFrame(step);
   };
-  const paint = (metals) => {
+  // One state at a time, worked out from the age of the prices on screen:
+  //   loading   nothing yet, first request in flight (ends within 8 seconds, whatever happens)
+  //   live      prices fetched in the last 3 minutes
+  //   delayed   prices 3 to 30 minutes old, refresh failing; labelled with their time
+  //   cached    prices up to 12 hours old (an earlier visit, or the server's last good set); labelled, never called live
+  //   off       no usable price; the message and the phone number show in place of the figures
+  // A failed refresh retries after 15s, 30s, then every 60s, and any success returns the strip to live.
+  const LIVE_MS = 3 * 60000, DELAYED_MS = 30 * 60000, CACHED_MS = 12 * 3600000, WATCHDOG_MS = 8000, STORE = "ag-spot-v1";
+  const list = bar.querySelector(".spot-list");
+  const off = bar.querySelector("[data-spot-off]");
+  const label = bar.querySelector("[data-spot-label]");
+  const unit = bar.querySelector("[data-spot-unit]");
+  const stamp = bar.querySelector("[data-spot-time]");
+  const lang = document.documentElement.lang === "es" ? "es-US" : "en-US";
+  const clock = (ms) => {
+    const d = new Date(ms), sameDay = d.toDateString() === new Date().toDateString();
+    return d.toLocaleString(lang, sameDay ? { hour: "numeric", minute: "2-digit" } : { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  };
+  let lastGood = 0;      // when the prices on screen were fetched
+  let settled = false;   // the first attempt has finished, or the watchdog has fired
+  let failures = 0;
+  let timer = 0;
+  const stateNow = () => {
+    const age = lastGood ? Date.now() - lastGood : Infinity;
+    if (age < LIVE_MS) return "live";
+    if (age < DELAYED_MS) return "delayed";
+    if (age < CACHED_MS) return "cached";
+    return settled ? "off" : "loading";
+  };
+  const render = () => {
+    const state = stateNow();
+    if (state === "off" && off && !off.firstChild) {
+      const link = document.createElement("a");
+      link.href = "tel:" + off.dataset.tel;
+      link.textContent = off.dataset.phone;
+      off.append(off.dataset.message + " ", link, ".");
+    }
+    bar.dataset.state = state;
+    if (list) list.hidden = state === "off";
+    if (off) off.hidden = state !== "off";
+    if (label) label.textContent = label.dataset[state] || label.dataset.idle;
+    if (unit) unit.textContent = state === "delayed" || state === "cached" ? unit.dataset.asOf + " " + clock(lastGood) : unit.dataset.label;
+    if (stamp) stamp.textContent = state === "live" ? stamp.dataset.updated + " " + clock(lastGood) : "";
+  };
+  const paint = (metals, at = Date.now()) => {
     bar.querySelectorAll("[data-metal]").forEach((cell) => {
       const info = metals[cell.dataset.metal];
       if (!info || !(info.price > 0)) return;
@@ -347,39 +391,57 @@ function initializeSpotBar() {
       window.clearTimeout(cell.spotTick);
       cell.spotTick = window.setTimeout(() => { delete cell.dataset.tick; }, 1200);
     });
-    lastGood = Date.now();
-    setState("live");
+    lastGood = at;
+    render();
   };
-  // The strip never sits on "Loading". With no price at all it says so and gives the phone
-  // number; with prices that could not be refreshed it says they are delayed and since when.
-  const list = bar.querySelector(".spot-list");
-  const off = bar.querySelector("[data-spot-off]");
-  const unit = bar.querySelector("[data-spot-unit]");
-  const stamp = bar.querySelector("[data-spot-time]");
-  const clock = (ms) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-  let lastGood = 0;
-  const setState = (state) => {
-    bar.dataset.state = state;
-    if (list) list.hidden = state === "off";
-    if (off) off.hidden = state !== "off";
-    if (unit) unit.textContent = state === "stale" ? unit.dataset.delayed + " " + clock(lastGood) : unit.dataset.label;
-    if (stamp) stamp.textContent = lastGood ? (document.documentElement.lang === "es" ? "Precios actualizados a las " : "Prices updated at ") + clock(lastGood) : "";
-  };
-  const load = async () => {
+  const remember = (metals, at) => { try { window.localStorage.setItem(STORE, JSON.stringify({ at, metals })); } catch { /* storage is optional */ } };
+  const recall = () => {
     try {
-      const data = await getJson("/api/spot?metals=all");
-      if (data && data.metals && Object.keys(data.metals).length) return paint(data.metals);
+      const saved = JSON.parse(window.localStorage.getItem(STORE) || "null");
+      return saved && saved.metals && Number.isFinite(saved.at) && saved.at <= Date.now() && Date.now() - saved.at < CACHED_MS ? saved : null;
+    } catch { return null; }
+  };
+  // The server's own figures first (it may hand back its last good set, marked stale, with its age);
+  // then the public feed straight from the browser. Returns true when fresh prices were painted.
+  const fetchPrices = async () => {
+    try {
+      const data = await getJson("/api/spot?metals=all&stale=ok");
+      if (data && data.metals && Object.keys(data.metals).length) {
+        const age = data.stale ? Math.max(0, Number(data.ageSeconds) || 0) * 1000 : 0;
+        const at = Date.now() - age;
+        if (at > lastGood) { paint(data.metals, at); remember(data.metals, at); }
+        if (!data.stale) return true;
+      }
     } catch { /* fall through to the public feed */ }
     const pairs = await Promise.all(Object.entries(symbols).map(async ([metal, symbol]) => {
       try { const d = await getJson("https://api.gold-api.com/price/" + symbol); return d && d.price > 0 ? [metal, { price: d.price, changePct: null }] : null; } catch { return null; }
     }));
     const found = Object.fromEntries(pairs.filter(Boolean));
-    if (Object.keys(found).length) paint(found);
-    else if (lastGood && Date.now() - lastGood < 30 * 60000) setState(Date.now() - lastGood > 3 * 60000 ? "stale" : "live");
-    else setState("off");
+    if (!Object.keys(found).length) return false;
+    paint(found);
+    remember(found, Date.now());
+    return true;
   };
+  const schedule = (ms) => { window.clearTimeout(timer); timer = window.setTimeout(load, ms); };
+  async function load() {
+    if (document.visibilityState === "hidden") return schedule(60000);
+    let ok = false;
+    try { ok = await fetchPrices(); } catch { ok = false; }
+    settled = true;
+    failures = ok ? 0 : failures + 1;
+    render();
+    schedule(ok ? 60000 : failures === 1 ? 15000 : failures === 2 ? 30000 : 60000);
+  }
+  // Prices from an earlier visit show at once, labelled with their time, while the first request runs.
+  const saved = recall();
+  if (saved) paint(saved.metals, saved.at);
+  render();
+  // Loading is bounded: if the first request has not answered in 8 seconds the strip says so.
+  window.setTimeout(() => { if (!settled) { settled = true; render(); } }, WATCHDOG_MS);
   load();
-  window.setInterval(() => { if (document.visibilityState === "visible") load(); }, 60000);
+  // Prices age even when no request is in flight, so the label is re-checked every 30 seconds.
+  window.setInterval(render, 30000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - lastGood > 60000) schedule(0); });
 }
 
 // Every phone field on the site formats itself as (XXX) XXX-XXXX while typing.

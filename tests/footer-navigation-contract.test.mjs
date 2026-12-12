@@ -68,7 +68,8 @@ const documents = walk(dist)
   .map((path) => [relative(dist, path), readFileSync(path, "utf8")]);
 // The standalone sell portal has no header or footer by design.
 const englishDocuments = documents.filter(([, html]) => /<html lang="en">/.test(html) && !/class="portal-page"/.test(html));
-const expectedLinks = [["AG Refining", "/"], ...footerGroups.flatMap(([, links]) => links)];
+// The last link sits in the footer address line (street, city, phone as text, then Contact and Hours).
+const expectedLinks = [["AG Refining", "/"], ...footerGroups.flatMap(([, links]) => links), ["Contact and Hours", "/contact"]];
 
 test("every English footer is the same short set of links, with Service Areas as one link", () => {
   for (const [name, html] of englishDocuments) {
@@ -76,7 +77,7 @@ test("every English footer is the same short set of links, with Service Areas as
     assert.ok(footer, `${name}: missing footer`);
     assert.deepEqual(anchorsOf(footer).map(({ href }) => href), expectedLinks.map(([, href]) => href), `${name}: footer routes changed`);
     assert.deepEqual(anchorsOf(footer).map(({ text }) => text), expectedLinks.map(([label]) => label), `${name}: footer labels changed`);
-    assert.ok(anchorsOf(footer).length <= 16, `${name}: the footer stays short`);
+    assert.ok(anchorsOf(footer).length <= 17, `${name}: the footer stays short`);
   }
 });
 
@@ -122,7 +123,8 @@ test("Spanish footer preserves localized contact actions and identifies English 
     "(281) 898-2719",
     "dennis@agrefining.com",
     "Índice del Sitio en ingles",
-    "Privacidad en ingles"
+    "Privacidad en ingles",
+    "Contacto y horario en ingles"
   ]);
   assert.deepEqual(
     [...footer.matchAll(/<nav\b[^>]*aria-label="([^"]+)"/g)].map((match) => match[1]),

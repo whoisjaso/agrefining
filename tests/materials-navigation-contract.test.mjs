@@ -45,7 +45,7 @@ const menuTaxonomy = [
     ["Silver bars", "/sell-silver-bars-houston"],
     ["Sterling and flatware", "/silver-flatware-buyer-houston"]
   ]],
-  ["Platinum and Palladium", [["Platinum and palladium", "/accepted-materials#refining"]]],
+  ["Platinum and Palladium", [["Platinum", "/platinum-buyer-houston"], ["Palladium", "/palladium-buyer-houston"]]],
   ["Commercial and Industrial", [
     ["Silver oxide watch batteries", "/silver-oxide-watch-battery-recycling-houston"],
     ["Industrial silver", "/industrial-silver-scrap"],
@@ -158,7 +158,7 @@ test("the homepage brand returns to the page top while internal brands still nav
   assert.match(headerOf(accepted), /<a class="brand" href="\/" aria-label="AG Refining home">/);
 });
 
-test("the disclosure groups 18 unique destinations by metal, gold first, with ordinary list semantics", () => {
+test("the disclosure groups 19 unique destinations by metal, gold first, with ordinary list semantics", () => {
   for (const html of englishDocuments) {
     const disclosure = disclosureOf(html);
     const panel = disclosure.match(/<div class="materials-panel"[\s\S]*?<\/div>/)?.[0] || "";
@@ -169,7 +169,7 @@ test("the disclosure groups 18 unique destinations by metal, gold first, with or
     const links = allLinks.slice(1);
     assert.deepEqual(links.map(({ href }) => href), menuItems.map(([, path]) => path));
     assert.deepEqual(links.map(({ text }) => text), menuItems.map(([label]) => label));
-    assert.equal(new Set(links.map(({ href }) => href)).size, 18);
+    assert.equal(new Set(links.map(({ href }) => href)).size, 19);
     assert.equal(links[0].href, "/gold-buyer-houston", "gold leads the menu");
     assert.equal(links.filter(({ href }) => href === "/electronics-silver-recovery").length, 1);
     assert.doesNotMatch(disclosure, /\brole="(?:menu|menuitem)"/);

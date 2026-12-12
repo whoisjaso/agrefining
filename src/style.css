@@ -6075,7 +6075,9 @@ html.pill-up .atelier-hero .hero-actions .button {
 }
 
 .spot-bar[data-state="off"] .spot-dot,
-.spot-bar[data-state="stale"] .spot-dot {
+.spot-bar[data-state="loading"] .spot-dot,
+.spot-bar[data-state="delayed"] .spot-dot,
+.spot-bar[data-state="cached"] .spot-dot {
   animation: none;
   background: rgba(250, 248, 242, 0.4);
 }
@@ -6522,4 +6524,56 @@ html.pill-up .atelier-hero .hero-actions .button {
       min-height: max(calc(100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)), var(--hero-floor, 0px));
     }
   }
+}
+
+/* Phase II: the shop address in the footer's bottom row, as a real address element. */
+.footer-bottom .footer-address {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  font-style: normal;
+  line-height: 1.6;
+  margin: 0;
+  text-align: right;
+}
+
+.footer-bottom .footer-address .language-note {
+  color: inherit;
+  display: inline;
+}
+
+.footer-bottom .footer-address a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 700px) {
+  .footer-bottom .footer-address {
+    text-align: left;
+  }
+}
+
+/* Phase II: price strip states. The reference-price note is one quiet line under the figures. */
+.spot-note {
+  color: rgba(250, 248, 242, 0.68);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  margin: 0 auto;
+  padding-bottom: 0.9rem;
+}
+
+.spot-note a {
+  color: var(--paper);
+}
+
+/* Before the first price lands each figure is a short quiet rule, never a word. */
+.spot-list li:not([data-live]) [data-price]::before {
+  content: "\2013\2013";
+  letter-spacing: 0.1em;
+}
+
+/* Prices from an earlier fetch carry no day-change pill: only the labelled time. */
+.spot-bar[data-state="cached"] .spot-change {
+  visibility: hidden;
 }
