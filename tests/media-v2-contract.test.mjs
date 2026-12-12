@@ -33,7 +33,11 @@ test("inner pages carry one short dark hero and preload only that image", () => 
 });
 
 test("guide, FAQ and pay-step stills are lazy with explicit sizes and a srcset", () => {
-  const guides = readdirGuides();
+  // The four metal guides added in Phase II carry no still: there is no approved picture for them yet.
+  const withoutStill = ["guides/gold-karats-and-purity-marks", "guides/gold-spot-price-vs-purchase-offer", "guides/selling-inherited-gold-jewelry-houston", "guides/platinum-vs-palladium"];
+  assert.equal(readdirGuides().length, 14);
+  for (const route of withoutStill) assert.doesNotMatch(page(route), /page-header-art/, `${route}: no borrowed still`);
+  const guides = readdirGuides().filter((route) => !withoutStill.includes(route));
   assert.equal(guides.length, 10);
   for (const route of [...guides, "faq"]) {
     const html = page(route);

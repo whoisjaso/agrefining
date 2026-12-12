@@ -12,11 +12,11 @@ export const areaPages = [
   {
     path: "silver-buyer-hobby-airport",
     city: "Hobby Airport",
-    title: "Silver Buyer Near Hobby Airport | Southeast Houston | AG Refining",
-    description: "AG Refining is a silver buyer on Airport Blvd. near Hobby Airport, minutes from Park Place, Meadowbrook, Glenbrook Valley, Golfcrest, and Edgebrook.",
+    title: "Gold and Silver Buyer Near Hobby Airport | Southeast Houston | AG Refining",
+    description: "AG Refining buys gold and silver on Airport Blvd. near Hobby Airport, minutes from Park Place, Meadowbrook, Glenbrook Valley, Golfcrest, and Edgebrook.",
     eyebrow: "Hobby Airport and Southeast Houston",
-    heading: "Silver Buyer Near Hobby Airport in Southeast Houston",
-    answer: "AG Refining buys sterling silver, silver coins, flatware, and industrial silver at 9125 Airport Blvd., Suite B-1, Houston, TX 77061, a short drive east of Hobby Airport. Call (281) 898-2719 before you visit.",
+    heading: "Gold and Silver Buyer Near Hobby Airport in Southeast Houston",
+    answer: "AG Refining buys gold, silver, platinum, and palladium, including sterling, coins, flatware, and industrial silver, at 9125 Airport Blvd., Suite B-1, Houston, TX 77061, a short drive east of Hobby Airport. Call (281) 898-2719 before you visit.",
     areaServed: ["Park Place", "Meadowbrook", "Glenbrook Valley", "Golfcrest", "Gulfgate", "Edgebrook", "Hobby"],
     sections: [
       ["Neighborhoods Close to Us", "<p>We are part of the Hobby Airport area. These neighborhoods are usually a short drive away:</p><ul><li><strong>Glenbrook Valley:</strong> about 1.6 miles, using Glencrest Street and Airport Blvd.</li><li><strong>Edgebrook and the Almeda Mall area:</strong> about 2.5 to 3 miles, using the Gulf Freeway frontage road to Airport Blvd.</li><li><strong>Meadowbrook:</strong> about 3 miles, using Howard Drive and the Gulf Freeway frontage road.</li><li><strong>Park Place:</strong> about 3.5 miles, using Broadway Street and the Gulf Freeway.</li><li><strong>Golfcrest and Gulfgate:</strong> about 4.5 miles, taking the Gulf Freeway south to Airport Blvd.</li></ul><p>Distances are map estimates. Most of these drives take under 10 minutes without traffic.</p>"],
@@ -37,11 +37,11 @@ export const areaPages = [
   {
     path: "silver-buyer-south-houston",
     city: "South Houston",
-    title: "Silver Buyer for South Houston, TX 77587 | AG Refining",
-    description: "AG Refining is about 1.6 miles from the City of South Houston via College Avenue and Airport Blvd. Sterling, coins, flatware, and business silver.",
+    title: "Gold and Silver Buyer for South Houston, TX 77587 | AG Refining",
+    description: "AG Refining is about 1.6 miles from the City of South Houston via College Avenue and Airport Blvd. Gold, sterling, coins, and business silver.",
     eyebrow: "City of South Houston",
-    heading: "Silver Buyer for the City of South Houston",
-    answer: "AG Refining is about 1.6 miles from the City of South Houston (77587), using College Avenue and Airport Blvd. We review sterling silver, silver coins, flatware, and business silver. Call (281) 898-2719 before you visit.",
+    heading: "Gold and Silver Buyer for the City of South Houston",
+    answer: "AG Refining is about 1.6 miles from the City of South Houston (77587), using College Avenue and Airport Blvd. We buy gold, silver, platinum, and palladium, including sterling, coins, flatware, and business silver. Call (281) 898-2719 before you visit.",
     areaServed: ["South Houston"],
     sections: [
       ["How To Get Here From South Houston", "<p>Take College Avenue west toward the Gulf Freeway (I-45). Once you cross the freeway, College Avenue becomes Airport Blvd. Our office is about half a mile past the freeway. The drive is about 1.6 miles and usually takes a few minutes without traffic.</p>"],
@@ -61,11 +61,11 @@ export const areaPages = [
   {
     path: "silver-buyer-clear-lake",
     city: "Clear Lake",
-    title: "Silver Buyer for Clear Lake, TX | AG Refining",
-    description: "From Clear Lake, AG Refining is a straight drive up the Gulf Freeway (I-45) to Airport Blvd. near Hobby Airport. Sterling, coins, flatware, and business silver.",
+    title: "Gold and Silver Buyer for Clear Lake, TX | AG Refining",
+    description: "From Clear Lake, AG Refining is a straight drive up the Gulf Freeway (I-45) to Airport Blvd. near Hobby Airport. Gold, sterling, coins, and business silver.",
     eyebrow: "Clear Lake and the Bay Area",
-    heading: "Silver Buyer for Clear Lake",
-    answer: "From Clear Lake, AG Refining is a straight drive north on the Gulf Freeway (I-45) to Airport Blvd., about 10 to 15 miles. We review sterling, silver coins, flatware, and business silver. Call (281) 898-2719 first.",
+    heading: "Gold and Silver Buyer for Clear Lake",
+    answer: "From Clear Lake, AG Refining is a straight drive north on the Gulf Freeway (I-45) to Airport Blvd., about 10 to 15 miles. We buy gold, silver, platinum, and palladium, including sterling, coins, flatware, and business silver. Call (281) 898-2719 first.",
     areaServed: ["Clear Lake"],
     sections: [
       ["How To Get Here From the Bay Area", "<p>Take the Gulf Freeway (I-45) north toward downtown Houston and exit toward Airport Blvd. Turn west onto Airport Blvd. Our office is about half a mile west of the freeway.</p><ul><li><strong>Baybrook Mall area:</strong> about 10 miles</li><li><strong>Clear Lake City, via Bay Area Blvd.:</strong> about 12.5 miles</li><li><strong>Space Center Houston, NASA Parkway:</strong> about 15 miles</li></ul><p>Distances are map estimates. Most of these drives take about 15 to 20 minutes without traffic, longer at rush hour.</p>"],
@@ -92,10 +92,10 @@ export const areaPages = [
 const localNote = "<p>Distances are map estimates without traffic. Rush hour takes longer.</p>";
 export const localServiceAreas = {
   "silver-buyer-pasadena": {
-    title: "Silver Buyer for Pasadena, TX | AG Refining",
-    description: "AG Refining is about 6 miles from Pasadena City Hall via Spencer Highway and College Avenue. Sterling, silver coins, flatware, and business silver.",
+    title: "Gold and Silver Buyer for Pasadena, TX | AG Refining",
+    description: "AG Refining is about 6 miles from Pasadena City Hall via Spencer Highway and College Avenue. Gold, sterling, silver coins, and business silver.",
     eyebrow: "Pasadena",
-    heading: "Silver Buyer for Pasadena",
+    heading: "Gold and Silver Buyer for Pasadena",
     intro: "AG Refining is about 6 miles from Pasadena City Hall, on Airport Blvd. near Hobby Airport. We review sterling, silver coins, flatware, and business silver from Pasadena families and businesses. Call (281) 898-2719 before you visit.",
     answerHeading: "A short drive west on Spencer Highway.",
     answerText: "Most of Pasadena is a straight drive west on Spencer Highway to College Avenue, which becomes Airport Blvd. once you cross the Gulf Freeway (I-45). Families and businesses are both welcome. Call first so we can confirm what you have.",
@@ -113,10 +113,10 @@ export const localServiceAreas = {
     ]
   },
   "silver-buyer-pearland": {
-    title: "Silver Buyer for Pearland, TX | Near Hobby Airport | AG Refining",
-    description: "From Pearland, AG Refining is about 8 to 9 miles north via Pearland Parkway or Telephone Road and Monroe Road. Sterling, silver coins, and business silver.",
+    title: "Gold and Silver Buyer for Pearland, TX | Near Hobby Airport | AG Refining",
+    description: "From Pearland, AG Refining is about 8 to 9 miles north via Pearland Parkway or Telephone Road and Monroe Road. Gold, sterling, coins, and business silver.",
     eyebrow: "Pearland",
-    heading: "Silver Buyer for Pearland",
+    heading: "Gold and Silver Buyer for Pearland",
     intro: "AG Refining is about 8 to 9 miles north of central Pearland, on Airport Blvd. near Hobby Airport. We review sterling, silver coins, flatware, and business silver from Pearland families and businesses. Call (281) 898-2719 before you visit.",
     answerHeading: "Monroe Road brings you to our door.",
     answerText: "From most of Pearland, the drive ends on Monroe Road north to Airport Blvd. Turn east on Airport Blvd. and our office is between Monroe Road and the Gulf Freeway (I-45). Call first so we can confirm what you have.",

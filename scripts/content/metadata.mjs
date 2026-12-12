@@ -30,7 +30,7 @@ export const metadata = {
   },
   "faq": {
     title: "Gold and Silver Selling FAQ in Houston | AG Refining",
-    description: "Answers about selling gold, silver, X-ray film, watch batteries, dental scrap, and coins to AG Refining in Houston, including pickup, weighing, and payment."
+    description: "Answers about selling gold, silver, platinum, palladium, coins, dental scrap, and X-ray film to AG Refining in Houston, including weighing and payment."
   },
   "contact": {
     description: "Schedule a pickup or request a quote from AG Refining in Houston. Share your material, amount, and location, or call (281) 898-2719 during business hours."
@@ -69,28 +69,30 @@ export const metadata = {
     description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, coins, scrap silver, sterling, and platinum with on-site weighing and clear offers."
   },
   "silver-buyer-pearland": {
-    title: "Pearland, TX Silver Buyer Near Hobby Airport | AG Refining"
+    title: "Pearland, TX Gold & Silver Buyer Near Hobby | AG Refining"
   },
   "silver-buyer-pasadena": {
-    title: "Pasadena, TX Silver Buyer Near Hobby Airport | AG Refining"
+    title: "Pasadena, TX Gold & Silver Buyer Near Hobby | AG Refining"
   },
   "silver-buyer-clear-lake": {
-    title: "Clear Lake, TX Silver Buyer Near Hobby Airport | AG Refining"
+    title: "Clear Lake, TX Gold & Silver Buyer Near Hobby | AG Refining"
   },
   "silver-buyer-the-woodlands": {
-    title: "Silver Buyer for The Woodlands, TX | AG Refining Houston"
+    title: "Gold & Silver Buyer for The Woodlands, TX | AG Refining"
   },
   "silver-buyer-hobby-airport": {
-    title: "Silver Buyer Near Hobby Airport, SE Houston | AG Refining"
+    title: "Gold & Silver Buyer Near Hobby Airport, Houston | AG Refining"
   },
   "silver-buyer-katy": {
-    description: "Sell silver in Katy. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment from its Houston office."
+    title: "Gold & Silver Buyer in Katy, TX | Free Pickup | AG Refining",
+    description: "Sell gold and silver in Katy. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment from its Houston office."
   },
   "silver-buyer-conroe": {
-    description: "Sell silver in Conroe. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment from its Houston office."
+    title: "Gold & Silver Buyer in Conroe, TX | Free Pickup | AG Refining",
+    description: "Sell gold and silver in Conroe. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment from its Houston office."
   },
   "guides": {
-    title: "Silver Selling Guides for Houston Sellers | AG Refining"
+    title: "Gold and Silver Selling Guides for Houston | AG Refining"
   },
   "guides/sterling-vs-silver-plate": {
     title: "Sterling, Coin Silver, or Silver Plate? | AG Refining"
@@ -114,5 +116,12 @@ export const metadata = {
   },
   "guides/selling-silver-refiner-vs-pawn-shop-vs-online": {
     title: "Refiner vs. Pawn Shop vs. Online Silver Sale | AG Refining"
+  },
+  "silver-buyer-sugar-land": {
+    title: "Gold and Silver Buyer in Sugar Land, TX | AG Refining",
+    description: "Sell gold and silver in Sugar Land. AG Refining offers free commercial pickup, on-site weighing, honest pricing, and fast payment from its Houston office."
+  },
+  "silver-buyer-south-houston": {
+    title: "Gold & Silver Buyer for South Houston, TX 77587 | AG Refining"
   }
 };

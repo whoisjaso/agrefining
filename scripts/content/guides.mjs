@@ -4,6 +4,8 @@
 // Pages in `pendingPages` only build when AG_INCLUDE_PENDING=1, because they
 // describe services Dennis has not yet confirmed in writing.
 
+import { metalPages, metalGuides } from "./metals.mjs";
+
 export const guidesPublished = "2026-11-25";
 
 // Flip a flag to true only after Dennis confirms it in writing. Each flag
@@ -399,7 +401,11 @@ export const pendingPages = [
       ["How fast do I get paid?", "In most transactions, we can weigh and pay in one simple transaction."],
       ["Do you buy dental gold?", "Yes. We review precious-metal dental scrap from dental offices and labs. See our dental scrap page."]
     ],
-    sources: [["FTC Jewelry Guides, 16 CFR 23.4 (gold)", "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-23/section-23.4"]],
-    related: ["dental-scrap-buyer-houston", "how-it-works", "contact"]
+    sources: [["FTC Jewelry Guides, 16 CFR 23.3, Misrepresentation as to gold content", "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-23/section-23.3"], ["Texas Occupations Code 1956.063, Form of report", "https://statutes.capitol.texas.gov/Docs/OC/htm/OC.1956.htm#1956.063"]],
+    related: ["platinum-buyer-houston", "palladium-buyer-houston", "guides/gold-karats-and-purity-marks", "guides/gold-spot-price-vs-purchase-offer", "dental-scrap-buyer-houston", "how-it-works"]
   }
 ];
+
+// Platinum and palladium pages and the gold, platinum and palladium guides (scripts/content/metals.mjs).
+pendingPages.push(...metalPages);
+guides.push(...metalGuides);

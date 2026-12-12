@@ -125,19 +125,32 @@ export async function fetchAllMetals(fetchImpl = fetch, metals = METALS) {
   return { metals: out, unit: "USD per troy ounce", fetchedAt: new Date().toISOString() };
 }
 
-export default async function handler(req, res) {
+// Best effort only: kept in this instance's memory, so a fresh instance starts with none.
+const STALE_LIMIT_MS = 12 * 60 * 60 * 1000;
+let lastGoodMetals = null;
+export function forgetLastGoodMetals() { lastGoodMetals = null; }
+
+export default async function handler(req, res, options = {}) {
   res.setHeader("X-Robots-Tag", "noindex");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).json({ message: "Use GET." });
   }
   if (String(req.query?.metals || "") === "all") {
+    // The public price strip adds stale=ok: when every feed fails it may be given this instance's last good set,
+    // clearly marked stale with its age, and never older than 12 hours. Without stale=ok nothing changes.
+    const staleOk = String(req.query?.stale || "") === "ok";
     try {
-      const all = await fetchAllMetals();
+      const all = await fetchAllMetals(options.fetchImpl || fetch);
+      lastGoodMetals = { body: all, at: Date.now() };
       res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
       return res.status(200).json(all);
     } catch {
       res.setHeader("Cache-Control", "no-store");
+      const age = lastGoodMetals ? Date.now() - lastGoodMetals.at : Infinity;
+      if (staleOk && age < STALE_LIMIT_MS) {
+        return res.status(200).json({ ...lastGoodMetals.body, stale: true, ageSeconds: Math.round(age / 1000) });
+      }
       return res.status(502).json({ message: "Live metal prices are unavailable." });
     }
   }

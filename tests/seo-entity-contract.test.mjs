@@ -124,9 +124,14 @@ test("the llms files lead with gold, silver and platinum and say spot prices are
 
 test("the live price strip names a failure state and never passes spot off as an offer", () => {
   const home = read("index.html");
-  assert.match(home, /data-spot-off hidden>Market pricing is temporarily unavailable\. Contact AG Refining for a current evaluation/);
-  assert.match(home, /market reference prices, not purchase offers/);
+  const strip = home.slice(home.indexOf('data-spot-bar'), home.indexOf("</section>", home.indexOf('data-spot-bar')));
+  assert.match(strip, /data-state="loading"/);
+  assert.match(strip, /data-spot-off data-message="Market pricing is temporarily unavailable\. Contact AG Refining for a current evaluation:"[^>]* hidden><\/p>/, "the failure sentence is not page text until the strip is really unavailable");
+  assert.doesNotMatch(strip.replace(/<[^>]+>/g, " "), /Loading|Cargando|temporarily unavailable|Live Market/, "served text never says loading, live or unavailable");
+  assert.match(strip, /<p class="shell spot-note">Spot prices are market reference prices, not purchase offers\./);
+  assert.match(strip, /<noscript>/);
   const script = readFileSync(join(root, "src/site.js"), "utf8");
-  assert.match(script, /setState\("off"\)/);
-  assert.match(script, /"stale"/);
+  for (const state of ["live", "delayed", "cached", "off", "loading"]) assert.match(script, new RegExp(`return (?:settled \\? )?"${state}"|"${state}"`), state);
+  assert.match(script, /WATCHDOG_MS = 8000/, "loading is bounded");
+  assert.match(script, /stale=ok/);
 });

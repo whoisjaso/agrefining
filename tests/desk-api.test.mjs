@@ -154,3 +154,35 @@ test("repeated wrong desk codes are throttled", async () => {
     assert.equal(right.statusCode, 429, "even the right code waits out the lockout");
   });
 });
+
+// Public price strip (?metals=all): the last good set is only handed back when the caller opts in.
+test("spot ?metals=all: stale=ok returns the last good set marked stale; without it a failure stays 502", async () => {
+  const { forgetLastGoodMetals } = await import("../api/spot.js");
+  forgetLastGoodMetals();
+  const call = async (query, fetchImpl) => {
+    const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+    await spotHandler({ method: "GET", query }, res, { fetchImpl });
+    return res;
+  };
+  const down = async () => { throw new Error("feed down"); };
+  const up = async (url) => ({ ok: true, json: async () => (String(url).includes("gold-api") ? { price: String(url).endsWith("XAG") ? 31.5 : 1500 } : {}) });
+
+  const cold = await call({ metals: "all", stale: "ok" }, down);
+  assert.equal(cold.code, 502, "no last good set yet: unavailable, never an invented price");
+
+  const live = await call({ metals: "all", stale: "ok" }, up);
+  assert.equal(live.code, 200);
+  assert.equal(live.body.stale, undefined, "a fresh answer is not marked stale");
+  assert.equal(live.body.metals.silver.price, 31.5);
+
+  const stale = await call({ metals: "all", stale: "ok" }, down);
+  assert.equal(stale.code, 200);
+  assert.equal(stale.body.stale, true);
+  assert.ok(Number.isFinite(stale.body.ageSeconds));
+  assert.equal(stale.headers["Cache-Control"], "no-store", "a stale answer is never cached at the edge");
+  assert.equal(stale.body.metals.silver.price, 31.5);
+
+  const plain = await call({ metals: "all" }, down);
+  assert.equal(plain.code, 502, "callers that did not opt in (the owner dashboard) keep the old behavior");
+  forgetLastGoodMetals();
+});
