@@ -56,10 +56,22 @@ export const coinById = (id) => COINS.find((c) => c.id === id) || null;
 export const toGrams = (amount, unit) => (Number(amount) || 0) * unitById(unit).grams;
 export const roundCents = (v) => Math.round((Number(v) || 0) * 100) / 100;
 
+// Custom silver travels in the same purity field as a preset, including on saved tickets.
+export function silverPurity(value) {
+  const raw = String(value).trim().replace(",", ".");
+  if (!/^(?:0?\.\d{1,4}|1(?:\.0{1,4})?)$/.test(raw) || Number(raw) <= 0) return null;
+  return "silver:" + Number(raw).toFixed(Math.max(3, raw.split(".")[1]?.length || 0)).replace(/^0/, "");
+}
+
 // What one item is made of, wherever its purity came from: a purity type, a coin preset, or nothing yet (To Be Determined).
 export function fineOf(item) {
   if (item.tbd) return null;
   if (item.coin) { const c = coinById(item.coin); return c ? { metal: c.metal, fine: c.fine, label: c.purityLabel } : null; }
+  if (item.metal === "silver" && item.purity?.startsWith?.("silver:")) {
+    const value = item.purity.slice(7);
+    if (silverPurity(value)) return { metal: "silver", fine: Number(value), label: "Silver " + value };
+    return null;
+  }
   const p = purityById(item.purity);
   return p ? { metal: p.metal, fine: p.fine, label: p.label } : null;
 }

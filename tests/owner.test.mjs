@@ -195,3 +195,15 @@ test("owner files: no em dashes, no pills, no Stage, noindex", () => {
   }
   assert.match(readFileSync(new URL("../src/owner/index.html", import.meta.url), "utf8"), /<meta name="robots" content="noindex, nofollow">/);
 });
+
+test("Other silver fineness survives a saved ticket and drives payout and receipt", async () => {
+  const { silverPurity, priceTicket, describeItem } = await import("../src/owner/metals.mjs");
+  for (const bad of ["", "0", "-.1", ".00001", "1.01", "875", "1e-1", "abc"]) assert.equal(silverPurity(bad), null);
+  assert.equal(silverPurity("0,875"), silverPurity(".875"));
+  const item = JSON.parse(JSON.stringify({ metal: "silver", purity: silverPurity(".875"), amount: "1", unit: "ozt" }));
+  const ticket = priceTicket([item], { silver: 40 }, 80);
+  assert.equal(ticket.ready, true);
+  assert.equal(ticket.pay, 28);
+  assert.equal(describeItem(item).purity, "Silver .875");
+  assert.equal(priceTicket([{ ...item, metal: "gold" }], { gold: 1000 }, 80).ready, false);
+});

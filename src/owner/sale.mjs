@@ -5,7 +5,7 @@
    ticket waiting is offered that ticket first. The payout is market value ($/oz x weight x purity) x his percent.
    A progress bar runs across the top, the main button sits in a bar at the bottom so it is never below the fold,
    and every finished step answers with a short buzz (where the device has one) and a gold check. */
-import { METALS, PURITIES, COINS, UNITS, metalById, coinById, priceTicket, describeItem, money, perOz, clampPct, fineOf, toGrams, unitById } from "./metals.mjs";
+import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, priceTicket, describeItem, money, perOz, clampPct, fineOf, toGrams, unitById } from "./metals.mjs";
 import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
 import { typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
 import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
@@ -187,9 +187,16 @@ function metalPage() {
 }
 function purityPage() {
   const d = S.draft;
+  const custom = !d.tbd && d.purity?.startsWith("silver:") ? d.purity.slice(7) : "";
   return { body: `${who()}<h1>${esc(metalLabel(d.tab))} Purity</h1>
     <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.label)}</span></button>`).join("")}
-      <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>Not Sure</span></button></div>`,
+      ${d.tab === "silver" ? `<button class="s-big" type="button" data-purity="other" aria-controls="customSilver" aria-pressed="${!!custom}">Other</button>` : ""}
+      <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>Not Sure</span></button></div>
+    ${d.tab === "silver" ? `<form id="customSilver" ${custom ? "" : "hidden"}>
+      <label class="o-label" for="silverFine">Silver Purity (.0001 to 1.0000)</label>
+      <div class="o-inline"><input class="o-input" id="silverFine" inputmode="decimal" placeholder=".875" value="${esc(custom)}" autocomplete="off" required>
+      <button class="o-btn o-btn-primary" type="submit" ${custom ? "" : "disabled"}>Next</button></div>
+    </form>` : ""}`,
     bar: back(S.editing >= 0 && S.ticketId ? "items" : "metal") };
 }
 function coinPage() {
@@ -282,7 +289,19 @@ function pickMetal(id) {
   if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, preset: undefined, description: "" });
   go(id === "coins" ? "coin" : "purity");
 }
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "customSilver") return;
+  e.preventDefault();
+  const purity = silverPurity($("#silverFine").value);
+  if (purity) pickPurity(purity);
+});
 function pickPurity(id) {
+  if (id === "other") {
+    $$("#purityTiles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.purity === id)));
+    $("#customSilver").hidden = false;
+    $("#silverFine").focus();
+    return;
+  }
   const d = S.draft;
   if (id === "tbd") { d.purity = null; d.tbd = true; done("To Be Determined"); }
   else { d.purity = id; d.tbd = false; done("Purity Set"); }
@@ -441,9 +460,14 @@ function initPad() {
   const box = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   cv.width = Math.round(box.width * dpr); cv.height = Math.round(box.height * dpr);
   const ctx = cv.getContext("2d"); ctx.scale(dpr, dpr); ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#102a43";
-  pad = { cv, ctx, w: Math.round(box.width), h: Math.round(box.height), strokes: (record()?.signature?.strokes || []).map((s) => [...s]), cur: null };
+  // Fit earlier pads uniformly, keeping the signature aligned to the baseline.
+  const saved = record()?.signature, w = Math.round(box.width), h = Math.round(box.height);
+  const scale = saved ? Math.min(w / saved.w, h / saved.h) : 1;
+  const strokes = saved ? saved.strokes.map(stroke => stroke.map((v, i) =>
+    v * scale + (i % 2 ? h - saved.h * scale : (w - saved.w * scale) / 2))) : [];
+  pad = { cv, ctx, w, h, strokes, cur: null };
   drawSaved();
-  const pt = (e) => { const b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) * 10) / 10, Math.round((e.clientY - b.top) * 10) / 10]; };
+  const pt = (e) => { const b = cv.getBoundingClientRect(); return [Math.round((e.clientX - b.left) * w / b.width * 10) / 10, Math.round((e.clientY - b.top) * h / b.height * 10) / 10]; };
   cv.addEventListener("pointerdown", (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); pad.cur = pt(e); pad.strokes.push(pad.cur); });
   cv.addEventListener("pointermove", (e) => { if (!pad.cur) return; const [x, y] = pt(e), n = pad.cur.length; ctx.beginPath(); ctx.moveTo(pad.cur[n - 2], pad.cur[n - 1]); ctx.lineTo(x, y); ctx.stroke(); pad.cur.push(x, y); });
   const end = () => { if (!pad.cur) return; if (pad.cur.length === 2) pad.cur.push(pad.cur[0] + 0.5, pad.cur[1] + 0.5); pad.cur = null; keepSignature(); };
@@ -508,6 +532,10 @@ document.addEventListener("submit", (e) => {
 });
 document.addEventListener("input", (e) => {
   const t = e.target; if (!inSale(t)) return;
+  if (t.id === "silverFine") {
+    $("#customSilver button").disabled = !silverPurity(t.value);
+    return;
+  }
   if (t.dataset.f) {
     if (t.dataset.f === "phone") t.value = typePhone(t.value);
     S.form[t.dataset.f] = t.value;

@@ -2,7 +2,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { renderReviewForm } from "../src/review-form.mjs";
+import { posts } from "./content/blogs.mjs";
+import { escapeHtml, renderReviewForm } from "../src/review-form.mjs";
 import { guides, guidesPublished, pendingPages, dennisConfirmed } from "./content/guides.mjs";
 import { areaPages, localServiceAreas } from "./content/areas.mjs";
 import { business, entityIds } from "./business.mjs";
@@ -1112,7 +1113,8 @@ function renderNav(locale = "en", homepage = false) {
           <a class="menu-row" href="/service-areas"${en}>Áreas De Servicio${note}</a>
           <a class="menu-row" href="/industries"${en}>Industrias${note}</a>
           <a class="menu-row" href="/about"${en}>Nuestra Historia${note}</a>
-          <a class="menu-row" href="/faq"${en}>Preguntas${note}</a>`
+          <a class="menu-row" href="/faq"${en}>Preguntas${note}</a>
+          <a class="menu-row" href="/blogs"${en}>BLOGS${note}</a>`
     : `
           <a class="menu-row menu-row-primary" href="/contact?intent=pickup">Get Paid</a>
           ${renderMaterialsDisclosure()}
@@ -1120,7 +1122,8 @@ function renderNav(locale = "en", homepage = false) {
           <a class="menu-row" href="/service-areas">Service Areas</a>
           <a class="menu-row" href="/industries">Industries</a>
           <a class="menu-row" href="/about">Our Story</a>
-          <a class="menu-row" href="/faq">Questions</a>`;
+          <a class="menu-row" href="/faq">Questions</a>
+          <a class="menu-row" href="/blogs">BLOGS</a>`;
   return `
   <header class="site-header" data-site-header>
     <div class="hdr-bar">
@@ -2631,9 +2634,9 @@ function serviceAreasPage() {
     <div class="city-artifact-copy"><h2>${page.city}</h2><p class="city-artifact-description">${page.artifactDescription}</p><span class="city-artifact-action" data-card-cta>View city service ${arrow}</span></div>
   </a>`).join("");
   const content = `
-    <section class="page-hero page-intro service-area-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Service areas", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Service areas</p><h1>Gold and silver buying across the Houston Metro Area.</h1></div><p>Free pickup may be available for commercial and industrial accounts. Choose your closest service area.</p></div></div></section>
+    <section class="page-hero page-intro service-area-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Service areas", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Service areas</p><h1>Gold and silver buying across the Houston Metro Area.</h1></div><p>Free pickup may be available for commercial and industrial accounts. Our southeast Houston office is near Hobby Airport (77061), close to South Houston and Pasadena.</p></div></div></section>
     <section class="section service-artifacts-section" aria-labelledby="featured-service-areas"><div class="shell">
-      <div class="service-artifacts-heading"><h2 id="featured-service-areas">Choose your <span class="service-area-heading-emphasis">service area</span>.</h2><p>Each local route keeps the same clear weighing, offer, and payment process.</p></div>
+      <div class="service-artifacts-heading"><h2 id="featured-service-areas">Choose your <span class="service-area-heading-emphasis">service area</span>.</h2><p>Coming from inside Loop 610, along 288 or up I-45 from Galveston, Dickinson or League City? Call ahead to plan your visit.</p></div>
       <div class="city-artifact-field" data-featured-service-areas>${cityArtifacts}</div>
     </div></section>
     <section class="section service-coverage" aria-labelledby="service-coverage-title"><div class="shell service-coverage-grid">
@@ -2981,6 +2984,28 @@ for (const page of guides) {
     datePublished: page.published || guidesPublished
   }));
 }
+const blogsHub = `
+  <section class="page-hero page-intro"><div class="shell">
+    ${breadcrumbs([["Home", "/"], ["BLOGS", null]])}
+    <div class="page-intro-grid"><div><p class="eyebrow">BLOGS</p><h1>From the Refinery</h1></div>
+    <p>${posts.length ? "Dennis Stevens writes about precious metals and refining at AG Refining in Houston." : "Dennis Stevens is preparing his first articles on melting points and the refining process."}</p></div>
+  </div></section>
+  ${posts.map(({ title, paragraphs }) => `<article class="section"><div class="shell service-coverage-grid">
+    <h2>${escapeHtml(title)}</h2><div>${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join("")}</div>
+  </div></article>`).join("")}
+  <section class="section service-coverage"><div class="shell service-coverage-grid">
+    <div><h2>Seller Guides</h2><p>Have a question before you sell?</p></div>
+    <ul><li><a href="/guides">Browse All Guides</a></li><li><a href="/faq">Frequently Asked Questions</a></li></ul>
+  </div></section>`;
+mkdirSync(join(out, "blogs"), { recursive: true });
+writeFileSync(join(out, "blogs", "index.html"), document({
+  title: "Refining Blogs | Dennis Stevens | AG Refining",
+  description: "Refining articles from Dennis Stevens at AG Refining in Houston, plus guides and answers for precious metal sellers.",
+  path: "blogs",
+  content: blogsHub,
+  pageType: "CollectionPage"
+}));
+
 const guidesHub = `
   <section class="page-hero page-intro"><div class="shell">${breadcrumbs([["Home", "/"], ["Guides", null]])}<div class="page-intro-grid"><div><p class="eyebrow">Guides</p><h1>Plain Answers About Selling Gold, Silver and Platinum.</h1></div><p>Short, sourced guides for families, collectors, and Houston businesses.</p></div></div></section>
   <section class="section service-coverage"><div class="shell service-coverage-grid"><div><h2>All Guides</h2><p>Each guide lists its sources.</p></div><ul>${guides.map((g) => `<li><a href="/${g.path}">${g.heading}</a></li>`).join("")}</ul></div></section>`;
@@ -3024,7 +3049,7 @@ for (const page of areaPages) {
   }));
 }
 const areaPaths = areaPages.map((p) => p.path);
-const guidePaths = ["guides", ...guides.map((g) => g.path), ...builtPendingPages.map((p) => p.path)];
+const guidePaths = ["blogs", "guides", ...guides.map((g) => g.path), ...builtPendingPages.map((p) => p.path)];
 
 // Human-readable site index: one page that links every public route so
 // crawlers, answer engines, and people can reach any page in one hop.
@@ -3033,7 +3058,7 @@ const siteIndexGroups = [
   ["Material pages", "Each page explains what we buy and how pickup works.", [...builtPendingPages.filter((p) => metalPagePaths.includes(p.path)).map((p) => [p.title.split(" | ")[0], `/${p.path}`]), ...materialPages.map((page) => [page.title.split(" | ")[0], `/${page.path}`])]],
   ["Industry pages", "Service by the kind of business you run.", industryPages.map((page) => [page.heading, `/${page.path}`])],
   ["Service area pages", "Pickup routes across the Houston Metro Area.", [...locationPages.map((page) => [`${page.city} gold and silver buyer`, `/${page.path}`]), ...areaPages.map((page) => [`${page.city} gold and silver buyer`, `/${page.path}`])]],
-  ["Guides", "Sourced answers for sellers and businesses.", [["All Guides", "/guides"], ...guides.map((g) => [g.heading, `/${g.path}`]), ...builtPendingPages.filter((p) => !metalPagePaths.includes(p.path)).map((p) => [p.heading, `/${p.path}`])]],
+  ["Guides", "Sourced answers for sellers and businesses.", [["BLOGS", "/blogs"], ["All Guides", "/guides"], ...guides.map((g) => [g.heading, `/${g.path}`]), ...builtPendingPages.filter((p) => !metalPagePaths.includes(p.path)).map((p) => [p.heading, `/${p.path}`])]],
   ["Machine-readable resources", "For search engines and AI assistants.", [["XML sitemap", "/sitemap.xml"], ["robots.txt", "/robots.txt"], ["llms.txt", "/llms.txt"], ["llms-full.txt", "/llms-full.txt"]]]
 ];
 const siteIndexContent = `
