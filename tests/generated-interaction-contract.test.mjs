@@ -252,7 +252,7 @@ function generatedDisplayAtWidth(selector, width, inputProfile, defaultDisplay) 
 }
 
 test("the generated contract covers every published HTML document", () => {
-  assert.equal(htmlDocuments.length, 67);
+  assert.equal(htmlDocuments.length, 68);
 });
 
 test("every generated route authors eyebrow, small-label, H2, and H3 copy in Title Case", () => {
@@ -515,4 +515,10 @@ test("the step bells always play once a gesture opens the sound, and the home fi
   assert.match(styles, /\.spot-bar\.is-held \{\s*background: #000;\s*visibility: visible;/);
   assert.match(styles, /min-height: max\(calc\(100lvh \+ env\(safe-area-inset-top, 0px\) \+ env\(safe-area-inset-bottom, 0px\)\), var\(--hero-floor, 0px\)\)/);
   assert.match(styles, /\.home-document,\s*\.home-page \{\s*background: #000;/);
+});
+
+test("BLOGS follows Questions and leads to the guides", () => {
+  const html = readFileSync(join(dist, "blogs", "index.html"), "utf8");
+  assert.match(html, /href="\/faq">Questions<\/a>\s*<a class="menu-row" href="\/blogs">BLOGS<\/a>/);
+  assert.match(html, /href="\/guides"/);
 });

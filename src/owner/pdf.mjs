@@ -42,7 +42,7 @@ export function buildReceiptPdf(r, kind = "letter") {
       ops.push(`q ${(th ? 0.9 : 1.3)} w ${hex(NAVY)} RG 1 J 1 j ${paths} Q`);
     };
     const signBlock = (x1, x2, yy, small) => {
-      const gap = small ? 10 : 28, dateW = small ? 62 : 120, sigR = x2 - dateW - gap;
+      const gap = small ? 8 : 16, dateW = small ? 46 : 72, sigR = x2 - dateW - gap;
       drawSig(x1, yy, sigR - x1, small ? 34 : 44);
       L(x1, yy, sigR, .5, "#8796a5"); L(x2 - dateW, yy, x2, .5, "#8796a5");
       T(fShortDate(r.signedAt || r.at), x2 - dateW / 2, yy - 4, "SN", small ? 7 : 9.5, INK, "c");

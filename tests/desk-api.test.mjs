@@ -186,3 +186,40 @@ test("spot ?metals=all: stale=ok returns the last good set marked stale; without
   assert.equal(plain.code, 502, "callers that did not opt in (the owner dashboard) keep the old behavior");
   forgetLastGoodMetals();
 });
+
+import { sign, COOKIE } from "../api/owner.js";
+import { buildReceiptPdf } from "../src/owner/pdf.mjs";
+
+test("signed-in owner can email a generated receipt without a desk code", async () => {
+  await withEnv({ OWNER_ACCESS_CODE: "test-only", DESK_ACCESS_CODE: undefined, RESEND_API_KEY: undefined,
+    AG_LEAD_FROM_EMAIL: undefined, AG_LEAD_TO_EMAIL: undefined }, async () => {
+    const headers = { cookie: COOKIE + "=" + sign(Date.now() + 60000, process.env) };
+    const pdf = buildReceiptPdf({ no: 1001, at: new Date(), customer: "Test Seller", paidBy: "Cash",
+      lines: [{ title: "Ring", purity: "Silver .875", weight: "10 g", amount: 10 }], total: 10,
+      signature: { w: 640, h: 152, strokes: [[10, 80, 600, 50]] } });
+    const pdfBase64 = Buffer.from(await pdf.arrayBuffer()).toString("base64");
+    const body = { receiptNo: "AG-1001", name: "Test Seller", to: "seller@example.com", total: "$10.00", kind: "receipt", pdfBase64 };
+    let sent;
+    const call = async (method, ok = true) => {
+      const res = mockRes();
+      await receiptHandler({ method, headers, body }, res, { fetchImpl: async (url, options) => {
+        sent = { url, ...JSON.parse(options.body) };
+        return { ok };
+      } });
+      return res;
+    };
+    assert.equal((await call("GET")).body.email, false);
+    assert.equal((await call("POST")).statusCode, 503);
+    assert.equal(sent, undefined);
+    process.env.RESEND_API_KEY = "mock-only";
+    assert.equal((await call("GET")).body.email, true);
+    assert.equal((await call("POST")).statusCode, 200);
+    assert.equal(sent.url, "https://api.resend.com/emails");
+    assert.deepEqual(sent.to, [body.to]);
+    assert.deepEqual(sent.bcc, ["dennis@agrefining.com"]);
+    assert.equal(sent.reply_to, sent.bcc[0]);
+    assert.equal(sent.from, "AG Refining <website@agrefining.com>");
+    assert.deepEqual(sent.attachments, [{ filename: "AG-Refining-Receipt-AG-1001.pdf", content: pdfBase64 }]);
+    assert.equal((await call("POST", false)).statusCode, 502);
+  });
+});
