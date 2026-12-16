@@ -213,13 +213,12 @@ const PRESETS = {
   palladium: ["Jewelry", "Bullion / Bar", "Dental", "Industrial", "Scrap Lot"]
 };
 const presetsFor = (metal) => PRESETS[metal] || PRESETS.silver;
-const formFor = (label) => /ring|jewel|chain|earring|pendant/i.test(label || "") ? "ring" : /^other$/i.test(label || "") ? "coin" : "bar";
 function detailsPage() {
   const d = S.draft, list = presetsFor(d.tab);
   if (d.preset === undefined) d.preset = !d.description ? "" : list.includes(d.description) ? d.description : "Other";
   return { body: `${who()}<h1>What Is It?</h1>
     <div class="s-details">
-      <div id="m3dHost">${m3d.markup(d.tab, formFor(d.preset))}</div>
+      <div id="m3dHost">${m3d.markup(d.tab, d.preset || list[0])}</div>
       <div>
         <div class="s-presets" role="group" aria-label="What It Is">${[...list, "Other"].map((p) => `<button class="s-preset" type="button" data-preset="${esc(p)}" aria-pressed="${d.preset === p}">${esc(p)}</button>`).join("")}</div>
         <div class="s-other" id="otherBox" ${d.preset === "Other" ? "" : "hidden"}><label class="o-label" for="itemDesc">Describe It</label>
@@ -234,7 +233,7 @@ function pickPreset(label) {
   d.description = label === "Other" ? "" : label;
   $$("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.preset === label)));
   $("#otherBox").hidden = label !== "Other";
-  $("#m3dHost").innerHTML = m3d.markup(d.tab, formFor(label)); m3d.animate($("#m3dHost .m3d"));
+  $("#m3dHost").innerHTML = m3d.markup(d.tab, label); m3d.animate($("#m3dHost .m3d"));
   if (label === "Other") $("#itemDesc").focus();
 }
 const detailsOk = () => { const d = S.draft; return d.tbd || (d.tab === "coins" ? !!d.coin : !!d.purity); };
@@ -285,6 +284,7 @@ function openItem(index = -1) {
   go("metal");
 }
 function pickMetal(id) {
+  if (id !== "coins") m3d.preload(id, presetsFor(id));
   const d = S.draft;
   if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, preset: undefined, description: "" });
   go(id === "coins" ? "coin" : "purity");

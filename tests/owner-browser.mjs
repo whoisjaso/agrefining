@@ -195,6 +195,42 @@ async function run(label, viewport, isMobile) {
   assert.equal(await page.locator(".s-bar .o-btn-primary").count(), 0, "no Next button: the tap is the answer");
   await barInView(page, `${label} metal`); await easy(page, `${label} metal`, "[data-screen-panel=sale]");
   await shot(page, tag("04-metal"));
+  if (label === "ipad-wide") {
+    const pieces = {
+      gold: ["ring", "chain", "earrings", "crown", "scrap", "grain"],
+      silver: ["flatware", "ring", "bar", "spool", "scrap", "grain"],
+      platinum: ["ring", "bar", "spool", "scrap", "grain"],
+      palladium: ["ring", "bar", "crown", "spool", "scrap", "grain"]
+    };
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const [metal, forms] of Object.entries(pieces)) {
+      await page.click('[data-metal="' + metal + '"]');
+      await page.locator("#purityTiles [data-purity]").first().click();
+      const presets = page.locator("[data-preset]");
+      assert.equal(await presets.count(), forms.length);
+      for (const [index, form] of forms.entries()) {
+        const option = presets.nth(index);
+        await option.click();
+        const piece = page.locator(".m3d");
+        assert.equal(await piece.getAttribute("data-form"), form);
+        const item = await option.textContent();
+        const title = item === "Dental Gold" ? item : metal[0].toUpperCase() + metal.slice(1) + " " + item;
+        assert.equal(await piece.getAttribute("aria-label"), title + ". Drag to turn.");
+        const stem = metal + "-" + form;
+        await piece.locator("img").evaluate(img => img.decode());
+        assert.ok((await piece.locator("img").getAttribute("src")).endsWith(stem + "-still.webp"));
+        await shot(page, tag(stem));
+        await piece.press("ArrowRight");
+        const sheet = piece.locator(".m3d-sheet");
+        assert.ok((await sheet.getAttribute("src")).endsWith(stem + ".webp"));
+        assert.deepEqual(await sheet.evaluate(img => [img.naturalWidth, img.naturalHeight]), [2304, 1728]);
+        assert.match(await sheet.evaluate(img => img.style.transform), /-25%/);
+      }
+      await page.click('[data-go="purity"]');
+      await page.click('[data-go="metal"]');
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+  }
   await page.click('[data-metal="gold"]');
   assert.equal(await text(page, "#saleHost h1"), "Gold Purity");
   assert.deepEqual(await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim())), ["24K Gold", "22K Gold", "18K Gold", "14K Gold", "10K Gold", "Not Sure"]);
@@ -206,17 +242,18 @@ async function run(label, viewport, isMobile) {
   assert.deepEqual(await page.$$eval("[data-preset]", (b) => b.map((x) => x.textContent.trim())), ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Dental Gold", "Scrap Lot", "Other"]);
   assert.equal(await page.isVisible("#itemDesc"), false, "no blank box first");
   await page.click('[data-preset="Chain / Bracelet"]');
-  assert.equal(await page.getAttribute(".m3d", "data-form"), "ring", "a chain shows as a ring form");
+  assert.equal(await page.getAttribute(".m3d", "data-form"), "chain");
   // the metal piece turns under a drag
+  await page.waitForSelector(".m3d-sheet");
   const m3 = await page.locator(".m3d").boundingBox();
   await page.waitForTimeout(200);
-  const before3d = await page.$eval(".m3d-obj", (o) => o.style.transform);
+  const before3d = await page.$eval(".m3d-sheet", (o) => o.style.transform);
   await page.mouse.move(m3.x + m3.width / 2, m3.y + m3.height / 2); await page.mouse.down();
   await page.mouse.move(m3.x + m3.width / 2 + 120, m3.y + m3.height / 2 - 30, { steps: 8 }); await page.mouse.up();
   await page.waitForTimeout(250);
-  assert.notEqual(await page.$eval(".m3d-obj", (o) => o.style.transform), before3d, "dragging turns the piece");
-  await page.click('[data-preset="Scrap Lot"]'); assert.equal(await page.getAttribute(".m3d", "data-form"), "bar");
-  await shot(page, tag("06b-bar"));
+  assert.notEqual(await page.$eval(".m3d-sheet", (o) => o.style.transform), before3d, "dragging turns the piece");
+  await page.click('[data-preset="Scrap Lot"]'); assert.equal(await page.getAttribute(".m3d", "data-form"), "scrap");
+  await shot(page, tag("06b-scrap"));
   await page.click('[data-preset="Chain / Bracelet"]');
   await barInView(page, `${label} details`); await easy(page, `${label} details`, "[data-screen-panel=sale]");
   await shot(page, tag("06-details"));
