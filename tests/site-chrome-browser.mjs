@@ -213,7 +213,7 @@ async function verifyMobileChrome(browser, baseUrl) {
     background: "rgb(255, 255, 255)",
     opacity: "1",
     focusInside: true,
-    rows: ["Get Paid:64", "What We Buy:64", "How It Works:64", "Service Areas:64", "Industries:64", "Our Story:64", "Questions:64"],
+    rows: ["Get Paid:64", "What We Buy:64", "How It Works:64", "Service Areas:64", "Industries:64", "Our Story:64", "Questions:64", "BLOGS:64"],
     close: [48, 48],
     mainInert: true,
     barInert: true,

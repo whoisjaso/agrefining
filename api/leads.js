@@ -1,3 +1,4 @@
+import { questions } from "../src/questions.mjs";
 import {
   REVIEW_FORM_ENUMS,
   escapeHtml,
@@ -765,6 +766,13 @@ function receiptResponse(res, format, locale, confirmation) {
 export default async function handler(req, res, { env = process.env } = {}) {
   res.setHeader("Cache-Control", "no-store");
   const format = responseFormat(req);
+  const view = queryValue(req, "view");
+  if (view === "questions" || view === "owner-questions") {
+    const owner = view === "owner-questions";
+    let authenticated = false;
+    try { authenticated = owner && ownerSession(readCookie(req.headers?.cookie), env); } catch { /* invalid cookie */ }
+    return questions(req, res, env, owner, authenticated, readBody);
+  }
   const queryLocale = normalizeLocale(queryValue(req, "lang"));
 
   if (req.method === "GET" && queryValue(req, "status") === "health") {

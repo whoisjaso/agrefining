@@ -1,3 +1,4 @@
+import { openQuestions } from "./questions.mjs";
 /* AG Refining owner dashboard: sign in, the price bar, Home, Customers, Receipts and Menu.
    The sale itself lives in sale.mjs, loaded only after the server accepts the owner code. */
 import { book, tickets, history, receiptByNo, nextNo, setNextNo, opts, setOpt } from "./data.mjs";
@@ -90,7 +91,7 @@ function route() {
   if (document.body.dataset.auth !== "ok") return;
   let { name, id } = parseHash();
   if (name === "ticket" && id) { sale.start({ ticketId: id }); history_replace("#/sale"); name = "sale"; }
-  if (!["home", "sale", "customers", "customer", "receipts", "leads"].includes(name)) name = "home";
+  if (!["home", "sale", "customers", "customer", "receipts", "leads", "questions"].includes(name)) name = "home";
   // While the customer is looking at the screen, stay on the sale.
   if (document.body.dataset.view === "customer" && name !== "sale") { toast("Owner View First"); history_replace("#/sale"); name = "sale"; }
   const changed = document.body.dataset.screen !== name;
@@ -101,6 +102,7 @@ function route() {
   if (name === "customer") paintCustomer(id);
   if (name === "receipts") paintReceipts();
   if (name === "leads") openLeads();
+  if (name === "questions") openQuestions();
   if (changed) window.scrollTo(0, 0);
 }
 const history_replace = (h) => { if (location.hash !== h) window.history.replaceState(null, "", h); };

@@ -20,3 +20,13 @@ body[data-auth="ok"][data-screen="leads"] [data-screen-panel="leads"]{display:bl
 .l-bar{margin-top:1rem}
 @media (min-width:700px){.l-actions{grid-template-columns:2fr 1fr}.l-actions .l-call:only-child{grid-column:1/-1}}
 @media (max-width:699px){.o-home-leads{min-height:7rem}}
+
+body[data-auth="ok"][data-screen="questions"] [data-screen-panel="questions"]{display:block}
+@media(min-width:700px){.o-home-cards .o-home-leads{grid-column:auto}}
+#qStatus{font-size:1.25rem;font-weight:700;margin:1rem 0;color:var(--muted)}
+#qList form{padding:clamp(16px,4vw,32px);background:var(--card);box-shadow:var(--lift);border-radius:22px;margin-bottom:24px}
+#qList textarea{display:block;padding:.9rem;margin:.5rem 0 1.25rem;resize:vertical;line-height:1.35}
+#qList label{font-weight:800;font-size:1.2rem}
+#qList footer{display:flex;gap:12px;flex-wrap:wrap}
+#qList button{flex:auto}
+#qList p{margin-bottom:1rem;font-size:1.15rem}
