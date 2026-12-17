@@ -2487,8 +2487,40 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .portal-backdrop {
+  background:
+    radial-gradient(ellipse at 0 0, #726659, transparent 52%),
+    radial-gradient(ellipse at 100% 100%, #37556b, transparent 56%),
+    linear-gradient(145deg, #152f43, #071829 62%, #112b40);
+  overflow: hidden;
   pointer-events: none;
   z-index: -1;
+}
+
+.portal-backdrop img {
+  opacity: .24;
+}
+
+/* Fine concentric cuts catch the light at the edges, like a turned metal rim. */
+.portal-backdrop::before,
+.portal-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(circle at var(--origin),
+    var(--metal) 0 1px, transparent 1.5px 7px);
+  opacity: .62;
+  mask-image: radial-gradient(circle at var(--origin),
+    transparent 16%, #0003 25%, #0009 30%, #0003 31%, transparent 45%);
+}
+
+.portal-backdrop::before {
+  --origin: -12% -9%;
+  --metal: #eacb94;
+}
+
+.portal-backdrop::after {
+  --origin: 112% 109%;
+  --metal: #c2d7e4;
 }
 
 .portal .portal-close {
@@ -2497,7 +2529,8 @@ html[data-loader-state="ready"] .home-loader {
 
 .portal-card {
   background: var(--canvas);
-  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.35);
+  border-radius: 1rem;
+  box-shadow: 0 1.5rem 4rem #020e1e59, 0 0 0 1px #ffeaca59;
   padding: clamp(1.25rem, 4vw, 2.25rem) clamp(1.1rem, 4vw, 2.25rem);
 }
 
