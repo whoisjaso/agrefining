@@ -113,8 +113,7 @@ test("legacy records are filtered at read time and duplicates outside the first 
 
 test("shop details survive submission, publication and legacy public reads", async () => {
   const address = "9125 Airport Blvd., Suite B-1, Houston, TX 77061";
-  for (const detail of [address, address + ". (281) 898-2719", "9125 Airport Blvd, Suite B-1", "9125 Airport Blvd", "9125 Airport Boulevard",
-    "(281) 898-2719", "two eight one eight nine eight two seven one nine", "2818982719", "281.898.2719", "+1 281 898 2719", "1-281-898-2719",
+  for (const detail of [address, "9125 Airport Blvd, Suite B-1", "9125 Airport Blvd", "9125 Airport Boulevard",
     "agrefining.com", "dennis@agrefining.com"]) {
     const question = "Is this correct? " + detail;
     const answer = "You can reach us here: " + detail;
@@ -130,7 +129,7 @@ test("shop details survive submission, publication and legacy public reads", asy
   const legacy = server([{id:randomUUID(),status:"published",question,answer}]);
   assert.deepEqual((await legacy()).questions,[{question,answer}]);
   const mixed = "Call (281) 898-2719 or email dennis@agrefining.com.";
-  assert.equal(review(mixed + " Call me at 713-555-0142, Maria").text,mixed);
+  assert.equal(review(mixed + " Call me at 713-555-0142, Maria",{answer:true}).text,mixed);
   for (const other of ["281-898-2718", "maria@agrefining.com", "dennis@agrefining.com.example.org", "9126 Airport Blvd"]) {
     assert.equal(review(other).text,"",other);
   }
@@ -150,16 +149,21 @@ test("an answer-only edit can repair either member of an old duplicate pair", as
 });
 
 test("introductions keep the surrounding English and Spanish sentences", () => {
-  for (const [prefix,person,rest,marker] of [
-    ["My name is","John Smith","and I have silver.","[name removed]"],
-    ["This is","Maria","with a question.","[name removed]"],
-    ["I'm","John","and my chain is 14K.","[name removed]"],
-    ["Me llamo","Juan","y tengo oro.","[nombre omitido]"],
-    ["Soy","Juan","y quiero vender plata.","[nombre omitido]"]
+  for (const [input, text] of [
+    ["My name is John Smith and I have a ring", "I have a ring"],
+    ["I have a ring and my name is John Smith", "I have a ring"],
+    ["My name is Rose and I have a ring.", "I have a ring."],
+    ["my name is john smith and I have silver.", "I have silver."],
+    ["Hi! This is Maria, can you test a ring?", "Hi! Can you test a ring?"],
+    ["Do you buy gold? This is Maria", "Do you buy gold?"],
+    ["I'm John and my chain is 14K.", "My chain is 14K."],
+    ["I'm John, do you test silver?", "Do you test silver?"],
+    ["Me llamo Juan y tengo oro.", "Tengo oro."],
+    ["Soy Juan y quiero vender plata.", "Quiero vender plata."],
+    ["This is Maria", ""], ["I'm John", ""]
   ]) {
-    const draft = review("Hi! " + prefix + " " + person + " " + rest);
-    assert.deepEqual(draft,{removed:true,text:"Hi! " + prefix + " " + marker + " " + rest});
-    assert.equal(review(draft.text).removed,false);
+    assert.deepEqual(review(input),{removed:true,text},input);
+    assert.equal(review(text).removed,false);
   }
   assert.equal(review("Buy rings? thanks maria lopez").text,"Buy rings?");
   assert.equal(review("I'm looking for a quote.").removed,false);
@@ -182,4 +186,70 @@ test("spoken details, leftover words and empty visitor submissions", async () =>
     assert.deepEqual(await call({question}),{code:400,ok:false,empty:true});
   }
   assert.deepEqual((await call(null,true)).questions,[]);
+});
+
+test("placeholders cannot be published or saved in either field, even by a signed owner", async () => {
+  const call = server();
+  await call({question:"My name is John Smith and I have a ring"});
+  const [draft] = (await call(null,true)).questions;
+  assert.equal(draft.question,"I have a ring");
+  const fields = {id:draft.id,question:draft.question,answer:"Bring it in."};
+  for (const action of ["publish","edit"]) {
+    for (const field of ["question","answer"]) {
+      for (const marker of ["[name removed]","[nombre omitido]","[NAME  REMOVED]"]) {
+        const response = await call({...fields,action,[field]:fields[field]+" "+marker},true);
+        assert.equal(response.code,422);
+        assert.doesNotMatch(JSON.stringify(response),/removed|omitido/i);
+      }
+    }
+    if (action === "publish") {
+      assert.deepEqual((await call()).questions,[]);
+      assert.equal((await call({...fields,action},true)).code,200);
+    }
+  }
+  assert.deepEqual((await call()).questions,[{question:fields.question,answer:fields.answer}]);
+});
+
+test("legacy introductions are cleaned and marker-only fields do not produce public cards", async () => {
+  const rows = [
+    ["My name is [name removed] and I have a ring","Soy [nombre omitido] y compro oro."],
+    ["[name removed]", "Yes."], ["Buy coins?", "[nombre omitido]"]
+  ].map(([question,answer]) => ({id:randomUUID(),status:"published",question,answer}));
+  assert.deepEqual((await server(rows)()).questions,[{question:"I have a ring",answer:"Compro oro."}]);
+});
+
+test("capitalization alone does not make ordinary words into names", () => {
+  for (const text of ["This is American gold?", "This is Canadian silver?", "This is Mexican gold?",
+    "I'm Ready to sell", "This is Ok?", "This is It, right?", "I'm Happy with cash",
+    "This is Sterling", "This is Gold", "This is Silver", "This is Beautiful jewelry.",
+    "I'm Looking for a quote.", "This is British", "Thanks, AG Refining", "Yes. Thanks, AG Refining"]) {
+    assert.deepEqual(review(text),{text,removed:false},text);
+  }
+});
+
+test("only answers keep the shop phone, including on legacy reads", async () => {
+  assert.equal(review("Thanks, Maria Lopez. Call me at 281-898-2719",{answer:true}).text,"Call me at 281-898-2719");
+  for (const number of ["(281) 898-2719", "two eight one eight nine eight two seven one nine",
+    "2818982719", "281.898.2719", "+1 281 898 2719", "1-281-898-2719"]) {
+    const question = "Buy coins? Thanks, Maria Lopez. Call me at " + number;
+    const answer = "9125 Airport Blvd., Suite B-1, Houston, TX 77061. " + number;
+    const call = server();
+    await call({question});
+    const [draft] = (await call(null,true)).questions;
+    assert.equal(draft.question,"Buy coins?");
+    assert.equal((await call({id:draft.id,action:"publish",question,answer},true)).code,422);
+    assert.equal((await call({id:draft.id,action:"publish",question:draft.question,answer},true)).code,200);
+    const expected = [{question:draft.question,answer}];
+    assert.deepEqual((await call()).questions,expected);
+    assert.deepEqual((await server([{id:draft.id,status:"published",question,answer}])()).questions,expected);
+  }
+});
+
+test("remove bracketed email and leftover contact phrases", () => {
+  assert.equal(review("Do you buy? 713-555-0142 is my number. Thanks!").text,"Do you buy? Thanks!");
+  assert.equal(review("I live at 123 Main St. Can you pick up?").text,"Can you pick up?");
+  for (const tail of ["maria [at] example [dot] com", "713-555-0142 is my number.",
+    "I live at 123 Main St.", "Thanks, Maria Lopez. Call me at 713-555-0142"]) {
+    assert.deepEqual(review("Buy coins? " + tail),{text:"Buy coins?",removed:true},tail);
+  }
 });

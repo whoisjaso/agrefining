@@ -35,7 +35,7 @@ function card({ id, question, answer, removed }) {
     const controls = form.querySelectorAll("button, textarea");
     const payload = { ...Object.fromEntries(new FormData(form)), id, action };
     if (action === "edit" || action === "publish") {
-      const q = review(payload.question), a = review(payload.answer);
+      const q = review(payload.question), a = review(payload.answer, { answer:true });
       if (q.removed || a.removed) return fill(q.text, a.text, true);
     }
     controls.forEach(c => c.disabled = true);

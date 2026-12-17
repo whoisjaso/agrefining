@@ -11,8 +11,8 @@ const closing = /(?:^|[\s,!.?])(?:thanks(?: again| so much)?|thank you|sincerely
 const signature = /(?:\s+[-–\u2014]\s*|[–\u2014]\s*|(?<=[?!])-\s*|,\s*|\n\s*|(?<=[?!])\s+)(?:\p{Lu}[\p{L}.'’-]*)(?:\s+(?:(?:de|del|la|&|and|y)\s+)?\p{Lu}[\p{L}.'’-]*){0,3}[.!]*$/u;
 
 const shopAddress = /^9125\s+airport\s+(?:blvd|boulevard)\.?(?:,?\s+(?:suite|ste\.?|#)\s*b-?1)?(?:,?\s+houston,?\s+tx\s+77061)?$/i;
-const courtesy = /(?:^|\s+)(?:thanks|thank you|gracias|sincerely|saludos|atentamente)[.!]*$/i;
-const spokenEmail = /\b[\w.+-]+\s+at\s+[\w-]+(?:\s+dot\s+[\w-]+)+\b/gi;
+const courtesy = /(?:^|\s+)(?:thanks|thank you|gracias|sincerely|saludos|atentamente)(?:,\s*AG Refining)?[.!]*$/i;
+const spokenEmail = /\b[\w.+-]+(?:\s+at\s+|\s*\[at\]\s*)[\w-]+(?:(?:\s+dot\s+|\s*\[dot\]\s*)[\w-]+)+\b/gi;
 const digits = new Map();
 for (const words of ["zero one two three four five six seven eight nine", "cero uno dos tres cuatro cinco seis siete ocho nueve"]) {
   words.split(" ").forEach((word, i) => digits.set(word, i));
@@ -24,37 +24,72 @@ function keepShopPhone(match) {
   const number = match.toLowerCase().replace(/[a-z]+/g, word => digits.get(word) ?? "").replace(/\D/g, "");
   return /^1?2818982719$/.test(number) ? match : " ";
 }
-const introduction = /\b(my name is|this is|i['’]m|me llamo|soy)\s+/gi;
-const name = /^\p{Lu}[\p{L}'’-]+(?:[ \t]+(?!And\b|Can\b|Do\b|Is\b|What\b|Tengo\b|Quiero\b)\p{Lu}[\p{L}'’-]+){0,2}(?![\p{L}\d@])/u;
+// Older drafts used these markers. They are never valid publication text.
+const placeholder = /\[\s*(?:name\s+removed|nombre\s+omitido)\s*\]/i;
+export const hasPlaceholder = text => placeholder.test(text);
+const introduction = /\b(my name is|this is|i['’]m|me llamo|soy)[ \t]+/gi;
+const ordinary = /^(?:AG|American|Canadian|Mexican|British|Italian|German|Indian|Chinese|Spanish|French|Australian|Ready|Happy|Ok|Okay|It|That|This|The|A|An|Not|Just|Interested|Looking|Selling|Buying|Curious|Unsure|Sure|New|Old|Real|Pure|Solid|White|Yellow|Rose|Plated|Silver|Gold|Houston|Sterling|Texas|Platinum|Palladium|Oro|Plata|Listo|Lista|Feliz)\b/i;
+const capitalized = /^\p{Lu}[\p{L}'’-]+(?:[ \t]+(?!And\b|Can\b|Do\b|Is\b|What\b|Tengo\b|Quiero\b)\p{Lu}[\p{L}'’-]+){0,2}/u;
+const explicitName = /^\p{L}[\p{L}'’-]+(?:[ \t]+(?!(?:and|with|from|i|can|do|is|what|y|tengo|quiero|de|con)\b)\p{L}[\p{L}'’-]+){0,2}/iu;
 
-function hideNames(text) {
+function removeIntroductions(text) {
   let result = "", start = 0;
   for (const match of text.matchAll(introduction)) {
+    if (match.index < start) continue;
     const index = match.index + match[0].length;
-    const person = text.slice(index).match(name)?.[0];
-    if (!person || /^(?:AG|Silver|Gold|Houston|Sterling|Texas|Platinum|Palladium)\b/i.test(person)) continue;
-    result += text.slice(start, index) + (/^(me llamo|soy)$/i.test(match[1]) ? "[nombre omitido]" : "[name removed]");
-    start = index + person.length;
+    const rest = text.slice(index);
+    const marker = rest.match(placeholder);
+    const explicit = /^(my name is|me llamo)$/i.test(match[1]);
+    const person = marker?.index === 0 ? marker[0] : rest.match(explicit ? explicitName : capitalized)?.[0];
+    if (!person || (!explicit && ordinary.test(person))) continue;
+    const after = rest.slice(person.length);
+    // Ambiguous contractions need a break or a clear transition to the question.
+    if (!explicit && !person.startsWith("[") &&
+        !/^(?:$|[,;:!\n–\u2014-]|\.(?:\s|$)|\s+(?:and|y|with a question|con una pregunta)\b)/i.test(after)) continue;
+    result += text.slice(start, match.index);
+    const separator = after.match(/^[\s,;:.!?–\u2014-]*(?:(?:and|y)\s+)?/i)[0];
+    start = index + person.length + separator.length;
+    if (start === text.length) result = result.replace(/(?:\s+(?:and|y))?[,\s]+$/i, "");
+    else if (!result.trim() || /[.!?]\s*$/.test(result)) {
+      result += text[start].toUpperCase();
+      start++;
+    }
   }
-  return result + text.slice(start);
+  return (result + text.slice(start)).replaceAll(new RegExp(placeholder.source, "gi"), " ").trim();
 }
 
-function filterContacts(text) {
+function filterContacts(text, answer) {
   // Keep the ZIP and suite out of phone matching, even beside a phone number.
-  const phones = part => part.replace(phone, keepShopPhone).replace(spokenPhone, keepShopPhone);
+  const replacePhone = answer ? keepShopPhone : " ";
+  const phones = part => part.replace(phone, replacePhone).replace(spokenPhone, replacePhone);
   let result = "", start = 0;
   for (const match of text.matchAll(address)) {
     result += phones(text.slice(start, match.index));
-    result += shopAddress.test(match[0]) ? match[0] : " ";
+    if (shopAddress.test(match[0])) result += match[0];
+    else result = result.replace(/\bI live(?: at| in)?\s*$/i, "") + " ";
     start = match.index + match[0].length;
   }
   return result + phones(text.slice(start));
 }
 
-export function review(value) {
+// Inspect the sign-off before a retained shop contact line as well as at the end.
+function stripSignature(text, removed) {
+  const suffix = text.match(/\s+(?:(?:call|text|reach)(?: me| us)?(?: at)?|llámame al)\s+[\d(+].*$/i)?.[0] || "";
+  const body = suffix ? text.slice(0, -suffix.length) : text;
+  if (courtesy.test(body)) return text;
+  const cleaned = body.replace(closing, match => /^[?!.]/.test(match) ? match[0] : "")
+    .replace(signature, match => /agrefining\.com\.?$/i.test(match) ? match : "")
+    .replace(/(?:[?!]\s*|\n|,\s*|\s+[-–\u2014]\s*)\p{L}{2,}(?:\s+\p{L}{2,})?$/u, match => {
+      if (!removed && !/[-–\u2014\n]/.test(match)) return match;
+      if (ordinary.test(match.replace(/^[^\p{L}]+/u, ""))) return match;
+      return match.match(/^[?!]/)?.[0] || "";
+    });
+  return (cleaned + suffix).trim();
+}
+
+export function review(value, { answer = false } = {}) {
   const original = typeof value === "string" ? value.trim() : "";
   let text = original.normalize("NFKC").replace(/\p{Cf}/gu, "");
-  // Set aside a polite ending so it cannot be mistaken for a name.
   const ending = text.match(courtesy)?.[0] || "";
   if (ending) text = text.slice(0, -ending.length);
   let removed = false;
@@ -63,11 +98,11 @@ export function review(value) {
     const before = text;
     text = text.replace(email, m => m.toLowerCase() === "dennis@agrefining.com" ? m : " ")
       .replace(spokenEmail, " ");
-    text = hideNames(filterContacts(text).trim());
-    text = text.replace(closing, match => /^[?!.]/.test(match) ? match[0] : "")
-      .replace(signature, match => /agrefining\.com\.?$/i.test(match) ? match : "")
-      .replace(/(?:[?!]\s*|\n|,\s*|\s+[-–\u2014]\s*)\p{L}{2,}(?:\s+\p{L}{2,})?$/u, match =>
-        removed || /[-–\u2014\n]/.test(match) ? (match.match(/^[?!]/)?.[0] || "") : match);
+    text = removeIntroductions(filterContacts(text, answer).trim());
+    if (text !== before) {
+      text = text.replace(contact, "").replace(/\b(?:is my (?:phone )?number|es mi número|I live(?: at| in)?)\s*[.,]*$/i, "").trim();
+    }
+    text = stripSignature(text, removed);
     if (text === before) break;
     removed = true;
     text = text.replace(/(\.)\s+\p{Lu}[\p{L}'’-]+(?:\s+\p{Lu}[\p{L}'’-]+)?\.?$/u, "$1")

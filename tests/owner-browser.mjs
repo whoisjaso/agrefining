@@ -492,7 +492,7 @@ async function blogRun(label, viewport, mobile) {
   await page.waitForSelector('#askStatus:text("Please add your question without personal details.")');
   assert.deepEqual(errors.filter(message => !message.includes("status of 400")), []);
   errors.length = 0;
-  await page.fill("#question",question + " Call me at 713-555-0142, Maria");
+  await page.fill("#question","My name is John Smith. " + question + " Call me at 281-898-2719, Maria");
   await page.locator("#ask").evaluate(el => el.scrollIntoView({block:"center"}));
   await page.locator("#question").blur();
   await snap("ask");
@@ -512,6 +512,10 @@ async function blogRun(label, viewport, mobile) {
   await snap("questions");
   await page.click('#qList [value=publish]');
   await page.waitForSelector('#qStatus:text("Published")');
+  // Simulate a record saved by the previous placeholder-based filter.
+  const saved = [...records.values()].find(entry => entry.metadata?.status === "published");
+  saved.raw = JSON.stringify({...JSON.parse(saved.raw),
+    question:"My name is [name removed]. " + question, answer:"Soy [nombre omitido]. " + answer});
   await page.goto(base+"/blogs");
   await page.waitForSelector("#answers article");
   assert.equal(await page.textContent("#answers h3"),question);

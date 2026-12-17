@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { review, fingerprint } from "./owner/question-privacy.mjs";
+import { review, fingerprint, hasPlaceholder } from "./owner/question-privacy.mjs";
 
 // Separate namespace inside LEADS. One record per question. Only a published
 // projection can cross the public boundary, including during KV propagation.
@@ -63,11 +63,11 @@ async function list(kv, owner, tab, offset) {
   const seen = new Set();
   const questions = rows.flatMap(row => {
     if (row?.status !== status) return [];
-    const q = review(row.question), a = review(row.answer);
+    const q = review(row.question), a = review(row.answer, { answer:true });
     const fields = { question: q.text, answer: a.text };
     if (owner) return [{ id: row.id, ...fields, removed: !!row.removed || q.removed || a.removed }];
     const key = fingerprint(q.text);
-    if (!key || !a.text || seen.has(key)) return [];
+    if (!key || !a.text || hasPlaceholder(q.text) || hasPlaceholder(a.text) || seen.has(key)) return [];
     seen.add(key);
     return [fields];
   });
@@ -106,8 +106,8 @@ export async function questions(req, res, env, owner, authenticated, readBody, t
       if (action === "dismiss") return await save({ id, status: "dismissed" });
       if (action === "unpublish") return await save({ ...prior, status: "pending" });
       if (!["publish", "edit"].includes(action) || question.length > 300 || body.answer?.length > 1200) return fail(400);
-      const q = review(question), a = review(body.answer);
-      if (q.removed || a.removed) {
+      const q = review(question), a = review(body.answer, { answer:true });
+      if (q.removed || a.removed || hasPlaceholder(q.text) || hasPlaceholder(a.text)) {
         return res.status(422).json({ ok:false, question:q.text, answer:a.text });
       }
       if (!fingerprint(q.text) || !a.text || q.text.length > 300 || a.text.length > 1200) return fail(400);
