@@ -120,7 +120,9 @@ form.onsubmit = async e => {
       return;
     }
     if (response.status === 400) {
-      status.textContent = "Please enter a question of at least five characters.";
+      status.textContent = (await response.json()).empty
+        ? "Please add your question without personal details."
+        : "Please enter a question of at least five characters.";
       return;
     }
     if (!response.ok || !(await response.json()).ok) throw Error();

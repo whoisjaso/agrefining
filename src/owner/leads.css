@@ -30,3 +30,8 @@ body[data-auth="ok"][data-screen="questions"] [data-screen-panel="questions"]{di
 #qList footer{display:flex;gap:12px;flex-wrap:wrap}
 #qList button{flex:auto}
 #qList p{margin-bottom:1rem;font-size:1.15rem}
+#qTabs{display:flex;gap:10px;margin-top:1rem}
+#qTabs button{flex:1;padding-inline:8px}
+#qTabs button,#qList button,#qMore{min-height:56px}
+#qMore[hidden]{display:none}
+#qList p[data-warning]{border-left:4px solid currentColor;padding-left:12px;font-weight:700}
