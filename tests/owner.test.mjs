@@ -233,3 +233,27 @@ test("owner receipt: eight items, long dates and metal names on one Letter page"
     assert.match(output, /dennis@agrefining\.com/);
   }
 });
+
+test("receipt and assay emails share the banner and keep payment language separate", async () => {
+  const { receiptEmail } = await import("../api/receipt.js");
+  for (const ticket of [false, true]) {
+    const receiptNo = "AG-261217-ABCD";
+    const email = receiptEmail({ name: "Ruth Ames", receiptNo, total: "$142.75", ticket });
+    assert.equal((email.html.match(/<img /g) || []).length, 1);
+    assert.match(email.html, /<td bgcolor="#102a43"[^>]*><img src="https:\/\/www\.agrefining\.com\/assets\/v2\/email-header-1200x400\.jpg"[^>]*alt="AG Refining"/);
+    assert.match(email.html, /href="tel:\+12818982719"/);
+    assert.doesNotMatch(email.html, /<style|class="/);
+    for (const body of [email.html, email.text]) {
+      assert.ok(body.includes(receiptNo) && body.includes("Hello Ruth,") && body.includes("Dennis Stevens"));
+      assert.match(body, ticket ? /Your Assay Ticket/ : /Your Receipt/);
+      assert.match(body, ticket ? /assay intake ticket PDF is attached/ : /receipt PDF is attached/);
+      if (ticket) {
+        assert.match(body, /We will call with the lab result and the payout before any payment is made\./);
+        assert.doesNotMatch(body, /Amount Paid|\$142\.75/);
+      } else {
+        assert.match(body, /Amount Paid[\s\S]*\$142\.75/);
+        assert.doesNotMatch(body, /more silver|lab result/);
+      }
+    }
+  }
+});

@@ -614,9 +614,9 @@ const formUi = {
       visit: "Good. Dennis will confirm the details on the call."
     },
     doneHeading: "We've Received Your Request",
-    doneSteps: ["Dennis calls the number you gave.", "You tell him what you have.", "He sets a time for your visit or comes to you."],
+    doneThanks: "Thank you.",
+    doneNext: "Dennis will call the number you gave.",
     doneCall: "Call (281) 898-2719",
-    doneNote: "No obligation.",
     subject: (intent) => `AG Refining ${intent === "quote" ? "quote" : "pickup"} request`,
     labels: ["Name", "Business", "Phone", "Email", "Material", "Amount", "Location", "Frequency", "Preferred pickup"],
     notProvided: "Not provided"
@@ -654,9 +654,9 @@ const formUi = {
       visit: "Bien. Dennis confirma los detalles en la llamada."
     },
     doneHeading: "Recibimos Su Solicitud",
-    doneSteps: ["Dennis llama al número que nos dio.", "Usted le cuenta qué tiene.", "Él acuerda una hora para su visita o va a usted."],
+    doneThanks: "Gracias.",
+    doneNext: "Dennis le llamará al número que nos dio.",
     doneCall: "Llame al (281) 898-2719",
-    doneNote: "Sin compromiso.",
     subject: () => "Solicitud de recogida de AG Refining",
     labels: ["Nombre", "Empresa", "Teléfono", "Correo electrónico", "Material", "Cantidad", "Ubicación", "Frecuencia", "Recogida preferida"],
     notProvided: "No indicado"
@@ -830,36 +830,23 @@ function showFormDone(form, confirmation) {
   panel.className = "flow-done";
   panel.setAttribute("role", "status");
   panel.tabIndex = -1;
-  // One gold line draws across, then the heading, the steps and the button rise in after it.
-  const rule = document.createElement("span");
-  rule.className = "flow-done-rule";
-  rule.setAttribute("aria-hidden", "true");
+  const check = document.createElement("span");
+  check.className = "flow-done-check";
+  check.setAttribute("aria-hidden", "true");
   const heading = document.createElement("h3");
-  heading.textContent = matched ? matched.heading : formUi.doneHeading;
+  heading.textContent = matched?.heading || formUi.doneHeading;
   const thanks = document.createElement("p");
-  thanks.className = "flow-done-thanks";
-  thanks.textContent = matched && typeof matched.thanks === "string" ? matched.thanks : "";
-  const list = document.createElement("ol");
-  if (matched?.nextTitle) list.setAttribute("aria-label", matched.nextTitle);
-  (matched ? matched.steps : formUi.doneSteps).forEach((text) => {
-    const item = document.createElement("li");
-    item.textContent = text;
-    list.append(item);
-  });
+  thanks.textContent = matched?.thanks || formUi.doneThanks;
+  const next = document.createElement("p");
+  next.textContent = matched?.steps[0] || formUi.doneNext;
   const call = document.createElement("a");
   call.className = "button button-primary";
   call.href = "tel:+12818982719";
   call.textContent = formUi.doneCall;
-  const note = document.createElement("p");
-  note.className = "flow-reassure";
-  note.textContent = formUi.doneNote;
-  panel.append(rule, heading, ...(thanks.textContent ? [thanks] : []), list, call, note);
-  const bar = form.querySelector("[data-flow-bar]");
-  if (bar) bar.style.setProperty("--flow-fill", "1");
-  form.querySelector("[data-flow-progress]")?.setAttribute("aria-valuenow", "100");
+  panel.append(check, heading, thanks, next, call);
   form.dataset.flowDone = "true";
   clearFlowStore();
-  form.querySelectorAll(".flow-step, [data-flow-nav], [data-flow-affirm]").forEach((element) => { element.hidden = true; });
+  form.querySelectorAll(".flow-step, [data-flow-nav], [data-flow-affirm], [data-flow-progress]").forEach((element) => { element.hidden = true; });
   // The card has its own call button; the "Or call" link under the form would be a second one.
   document.querySelectorAll(".flow-call").forEach((element) => { element.hidden = true; });
   form.append(panel);

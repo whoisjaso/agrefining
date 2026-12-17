@@ -71,8 +71,8 @@ test("with email off, a finished request is saved and the visitor gets the match
 test("the Spanish success screen is Spanish and matched to the answers", async () => {
   const response = await call({ LEADS: fakeKv() }, { body: lead({ locale: "es", location: "Dennis comes to me", business: "Clinica Sur" }) });
   assert.equal(response.payload.confirmation.heading, "Recibimos Su Solicitud");
-  assert.match(response.payload.confirmation.thanks, /^Gracias, Maria\. Clinica Sur/);
-  assert.ok(response.payload.confirmation.steps.some((line) => /Dennis vaya/.test(line)));
+  assert.match(response.payload.confirmation.thanks, /^Gracias, Maria\.$/);
+  assert.deepEqual(response.payload.confirmation.steps, ["Dennis le llamará al (281) 555-0144."]);
   assert.match(response.payload.confirmation.call, /\(281\) 898-2719/);
 });
 
@@ -170,16 +170,17 @@ test("a retry of the same request keeps one record and its sent mark", async () 
 
 test("the success lines use the reviewed wording in both languages", async () => {
   const en = await call({ LEADS: fakeKv() }, { body: lead() });
-  assert.ok(en.payload.confirmation.steps.includes("In most cases, we can weigh and pay you in one visit."));
-  assert.doesNotMatch(en.body, /transaction/);
   const es = await call({ LEADS: fakeKv() }, { body: lead({ locale: "es" }) });
-  assert.ok(es.payload.confirmation.steps.includes("Usted planea llevarlo a la tienda. Por favor llame antes de venir."));
-  assert.doesNotMatch(es.body, /antes de visitar/);
   const { confirmationContent } = await import("../api/leads.js");
-  const mail = confirmationContent({ ...lead({ locale: "es" }), pickup_window: "any" });
-  assert.match(mail.text, /Por favor llame antes de venir\./);
-  assert.doesNotMatch(mail.text, /antes de visitar/i);
-  assert.match(confirmationContent({ ...lead(), pickup_window: "any" }).text, /In most cases, we can weigh and pay you in one visit\./);
+  for (const [response, locale, line] of [
+    [en, "en", "Dennis will call you at (281) 555-0144."],
+    [es, "es", "Dennis le llamará al (281) 555-0144."]
+  ]) {
+    assert.deepEqual(response.payload.confirmation.steps, [line]);
+    const mail = confirmationContent({ ...lead({ locale }), pickup_window: "any" });
+    assert.ok(mail.text.includes(line) && mail.html.includes(line));
+    assert.doesNotMatch(response.body + mail.text, /transaction|antes de visitar|guarantee|garantizado/i);
+  }
 });
 
 test("an unfinished request is saved, updated in place, and becomes the finished one", async () => {
