@@ -112,18 +112,21 @@ export async function questions(req, res, env, owner, authenticated, readBody, t
       }
       if (!fingerprint(q.text) || !a.text || q.text.length > 300 || a.text.length > 1200) return fail(400);
       const hash = digest(q.text);
+      const row = { id, question:q.text, answer:a.text, status:"published" };
+      if (action === "edit" && q.text === review(prior.question).text) return await save(row, hash);
       if (publishing.has(hash)) return fail(409);
       publishing.add(hash);
       try {
         if (await duplicate(kv, id, hash)) return res.status(409).json({ ok:false, duplicate:true });
-        return await save({ id, question:q.text, answer:a.text, status:"published" }, hash);
+        return await save(row, hash);
       } finally {
         publishing.delete(hash);
       }
     }
     if (question.length < 5 || question.length > 300) return fail(400);
-    if (!await allowed(kv, req)) return fail(429);
     const draft = review(question);
+    if (!fingerprint(draft.text)) return res.status(400).json({ ok:false, empty:true });
+    if (!await allowed(kv, req)) return fail(429);
     return await save({ id: randomUUID(), question: draft.text, removed: draft.removed, status: "pending" });
   } catch {
     return fail(503);

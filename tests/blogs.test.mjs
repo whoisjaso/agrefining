@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { review } from "../src/owner/question-privacy.mjs";
 import { deal, count, advance } from "../src/rounds.js";
 import leads from "../api/leads.js";
 import { sign } from "../api/owner.js";
@@ -79,7 +80,7 @@ test("clean drafts and require review again if either field changes to include p
   assert.equal(draft.removed, true);
   const payload = {id:draft.id, action:"publish", question, answer:"Yes."};
   for (const detail of ["+1 (713) 555-0142", "maria+ring@example.org", "123 West Main St., Apt 2, Houston TX 77001", "Call me at 713-555-0142. Maria",
-    "9125 Airport Blvd, Suite B-1", "Thanks, Maria Jones", "\u2014 María López", "Gracias, José", "Calle Mayor 123", "\nMaria"]) {
+    "123 Main St, Suite B-1", "Thanks, Maria Jones", "\u2014 María López", "Gracias, José", "Calle Mayor 123", "\nMaria"]) {
     const result = await call({...payload, question:question+" "+detail, answer:"Yes. "+detail},true);
     assert.equal(result.code,422,detail);
     assert.equal(result.question,question,detail);
@@ -108,4 +109,77 @@ test("legacy records are filtered at read time and duplicates outside the first 
   assert.equal((await call(publish,true)).code,409);
   assert.equal((await call({id:edit.id,action:"unpublish"},true)).code,200);
   assert.equal((await call(publish,true)).code,200);
+});
+
+test("shop details survive submission, publication and legacy public reads", async () => {
+  const address = "9125 Airport Blvd., Suite B-1, Houston, TX 77061";
+  for (const detail of [address, address + ". (281) 898-2719", "9125 Airport Blvd, Suite B-1", "9125 Airport Blvd", "9125 Airport Boulevard",
+    "(281) 898-2719", "two eight one eight nine eight two seven one nine", "2818982719", "281.898.2719", "+1 281 898 2719", "1-281-898-2719",
+    "agrefining.com", "dennis@agrefining.com"]) {
+    const question = "Is this correct? " + detail;
+    const answer = "You can reach us here: " + detail;
+    const call = server();
+    await call({question});
+    const [draft] = (await call(null,true)).questions;
+    assert.deepEqual(draft,{id:draft.id,question,answer:"",removed:false});
+    assert.equal((await call({id:draft.id,action:"publish",question,answer},true)).code,200);
+    assert.deepEqual((await call()).questions,[{question,answer}]);
+  }
+  const answer = "We buy at our shop at 9125 Airport Blvd.";
+  const question = "Do you buy silver?";
+  const legacy = server([{id:randomUUID(),status:"published",question,answer}]);
+  assert.deepEqual((await legacy()).questions,[{question,answer}]);
+  const mixed = "Call (281) 898-2719 or email dennis@agrefining.com.";
+  assert.equal(review(mixed + " Call me at 713-555-0142, Maria").text,mixed);
+  for (const other of ["281-898-2718", "maria@agrefining.com", "dennis@agrefining.com.example.org", "9126 Airport Blvd"]) {
+    assert.equal(review(other).text,"",other);
+  }
+});
+
+test("an answer-only edit can repair either member of an old duplicate pair", async () => {
+  const rows = ["Do you buy gold?", "DO YOU BUY GOLD!", "Do you buy coins?"].map(question =>
+    ({id:randomUUID(),status:"published",question,answer:"Old answer."}));
+  const call = server(rows);
+  for (const row of rows.slice(0,2)) {
+    const edit = {...row,action:"edit",answer:"New answer."};
+    assert.equal((await call(edit,true)).code,200);
+    assert.equal((await call({...edit,question:rows[2].question},true)).duplicate,true);
+  }
+  const saved = (await call(null,true,true,{list:"published"})).questions;
+  assert.equal(saved.filter(q => q.answer === "New answer.").length,2);
+});
+
+test("introductions keep the surrounding English and Spanish sentences", () => {
+  for (const [prefix,person,rest,marker] of [
+    ["My name is","John Smith","and I have silver.","[name removed]"],
+    ["This is","Maria","with a question.","[name removed]"],
+    ["I'm","John","and my chain is 14K.","[name removed]"],
+    ["Me llamo","Juan","y tengo oro.","[nombre omitido]"],
+    ["Soy","Juan","y quiero vender plata.","[nombre omitido]"]
+  ]) {
+    const draft = review("Hi! " + prefix + " " + person + " " + rest);
+    assert.deepEqual(draft,{removed:true,text:"Hi! " + prefix + " " + marker + " " + rest});
+    assert.equal(review(draft.text).removed,false);
+  }
+  assert.equal(review("Buy rings? thanks maria lopez").text,"Buy rings?");
+  assert.equal(review("I'm looking for a quote.").removed,false);
+});
+
+test("plain closings are not signatures", () => {
+  for (const ending of ["Thanks!", "Gracias.", "Sincerely"]) {
+    for (const text of [ending,"Do you buy gold? " + ending]) assert.deepEqual(review(text),{text,removed:false});
+  }
+});
+
+test("spoken details, leftover words and empty visitor submissions", async () => {
+  assert.equal(review("Buy coins? Call me at five five five one two three four").text,"Buy coins?");
+  assert.equal(review("Buy coins? Email me at maria at gmail dot com").text,"Buy coins?");
+  assert.equal(review("Can I go to 123 Main St to sell?").text,"Can I go to sell?");
+  assert.equal(review("We buy at our shop at 123 Main St.").text,"We buy at our shop");
+  assert.equal(review("Do you buy coins?, maria@example.org").text,"Do you buy coins?");
+  const call = server();
+  for (const question of ["Call me at 713-555-0142, Maria","maria at gmail dot com","five five five one two three four"]) {
+    assert.deepEqual(await call({question}),{code:400,ok:false,empty:true});
+  }
+  assert.deepEqual((await call(null,true)).questions,[]);
 });

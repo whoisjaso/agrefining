@@ -485,6 +485,13 @@ async function blogRun(label, viewport, mobile) {
   assert.match(await page.textContent("#prompt"),/3,600/);
   await page.click('.journal a');
   const question = "How can I tell if my silverware is plated?";
+  await page.fill("#question","Call me at 713-555-0142, Maria");
+  const rejected = page.waitForResponse(r => r.url().includes("view=questions") && r.request().method() === "POST");
+  await page.click("#askForm button");
+  assert.equal((await rejected).status(),400);
+  await page.waitForSelector('#askStatus:text("Please add your question without personal details.")');
+  assert.deepEqual(errors.filter(message => !message.includes("status of 400")), []);
+  errors.length = 0;
   await page.fill("#question",question + " Call me at 713-555-0142, Maria");
   await page.locator("#ask").evaluate(el => el.scrollIntoView({block:"center"}));
   await page.locator("#question").blur();
