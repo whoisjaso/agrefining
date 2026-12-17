@@ -113,8 +113,13 @@
 
 <main class="o-screen" data-screen-panel="questions" aria-labelledby="qTitle">
   <h1 id="qTitle">Questions</h1>
+  <div id="qTabs" role="group" aria-label="Show Questions">
+    <button class="o-btn" value="pending" aria-pressed="true">Pending</button>
+    <button class="o-btn" value="published" aria-pressed="false">Published</button>
+  </div>
   <p id="qStatus" role="status"></p>
   <div id="qList"></div>
+  <button class="o-btn o-btn-quiet" id="qMore" hidden>Show More</button>
 </main>
 
 <!-- Leads: requests from the website, newest first. Painted by leads.mjs. -->

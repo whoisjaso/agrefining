@@ -485,7 +485,7 @@ async function blogRun(label, viewport, mobile) {
   assert.match(await page.textContent("#prompt"),/3,600/);
   await page.click('.journal a');
   const question = "How can I tell if my silverware is plated?";
-  await page.fill("#question",question);
+  await page.fill("#question",question + " Call me at 713-555-0142, Maria");
   await page.locator("#ask").evaluate(el => el.scrollIntoView({block:"center"}));
   await page.locator("#question").blur();
   await snap("ask");
@@ -494,7 +494,12 @@ async function blogRun(label, viewport, mobile) {
   await signIn(page);
   await page.click('a[href="#/questions"]');
   const answer = "Check the back of the handle. EPNS points to silver plate. A 925 mark suggests sterling. Testing helps confirm it.";
-  await page.fill('#qList [name=answer]',answer);
+  await page.waitForSelector("#qList [data-warning]");
+  assert.equal(await page.inputValue("#qList [name=question]"), question);
+  await page.fill('#qList [name=answer]',answer + " Email me at maria@example.com");
+  await page.click('#qList [value=publish]');
+  await page.waitForFunction(() => document.querySelector("#qList [name=answer]")?.value.endsWith("confirm it."));
+  assert.equal(await page.inputValue("#qList [name=answer]"), answer);
   await page.locator("#qList textarea").first().evaluate(el => el.blur());
   await page.evaluate(() => {document.activeElement.blur();window.scrollTo(0,0);});
   await snap("questions");
@@ -504,6 +509,22 @@ async function blogRun(label, viewport, mobile) {
   await page.waitForSelector("#answers article");
   assert.equal(await page.textContent("#answers h3"),question);
   assert.equal(await page.textContent("#answers p"),answer);
+  const faq = await page.$$eval('script[type="application/ld+json"]', scripts =>
+    scripts.map(s => JSON.parse(s.textContent)).find(s => s["@type"] === "FAQPage"));
+  assert.deepEqual(faq.mainEntity, [{"@type":"Question",name:question,acceptedAnswer:{"@type":"Answer",text:answer}}]);
+  await page.goto(base + "/owner#/questions");
+  await page.click('#qTabs [value=published]');
+  await page.fill('#qList [name=answer]', "Look for EPNS.");
+  await page.click('#qList [value=edit]');
+  await page.waitForSelector('#qList p:text("Changes Saved")');
+  page.once("dialog", dialog => dialog.accept());
+  await page.click('#qList [value=unpublish]');
+  await page.waitForSelector('#qStatus:text("Moved to Pending")');
+  await page.click('#qTabs [value=pending]');
+  await page.waitForSelector('#qList [name=answer]');
+  assert.equal(await page.inputValue('#qList [name=answer]'), "Look for EPNS.");
+  const response = await page.request.get(base + "/api/leads?view=questions");
+  assert.deepEqual((await response.json()).questions, []);
   assert.deepEqual(errors,[]);
   await context.close();
   console.log(label+" blog: ok");

@@ -771,7 +771,7 @@ export default async function handler(req, res, { env = process.env } = {}) {
     const owner = view === "owner-questions";
     let authenticated = false;
     try { authenticated = owner && ownerSession(readCookie(req.headers?.cookie), env); } catch { /* invalid cookie */ }
-    return questions(req, res, env, owner, authenticated, readBody);
+    return questions(req, res, env, owner, authenticated, readBody, queryValue(req, "list"), queryValue(req, "offset"));
   }
   const queryLocale = normalizeLocale(queryValue(req, "lang"));
 
