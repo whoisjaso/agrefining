@@ -127,3 +127,7 @@
   .notes details p {font-size:.96rem}
   .scoreline {min-height:62px}
 }
+@media(prefers-reduced-motion:reduce) {
+  /* Override the site-wide 0.01ms reset so SVG paint changes are synchronous. */
+  .refinery .metal-art *,.refinery .quiz-flow * {transition:none!important;animation:none!important}
+}
