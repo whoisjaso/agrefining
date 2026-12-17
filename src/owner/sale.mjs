@@ -182,8 +182,8 @@ const metalLabel = (id) => (id === "coins" ? "Coins" : metalById(id)?.label || "
 function metalPage() {
   const d = S.draft;
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${S.editing >= 0 && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
-    bar: backAct("cancel-item", S.items.length || S.editing >= 0 ? "Back" : "Cancel") };
+    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
+    bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
 function purityPage() {
   const d = S.draft;
@@ -197,7 +197,7 @@ function purityPage() {
       <div class="o-inline"><input class="o-input" id="silverFine" inputmode="decimal" placeholder=".875" value="${esc(custom)}" autocomplete="off" required>
       <button class="o-btn o-btn-primary" type="submit" ${custom ? "" : "disabled"}>Next</button></div>
     </form>` : ""}`,
-    bar: back(S.editing >= 0 && S.ticketId ? "items" : "metal") };
+    bar: back(isEditing() && S.ticketId ? "items" : "metal") };
 }
 function coinPage() {
   const d = S.draft;
@@ -273,9 +273,10 @@ const draftItem = () => { const d = S.draft;
   return { metal: d.tab === "coins" ? coinById(d.coin)?.metal || "silver" : d.tab, purity: d.tab === "coins" || d.tbd ? null : d.purity, coin: d.tab === "coins" && !d.tbd ? d.coin : null,
     count: d.coin && d.count ? Number(d.count) || 0 : 0, description: d.description.trim(), tbd: d.tbd, amount: String(d.amount).trim(), unit: d.unit }; };
 const itemValid = (i) => toGrams(i.amount, i.unit) > 0 && (i.tbd || !!i.purity || !!i.coin);
+const isEditing = () => Number.isInteger(S.editing) && S.editing >= 0 && S.editing < S.items.length;
 function openItem(index = -1) {
   S.editing = index;
-  if (index >= 0) { const it = S.items[index];
+  if (isEditing()) { const it = S.items[index];
     S.draft = { tab: it.coin ? "coins" : it.metal, purity: it.purity, coin: it.coin, count: it.count ? String(it.count) : "", description: it.description || "", tbd: !!it.tbd, amount: it.amount, unit: it.unit, pad: "amount" };
     if (S.ticketId && it.tbd) S.draft.tbd = false;           // reopened ticket: he is here to set the purity
     return go(S.draft.tab === "coins" ? "coin" : "purity");
@@ -316,7 +317,7 @@ function pickCoin(id) {
 }
 function saveItem() {
   const item = draftItem(); if (!itemValid(item)) return;
-  const editing = S.editing >= 0;
+  const editing = isEditing();
   if (editing) S.items[S.editing] = item; else S.items.push(item);
   S.editing = null; done(editing ? "Item Saved" : "Item Added", [10, 40, 10]); go(editing ? "items" : "more");
 }
@@ -402,7 +403,7 @@ function pay(method) {
   const r = {
     no: S.no || takeNo(), at: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer",
     business: c?.business || "", phone: c?.phone || "", email: c?.email || "", paidBy: method, paid: true,
-    lines: t.lines.map((l) => ({ ...describeItem(l.item), amount: l.pay })), total: t.pay,
+    lines: t.lines.map((l) => ({ ...describeItem(l.item), metal: l.item.metal, amount: l.pay })), total: t.pay,
     prices: Object.fromEntries(used.map((m) => [m, S.lock.prices[m]])), pricesAt: S.lock.at, signature: null,
     private: { value: t.value, margin: t.margin, pct: S.pct }          // Owner View only, never printed
   };
@@ -439,7 +440,7 @@ function saveTicket() {
 }
 export function ticketRecord(t) { const c = book.get(t.customerId);
   return { ticket: true, ticketId: t.id, no: t.no, at: t.at, customerId: t.customerId, customer: c ? fullName(c) : t.customer, business: c?.business || "", phone: c?.phone || "", email: c?.email || "",
-    lines: t.items.map((i) => ({ ...describeItem(i), amount: 0 })), total: 0, signature: t.signature || null, signedAt: t.signedAt || null }; }
+    lines: t.items.map((i) => ({ ...describeItem(i), metal: i.metal, amount: 0 })), total: 0, signature: t.signature || null, signedAt: t.signedAt || null }; }
 function savedPage() {
   const r = S.saved, firstDone = S.printed || S.emailed;
   return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved for Lab</h1>
@@ -506,7 +507,7 @@ document.addEventListener("click", (e) => {
     case "add-item": return openItem(-1);
     case "no-more": return noMore();
     case "back-items": return go("more");
-    case "cancel-item": { const was = S.editing; S.editing = null; return was >= 0 ? go("items") : S.items.length ? go("more") : (S.customerId = null, go("customer")); }
+    case "cancel-item": { const wasEditing = isEditing(); S.editing = null; return wasEditing ? go("items") : S.items.length ? go("more") : (S.customerId = null, go("customer")); }
     case "details-next": done("Described"); return go("weight");
     case "save-item": return saveItem();
     case "to-pay": lockPrices(); done("Items Ready"); return go("pct");
