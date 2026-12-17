@@ -155,10 +155,16 @@ test("the permanent hero poster decodes at its first-paint dimensions within bud
   assert.ok(statSync(path).size <= 300 * 1024, `${name} exceeds the 300 KiB first-paint budget`);
 });
 
-test("build output keeps authoring state private and retains the 61-document route contract", () => {
+test("build output keeps authoring state private and includes the blog among 62 indexable pages", () => {
   const files = walk(dist);
   const html = files.filter((path) => path.endsWith(".html") && !isPrivateApp(path));
-  assert.equal(html.length, 61);
+  const noindex = path => /<meta name="robots" content="noindex/i.test(readFileSync(path, "utf8"));
+  const indexable = html.filter(path => !noindex(path));
+  assert.equal(indexable.length, 62);
+  assert.ok(indexable.includes(join(dist, "blogs", "index.html")));
+  assert.deepEqual(html.filter(noindex).map(path => relative(dist, path).replaceAll("\\", "/")).sort(),
+    ["404.html", "account/index.html", "resenas/index.html", "reviews/index.html", "sell/index.html", "vender/index.html"]);
+  assert.ok(noindex(join(dist, "owner", "index.html")));
   assert.ok(existsSync(join(root, "assets", "material-masters")), "committed source masters must remain available to authors");
   assert.equal(existsSync(join(dist, "assets", "material-masters")), false, "source masters must not be published");
 
