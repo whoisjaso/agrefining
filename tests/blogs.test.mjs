@@ -253,3 +253,69 @@ test("remove bracketed email and leftover contact phrases", () => {
     assert.deepEqual(review("Buy coins? " + tail),{text:"Buy coins?",removed:true},tail);
   }
 });
+
+test("shop phone and address survive together in either order through publish, edit and public reads", async () => {
+  const question = "How do I visit the shop?";
+  const call = server();
+  await call({question});
+  const [{id}] = (await call(null,true)).questions;
+  let action = "publish";
+  for (const phone of ["(281) 898-2719", "281-898-2719", "281 898 2719", "+1 281.898.2719"]) {
+    for (const answer of [
+      "Call us at " + phone + " or visit 9125 Airport Blvd.",
+      "Call us at " + phone + " and visit 9125 Airport Blvd.",
+      "Call us at " + phone + " or come to 9125 Airport Blvd, Suite B-1",
+      "Visit 9125 Airport Blvd. or call us at " + phone + "."
+    ]) {
+      assert.deepEqual(review(answer,{answer:true}),{text:answer,removed:false});
+      assert.equal((await call({id,action,question,answer},true)).code,200,answer);
+      assert.deepEqual((await call()).questions,[{question,answer}]);
+      action = "edit";
+    }
+  }
+  const privateText = "Call me at 713-555-0142 or visit 123 Main St.";
+  assert.doesNotMatch(review(privateText,{answer:true}).text,/713|555|0142|123|Main/);
+});
+
+test("ordinary descriptions after ambiguous introductions survive commas and sentence endings", async () => {
+  for (const text of ["This is Cool", "This is Nice", "This is Awesome", "I'm Good, thanks",
+    "This is Weird, right?", "This is Fine, but is it real?", "This is Urgent", "I'm Sorry",
+    "This is Heavy", "This is Broken", "This is Great", "This is Mine", "This is Beautiful",
+    "I'm Excited, can I visit?"]) {
+    assert.deepEqual(review(text),{text,removed:false},text);
+    const call = server();
+    assert.equal((await call({question:text})).code,200);
+    assert.equal((await call(null,true)).questions[0].question,text);
+  }
+});
+
+test("describing where a name appears is not an introduction", () => {
+  for (const text of ["My name is on the back of the ring, is that a hallmark?",
+    "My name is engraved on it, is that bad?", "My name is on it",
+    "My name is written inside.", "My name is stamped on the clasp.",
+    "My name is etched in the metal.", "My name is inscribed on the band."]) {
+    assert.deepEqual(review(text),{text,removed:false},text);
+  }
+});
+
+test("greetings and contact cleanup keep the remaining words in both languages", () => {
+  for (const [input,text] of [
+    ["Hi Dennis, this is Carlos. Do you buy gold chains?", "Hi Dennis, do you buy gold chains?"],
+    ["Hola, me llamo juan y tengo plata", "Hola, tengo plata"],
+    ["Email me at maria(at)example(dot)com about my coins", "Email me about my coins"],
+    ["Do you buy? Call me at 713-555-0142 or email me at maria(at)example(dot)com", "Do you buy?"],
+    ["Buy rings? Call me at 713-555-0142 or maria@example.com", "Buy rings?"],
+    ["Buy coins? maria(at)example(dot)com", "Buy coins?"]
+  ]) {
+    assert.deepEqual(review(input),{text,removed:true},input);
+    assert.deepEqual(review(text),{text,removed:false});
+  }
+});
+
+test("additional name labels, lowercase introductions and hometown phrases are removed", () => {
+  for (const intro of ["My name's John", "Name: John Smith", "John Smith here", "this is maria",
+    "I'm john", "soy maria", "this is John Smith from Pasadena"]) {
+    assert.deepEqual(review(intro),{text:"",removed:true},intro);
+    assert.equal(review(intro + ". Do you buy gold?").text,"Do you buy gold?",intro);
+  }
+});
