@@ -52,10 +52,14 @@
 .notes p {margin-bottom:20px}
 .notes nav {justify-content:start;flex-wrap:wrap;margin-top:32px;gap:24px}
 @media(prefers-reduced-motion:no-preference){
-  .dial img {animation:float-piece 4s ease-in-out 1}
-  #reveal {animation:answer .32s ease-out}
-  @keyframes float-piece {50%{transform:translateY(-5px) rotate(3deg)}}
-  @keyframes answer {from{opacity:0;transform:translateY(7px)}}
+  .track {transition:width .34s ease-out}
+  #reveal {animation:bench-in .28s ease-out}
+  @keyframes bench-in {from{opacity:0;transform:translateY(6px)}}
+}
+@media(min-width:701px){
+  .play {align-items:start}
+  .dial {margin-block:0}
+  .challenge {padding-top:clamp(12px,2vw,30px)}
 }
 @media(max-width:700px){
   .journal {display:block;margin-bottom:18px}
@@ -65,25 +69,24 @@
   .scoreline {font-size:.73rem;padding:15px 0;gap:6px}
   .play,#ask {display:grid;grid-template-columns:1fr;gap:26px}
   .play {padding:18px 0 25px;min-height:0}
-  .dial {width:clamp(140px,43vw,200px)}
+  .dial {width:clamp(120px,36vw,164px)}
   .dial span {font-size:.73rem;padding:4px 12px}
-  #prompt {font-size:1.78rem}
+  #prompt {font-size:clamp(1.45rem,6.6vw,1.78rem)}
   #choices {margin-top:18px;gap:8px}
   .after {font-size:.88rem}
 }
 .refinery h1 {max-width:none}
 .refinery #reveal:focus,.refinery #prompt:focus {outline:none}
-.refinery #next {scroll-margin:100px}
+.refinery #next {scroll-margin-block:100px 96px}
+@media(prefers-reduced-motion:reduce){#choices button {transition:none}}
 #reveal:before {content:"Dennis Explains";color:#f8f6ef;font:700 .75rem var(--sans);letter-spacing:.08em;display:block;margin-bottom:6px}
 @media(hover:hover){#choices button:hover{background:#ffffff22}}
 #choices button {touch-action:manipulation}
-#bench:has(#reveal:not([hidden])) #prompt {font-size:clamp(1.55rem,3vw,2.2rem)}
 
 @media(max-width:700px) {
   .refinery h1 {font-size:clamp(2rem,9vw,3rem)}
   .journal a {min-height:44px}
   .journal {margin-bottom:6px}
-  #bench:has(#reveal:not([hidden])) .dial {width:120px}
   #askForm textarea {min-height:100px}
   .refinery #why {font-size:.96rem}
 }
