@@ -1,0 +1,89 @@
+.refinery {max-width:1120px;padding-block:clamp(26px,4vw,56px) 100px;color:var(--navy)}
+.refinery [hidden] {display:none!important}
+.refinery :is(h1,h2,h3,p) {margin:0;letter-spacing:normal;line-height:1.1}
+.refinery :is(h1,h2,h3) {font-family:var(--serif);font-weight:410;letter-spacing:-.035em}
+.refinery h1 {font-size:clamp(2.5rem,6vw,5.2rem)}
+.refinery h2 {font-size:clamp(2.1rem,4vw,3.5rem)}
+.refinery p {line-height:1.6;font-size:1rem;max-width:55ch}
+.refinery .eyebrow,.scoreline b {font:750 .74rem/1.4 var(--sans);letter-spacing:.13em;text-transform:uppercase}
+.refinery .eyebrow {margin-bottom:12px;color:#805822}
+.journal,.scoreline,.after,.notes nav {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.journal {margin-bottom:24px}
+.journal a,.notes a {font-weight:750;text-underline-offset:5px}
+#bench {background:radial-gradient(ellipse at 22% 48%,#2e5068,transparent 47%),linear-gradient(120deg,#122e46,#081e33);color:#fffaf1;border-radius:26px;overflow:hidden;box-shadow:var(--shadow-soft);scroll-margin:110px;padding:0 clamp(22px,4vw,48px);position:relative}
+.scoreline {border-bottom:1px solid #ffffff35;padding:22px 0;font-size:.88rem;font-weight:650}
+.scoreline b {white-space:pre-wrap;color:#f4cf8e}
+.scoreline span {text-align:right}
+.play {display:grid;grid-template-columns:40% 1fr;gap:6%;align-items:center;min-height:395px;padding:36px 0}
+.dial {display:grid;position:relative;place-items:center;width:min(100%,320px);aspect-ratio:1;margin:auto;border-radius:50%;border:1px solid #eac48255;background:radial-gradient(circle,#ffffff0a 60%,#102a4350 61%)}
+.dial:before {content:"";position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(#ecc78199 0 .35deg,transparent .35deg 5deg);mask:radial-gradient(circle,transparent 66%,black 67%);-webkit-mask:radial-gradient(circle,transparent 66%,black 67%)}
+.dial img {width:82%;height:auto;filter:drop-shadow(0 12px 10px #05101b88)}
+.dial span {position:absolute;bottom:-8px;background:#f9e1b3;color:#152d40;border-radius:30px;padding:6px 16px;font-weight:800;letter-spacing:.08em;font-size:.88rem}
+#prompt {color:inherit;font-size:clamp(2rem,3.6vw,3.15rem);text-wrap:balance}
+#choices {display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.refinery button,.after a {cursor:pointer;border-radius:100px;background:var(--navy);color:white;font:750 1rem var(--sans);padding:12px 22px;min-height:52px;border:0;text-decoration:none}
+#choices button {flex:auto;background:#ffffff09;border:1px solid #ffffff80;padding:10px 14px;transition:background .2s}
+#choices button:focus-visible,#next {background:#fae0ad;color:#122b41}
+.refinery :focus-visible {outline:3px solid #ba8337;outline-offset:4px}
+#bench button:focus-visible {outline-color:white}
+#reveal {margin-top:18px}
+#reveal strong {color:#f6d59c;font-size:1.25rem}
+#reveal p {color:#f6f5ef;margin-top:7px}
+#badge:empty,#askStatus:empty {display:none}
+#next {margin-top:18px}
+.track {position:absolute;bottom:0;left:0;height:4px;background:#ecc884}
+.after {justify-content:flex-end;margin-top:18px;font-weight:650}
+#ask,.notes,#answers {margin-top:clamp(48px,7vw,86px);scroll-margin-top:108px}
+#ask {display:grid;grid-template-columns: .85fr 1.15fr;gap:8%}
+#ask h2,.notes h2,#answers h2 {margin-bottom:18px}
+#askForm {background:var(--paper);padding:clamp(20px,3vw,34px);border-radius:22px;border:1px solid var(--line)}
+#askForm label {font-weight:800}
+#askForm textarea {display:block;background:white;border:1px solid var(--line-strong);color:inherit;padding:14px;font:500 1rem/1.5 var(--sans);width:100%;margin:12px 0;border-radius:12px;resize:vertical}
+#privacy {font-size:.9rem;margin-bottom:18px}
+#askStatus {margin-top:14px;font-weight:750}
+#answers div {display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}
+#answers article {border:1px solid var(--line);border-radius:18px;background:var(--paper);padding:26px;overflow-wrap:anywhere}
+#answers h3 {font-size:1.7rem;margin-bottom:12px}
+.notes details {border-top:1px solid var(--line-strong)}
+.notes summary {display:flex;align-items:center;gap:20px;cursor:pointer;padding:23px 0;font:470 clamp(1.4rem,3vw,2rem)/1.2 var(--serif)}
+.notes summary span {font:700 .88rem var(--sans);color:#805822}
+.notes summary:after {content:"+";margin-left:auto}
+.notes details[open] summary:after {content:"−"}
+.notes p {margin-bottom:20px}
+.notes nav {justify-content:start;flex-wrap:wrap;margin-top:32px;gap:24px}
+@media(prefers-reduced-motion:no-preference){
+  .dial img {animation:float-piece 4s ease-in-out 1}
+  #reveal {animation:answer .32s ease-out}
+  @keyframes float-piece {50%{transform:translateY(-5px) rotate(3deg)}}
+  @keyframes answer {from{opacity:0;transform:translateY(7px)}}
+}
+@media(max-width:700px){
+  .journal {display:block;margin-bottom:18px}
+  .journal a {display:inline-block;padding:10px 0 4px}
+  .refinery .eyebrow,.scoreline b {font-size:.66rem;letter-spacing:.08em}
+  #bench {padding-inline:18px;border-radius:20px}
+  .scoreline {font-size:.73rem;padding:15px 0;gap:6px}
+  .play,#ask {display:grid;grid-template-columns:1fr;gap:26px}
+  .play {padding:18px 0 25px;min-height:0}
+  .dial {width:clamp(140px,43vw,200px)}
+  .dial span {font-size:.73rem;padding:4px 12px}
+  #prompt {font-size:1.78rem}
+  #choices {margin-top:18px;gap:8px}
+  .after {font-size:.88rem}
+}
+.refinery h1 {max-width:none}
+.refinery #reveal:focus,.refinery #prompt:focus {outline:none}
+.refinery #next {scroll-margin:100px}
+#reveal:before {content:"Dennis Explains";color:#f8f6ef;font:700 .75rem var(--sans);letter-spacing:.08em;display:block;margin-bottom:6px}
+@media(hover:hover){#choices button:hover{background:#ffffff22}}
+#choices button {touch-action:manipulation}
+#bench:has(#reveal:not([hidden])) #prompt {font-size:clamp(1.55rem,3vw,2.2rem)}
+
+@media(max-width:700px) {
+  .refinery h1 {font-size:clamp(2rem,9vw,3rem)}
+  .journal a {min-height:44px}
+  .journal {margin-bottom:6px}
+  #bench:has(#reveal:not([hidden])) .dial {width:120px}
+  #askForm textarea {min-height:100px}
+  .refinery #why {font-size:.96rem}
+}

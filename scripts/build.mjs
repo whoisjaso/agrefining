@@ -1643,6 +1643,7 @@ function document({
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
     <link rel="stylesheet" href="/style.css?v=20261204-porsche">
+    ${path === "blogs" ? '<link rel="stylesheet" href="/blogs.css">' : ""}
     ${homepage ? '<script>(function(){var d=document.documentElement;function f(){try{var h=window.innerHeight||0;if(window.navigator.standalone===true&&window.screen){var a=window.screen.width,b=window.screen.height;h=Math.max(h,window.innerWidth>window.innerHeight?Math.min(a,b):Math.max(a,b))}if(h>0)d.style.setProperty("--hero-floor",h+"px")}catch(e){}}f();window.addEventListener("resize",f);window.addEventListener("orientationchange",f);window.addEventListener("pageshow",f)})();if(!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)){document.documentElement.classList.add("hdr-live")}if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.loaderState="ready"}else{document.documentElement.dataset.loaderState="loading";window.__agLoaderFailOpen=setTimeout(function(){document.documentElement.dataset.loaderState="ready";var loader=document.querySelector("[data-home-loader]");if(loader){loader.dataset.loaderState="ready";loader.setAttribute("aria-hidden","true");loader.setAttribute("inert","");loader.inert=true}},1200)}</script>' : ""}
     ${schemaTag({ "@context": "https://schema.org", "@graph": schema })}
   </head>
@@ -1650,8 +1651,8 @@ function document({
     ${chrome ? `<a class="skip" href="#main">${locale === "es" ? "Saltar al contenido" : "Skip to content"}</a>` : ""}
     ${homepage ? renderHomeLoader() : ""}
     ${chrome ? renderNav(locale, homepage) : ""}
-    ${chrome && !homepage && path !== "account" ? renderSpotBar(locale) : ""}
-    <main id="main">${content}</main>
+    ${chrome && !homepage && path !== "account" && path !== "blogs" ? renderSpotBar(locale) : ""}
+    <main id="main">${content}${path === "blogs" ? renderSpotBar(locale) : ""}</main>
     ${chrome ? renderMobileActions(locale, content) : ""}
     ${chrome ? renderFooter(locale, path) : ""}
     <script src="/site.js?v=20261204-porsche" defer></script>
@@ -2984,25 +2985,55 @@ for (const page of guides) {
     datePublished: page.published || guidesPublished
   }));
 }
+for (const file of ["blogs.css", "blogs.js", "rounds.js"]) cpSync(join(root, "src", file), join(out, file));
 const blogsHub = `
-  <section class="page-hero page-intro"><div class="shell">
-    ${breadcrumbs([["Home", "/"], ["BLOGS", null]])}
-    <div class="page-intro-grid"><div><p class="eyebrow">BLOGS</p><h1>From the Refinery</h1></div>
-    <p>${posts.length ? "Dennis Stevens writes about precious metals and refining at AG Refining in Houston." : "Dennis Stevens is preparing his first articles on melting points and the refining process."}</p></div>
-  </div></section>
-  ${posts.map(({ title, paragraphs }) => `<article class="section"><div class="shell service-coverage-grid">
-    <h2>${escapeHtml(title)}</h2><div>${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join("")}</div>
-  </div></article>`).join("")}
-  <section class="section service-coverage"><div class="shell service-coverage-grid">
-    <div><h2>Seller Guides</h2><p>Have a question before you sell?</p></div>
-    <ul><li><a href="/guides">Browse All Guides</a></li><li><a href="/faq">Frequently Asked Questions</a></li></ul>
-  </div></section>`;
+<div class="refinery shell">
+  <header class="journal">
+    <div><p class="eyebrow">Dennis Stevens · Southeast Houston</p><h1>From the Refinery</h1></div>
+    <a href="#ask">Ask Dennis <span aria-hidden="true">↓</span></a>
+  </header>
+  <section id="bench" aria-label="Metal Quiz" hidden>
+    <div class="scoreline"><b id="round"></b><span id="score"></span></div>
+    <div class="play">
+      <div class="dial"><img id="piece" width="288" height="288" alt=""><span id="mark"></span></div>
+      <div class="challenge">
+        <h2 id="prompt" tabindex="-1"></h2>
+        <div id="choices"></div>
+        <div id="reveal" tabindex="-1" hidden>
+          <strong id="verdict"></strong><p id="why"></p><p id="badge"></p>
+          <button type="button" id="next">Next Question <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="track" aria-hidden="true"></div>
+  </section>
+  <div class="after" hidden><span>Got the real thing?</span><a href="/sell?intent=pickup">Get Paid <span aria-hidden="true">→</span></a></div>
+  <section id="ask">
+    <div><p class="eyebrow">Your Turn</p><h2>Ask Dennis</h2><p>Wondering about a family ring or a batch of shop scrap? Dennis Stevens answers selected questions here.</p></div>
+    <form id="askForm">
+      <label for="question">Your Question</label>
+      <textarea id="question" name="question" rows="3" required minlength="5" maxlength="300" placeholder="What does 925 mean on my bracelet?" aria-describedby="privacy"></textarea>
+      <input type="text" name="company_url" hidden tabindex="-1" autocomplete="off" aria-label="Leave Blank">
+      <p id="privacy">Questions may appear publicly. Leave out names and contact details.</p>
+      <button type="submit" disabled>Send Question</button>
+      <p id="askStatus" role="status"></p>
+      <noscript>Enable JavaScript to send a question.</noscript>
+    </form>
+  </section>
+  <section id="answers" hidden><h2>Dennis Answers</h2><div></div></section>
+  <section class="notes"><p class="eyebrow">Field Notes</p><h2>At the Bench</h2>
+    ${posts.map(({title,paragraphs},i) => `<details><summary><span>0${i+1}</span>${escapeHtml(title)}</summary>
+      ${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join("")}</details>`).join("")}
+    <nav aria-label="More About Selling"><a href="/guides">Seller Guides</a><a href="/faq">Frequently Asked Questions</a></nav>
+  </section>
+</div>`;
 mkdirSync(join(out, "blogs"), { recursive: true });
 writeFileSync(join(out, "blogs", "index.html"), document({
-  title: "Refining Blogs | Dennis Stevens | AG Refining",
-  description: "Refining articles from Dennis Stevens at AG Refining in Houston, plus guides and answers for precious metal sellers.",
+  title: "Gold and Silver Quiz | Ask Dennis Stevens | AG Refining",
+  description: "Test your gold and silver knowledge, learn about platinum and palladium, and ask Dennis Stevens at AG Refining in Southeast Houston about jewelry or business scrap.",
   path: "blogs",
   content: blogsHub,
+  moduleScripts: ["/blogs.js"],
   pageType: "CollectionPage"
 }));
 

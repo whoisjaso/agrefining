@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { dirname, extname, join, normalize, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import leadsApi from "../api/leads.js";
 import ownerApi from "../api/owner.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -27,11 +28,12 @@ const env = { OWNER_ACCESS_CODE: CODE, OWNER_COOKIE_SECRET: randomBytes(24).toSt
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2", ".wav": "audio/wav" };
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
-  if (url.pathname === "/api/owner") {
+  if (url.pathname === "/api/owner" || url.pathname === "/api/leads") {
     let raw = ""; for await (const chunk of req) raw += chunk;
     const out = { status: 200, headers: {}, body: null };
     const r = { setHeader(k, v) { out.headers[k] = v; return r; }, status(c) { out.status = c; return r; }, json(b) { out.body = JSON.stringify(b); out.headers["Content-Type"] = "application/json"; return r; } };
-    await ownerApi({ method: req.method, headers: req.headers, socket: req.socket, body: raw }, r, { env });
+    const api = url.pathname === "/api/owner" ? ownerApi : leadsApi;
+    await api({ url:req.url, method: req.method, headers: req.headers, socket: req.socket, body: raw }, r, { env });
     res.writeHead(out.status, out.headers); return res.end(out.body);
   }
   let path = join(dist, normalize(decodeURIComponent(url.pathname)));
@@ -130,7 +132,7 @@ async function run(label, viewport, isMobile) {
 
   // 1. Home: a time-of-day greeting, one quiet price card in $/oz, and two large cards. No price ticker anywhere.
   assert.match(await text(page, "#homeTitle"), /^Good (Morning|Afternoon|Evening), Dennis$/);
-  assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers", "Leads"], "Home has Start a Sale, Customers and Leads");
+  assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers", "Leads", "Questions"], "Home includes Questions and Leads");
   assert.equal(await page.locator(".o-home-cards svg").count(), 2, "each card has its own icon");
   assert.equal(await page.locator("text=My Money").count(), 0, "no money tab");
   await page.waitForFunction(() => /\$40\.00\/oz/.test(document.querySelector("#spotSilver").textContent));
@@ -445,6 +447,68 @@ async function run(label, viewport, isMobile) {
   console.log(`${label}: ok`);
 }
 
+// --blogs runs the public game and owner publishing path against the real
+// handlers with isolated KV data. No external writes or production credentials.
+async function blogRun(label, viewport, mobile) {
+  const { page, context, errors } = await open(viewport, mobile);
+  const records = new Map();
+  env.LEADS = {
+    get: async key => records.get(key)?.raw ?? null,
+    put: async (key,raw,{metadata}) => records.set(key,{raw,metadata}),
+    list: async ({prefix}) => ({list_complete:true,keys:[...records].filter(([key]) => key.startsWith(prefix)).map(([name,v]) => ({name,metadata:v.metadata}))})
+  };
+  const snap = async name => {
+    if (name !== "questions") await page.locator("#piece").evaluate(img => img.decode());
+    await page.waitForTimeout(450);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (shots) await page.screenshot({path:join(shots,label+"-"+name+".jpg"),quality:88});
+  };
+  await page.emulateMedia({ reducedMotion:"reduce" });
+  await page.goto(base+"/blogs");
+  await page.waitForSelector("#choices button");
+  await page.evaluate(() => document.fonts.ready);
+  await snap("blogs");
+  await page.getByRole("button",{name:"18K",exact:true}).press("Enter");
+  await page.click("#next");
+  await page.locator("#bench").evaluate(el => el.scrollIntoView({block:"center"}));
+  await page.mouse.move(0,0);
+  await snap("play");
+  await page.getByRole("button",{name:"Gold plated",exact:true}).press("Enter");
+  await page.locator("#bench").evaluate(el => el.scrollIntoView({block:"center"}));
+  await snap("reveal");
+  await page.reload();
+  await page.waitForSelector("#choices button");
+  assert.match(await page.textContent("#score"),/2 Streak/);
+  await page.getByRole("button",{name:"Silver",exact:true}).click();
+  assert.equal(await page.textContent("#badge"), "Sharp Eye · Three in a Row");
+  await page.click("#next");
+  assert.match(await page.textContent("#prompt"),/3,600/);
+  await page.click('.journal a');
+  const question = "How can I tell if my silverware is plated?";
+  await page.fill("#question",question);
+  await page.locator("#ask").evaluate(el => el.scrollIntoView({block:"center"}));
+  await page.locator("#question").blur();
+  await snap("ask");
+  await page.click("#askForm button");
+  await page.waitForSelector('#askStatus:text("Sent to Dennis")');
+  await signIn(page);
+  await page.click('a[href="#/questions"]');
+  const answer = "Check the back of the handle. EPNS points to silver plate. A 925 mark suggests sterling. Testing helps confirm it.";
+  await page.fill('#qList [name=answer]',answer);
+  await page.locator("#qList textarea").first().evaluate(el => el.blur());
+  await page.evaluate(() => {document.activeElement.blur();window.scrollTo(0,0);});
+  await snap("questions");
+  await page.click('#qList [value=publish]');
+  await page.waitForSelector('#qStatus:text("Published")');
+  await page.goto(base+"/blogs");
+  await page.waitForSelector("#answers article");
+  assert.equal(await page.textContent("#answers h3"),question);
+  assert.equal(await page.textContent("#answers p"),answer);
+  assert.deepEqual(errors,[]);
+  await context.close();
+  console.log(label+" blog: ok");
+}
+
 // Starting from the customer book skips openItem(-1) and leaves the edit marker null.
 async function firstSaleItem() {
   const { context, page } = await open({ width: 1024, height: 768 }, false);
@@ -476,7 +540,13 @@ async function firstSaleItem() {
 
 const RUNS = [["phone", { width: 390, height: 844 }, true], ["ipad", { width: 834, height: 1194 }, false], ["ipad-wide", { width: 1194, height: 834 }, false], ["desktop", { width: 1440, height: 900 }, false]];
 try {
-  await firstSaleItem();
-  for (const [label, vp, m] of RUNS) if (!only || only === label) await run(label, vp, m);
+  if (process.argv.includes("--blogs")) {
+    for (const [label, vp, m] of RUNS) if (!only || only === label) {
+      if (["phone","ipad"].includes(label)) await blogRun(label,vp,m);
+    }
+  } else {
+    await firstSaleItem();
+    for (const [label, vp, m] of RUNS) if (!only || only === label) await run(label, vp, m);
+  }
   console.log("OWNER_BROWSER_OK");
 } finally { await browser.close(); server.close(); }

@@ -451,7 +451,7 @@ const actionDock = document.querySelector(".mobile-actions");
 const footer = document.querySelector(".footer");
 const closingBand = document.querySelector("main > .conversion-band:last-child");
 const firstSection = document.querySelector("main > section");
-const reviewFormZone = document.querySelector("[data-review-form]");
+const reviewFormZone = document.querySelector("[data-review-form], #askForm");
 let chromeTicking = false;
 
 // The pill stays out of the first screen: it appears once most of the opening section has scrolled away.

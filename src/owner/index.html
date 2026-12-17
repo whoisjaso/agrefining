@@ -84,6 +84,7 @@
       <span class="o-home-title">Leads</span>
       <span class="o-home-sub" id="homeLeadsSub">Requests from the website</span>
     </a>
+    <a class="o-home-card o-home-leads" href="#/questions"><span class="o-home-title">Questions</span><span class="o-home-sub">Ask Dennis</span></a>
   </nav>
   <a class="o-waiting-line" id="homeWaiting" href="#/customers" hidden></a>
 </main>
@@ -108,6 +109,12 @@
   <input class="o-input" id="search" type="search" placeholder="Name, Business Or Phone" autocomplete="off">
   <ul class="o-list" id="customerList"></ul>
   <p class="o-foot-links"><button class="o-link" type="button" id="exportCsv">Download Customer List</button></p>
+</main>
+
+<main class="o-screen" data-screen-panel="questions" aria-labelledby="qTitle">
+  <h1 id="qTitle">Questions</h1>
+  <p id="qStatus" role="status"></p>
+  <div id="qList"></div>
 </main>
 
 <!-- Leads: requests from the website, newest first. Painted by leads.mjs. -->
