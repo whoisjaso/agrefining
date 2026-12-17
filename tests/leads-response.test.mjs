@@ -436,7 +436,7 @@ test("the short form delivers with only a name, phone and material", { concurren
   assert.equal("reply_to" in sent[0], false, "no reply-to header when the visitor gave no email");
   assert.doesNotMatch(sent[0].text, /Not provided|Email:|Note:/, "unanswered fields are left out, not padded");
   assert.match(sent[0].text, /^New Request\n/);
-  assert.match(sent[0].text, /Status: Complete/);
+  assert.doesNotMatch(sent[0].text, /Status:|Partial Lead/);
   assert.match(sent[0].html, /href="tel:/, "the owner email keeps its one-tap call button");
 });
 
@@ -479,7 +479,8 @@ test("an unfinished lead sends one Partial email and never a courtesy email", { 
   assert.equal(sent.length, 3, "the finished lead sends the normal owner email");
   assert.equal(keys[2], "session-abc");
   assert.match(sent[2].subject, /^New Request: Silver Coins From Maria Lopez$/);
-  assert.match(sent[2].text, /Status: Complete/);
+  assert.match(sent[2].text, /^New Request\n/);
+  assert.doesNotMatch(sent[2].text, /Status:|Partial Lead/);
   assert.match(sent[2].text, /How They Want To Sell: Bring It To The Shop/);
 });
 
@@ -497,9 +498,9 @@ test("an unfinished lead without a usable phone is refused and sends nothing", {
 });
 
 test("every email shares one quiet layout with Title Case labels and a plain-text twin", { concurrency: false }, async () => {
-  const { partialContent, confirmationContent } = await import("../api/leads.js");
+  const { partialContent, confirmationContent, requestContent } = await import("../api/leads.js");
   const lead = { name: "Maria Lopez", phone: "(281) 555-0144", material: "silver_coins", quantity: "A box or bag", location: "Bring it to the shop", email: "maria@example.com", lead_status: "partial", lead_step: "material", locale: "en", pickup_window: "any", pickup_date: "" };
-  for (const email of [partialContent(lead), partialContent({ ...lead, lead_status: "left" }), confirmationContent(lead)]) {
+  for (const email of [requestContent(lead), partialContent(lead), partialContent({ ...lead, lead_status: "left" }), confirmationContent(lead)]) {
     assert.match(email.html, /^<!DOCTYPE html>/);
     assert.match(email.html, /<table role="presentation"/, "table layout for mail clients");
     assert.doesNotMatch(email.html, /<style|class="/, "inline styles only");
@@ -516,8 +517,12 @@ test("every email shares one quiet layout with Title Case labels and a plain-tex
     assert.doesNotMatch(email.html, /width:40%/, "labels stack above their values instead of sharing a narrow column");
     assert.match(email.html, /<img src="https:\/\/www\.agrefining\.com\/assets\/v2\/email-header-1200x400\.jpg" width="520" height="173" alt="AG Refining"/, "the header image is an absolute https JPEG with alt text");
     assert.match(email.html, /<td bgcolor="#102a43"[^>]*><img /, "a navy cell stands in when images are off");
-    assert.match(email.html, />Ag<\/td>/, "the Ag mark sits in the header");
-    assert.match(email.html, />AG Refining<\/td>/);
+    assert.equal((email.html.match(/<img /g) || []).length, 1);
+    assert.doesNotMatch(email.html, />(?:Ag|AG Refining)<\/td>/);
+    if (email.subject.startsWith("Partial")) {
+      const note = "If a full request arrives from the same name and number, use that one.";
+      assert.ok(email.html.includes(note) && email.text.includes(note));
+    }
   }
 });
 
@@ -549,23 +554,20 @@ test("the confirmation is written from the visitor's own answers", { concurrency
 
   const personal = confirmationContent({ ...base, material: "gold", quantity: "A few pieces", location: "Bring it to the shop" });
   assert.equal(personal.subject, "We've Received Your Request | AG Refining");
-  assert.match(personal.text, /^We've Received Your Request\n\nThank you, Maria\. You are one step closer to getting paid for your gold\./);
-  assert.match(personal.text, /What Happens Next\nDennis will call you at \(713\) 555-0144 to confirm the details and a time\./);
-  assert.match(personal.text, /You plan to bring it to the shop\. Please call before visiting\./);
-  assert.match(personal.text, /Selling As: Personal/);
-  assert.match(personal.text, /Before You Visit\n9125 Airport Blvd\., Suite B-1, Houston, TX 77061\nPlease call before visiting\./);
+  assert.match(personal.text, /^We've Received Your Request\n\nThank you, Maria\.\n\nDennis will call you at \(713\) 555-0144\./);
+  assert.match(personal.text, /Bringing: Gold\nHow You Want To Sell: Bring It To The Shop\nAmount: A Few Pieces/);
   assert.match(personal.html, /We(?:'|&#0?39;|&apos;)ve Received Your Request/);
-  assert.match(personal.html, /bgcolor="#b8913f"/, "one short gold rule under the heading");
+  assert.doesNotMatch(personal.html + personal.text, /Before You Visit|What Happens Next|Selling As/);
+  assert.equal((personal.text.match(/9125 Airport Blvd/g) || []).length, 1);
 
   const business = confirmationContent({ ...base, material: "xray_film", quantity: "Business volume", location: "Dennis comes to me", business: "Gulf Medical Imaging" });
-  assert.match(business.text, /Thank you, Maria\. Gulf Medical Imaging is one step closer to getting paid for its X-ray film\./);
-  assert.match(business.text, /You asked for Dennis to come to you\./);
-  assert.match(business.text, /Selling As: Business/);
+  assert.match(business.text, /Thank you, Maria\.\n\nDennis will call you at/);
+  assert.match(business.text, /Bringing: X-Ray Film\nHow You Want To Sell: Dennis Comes To Me/);
   assert.match(business.text, /Business Name: Gulf Medical Imaging/);
 
   const unsure = confirmationContent({ ...base, material: "unknown", quantity: "A box or bag", location: "" });
-  assert.match(unsure.text, /getting paid for your material\./);
-  assert.doesNotMatch(unsure.text, /bring it to the shop\. Please|come to you/, "no line about a choice the visitor never made");
+  assert.match(unsure.text, /Amount: A Box Or Bag/);
+  assert.doesNotMatch(unsure.text, /How You Want To Sell|Bring It To The Shop|Dennis Comes To Me/, "no line about a choice the visitor never made");
 
   for (const email of [personal, business, unsure]) {
     assert.match(email.text, /\(281\) 898-2719/);
@@ -575,17 +577,20 @@ test("the confirmation is written from the visitor's own answers", { concurrency
 
   const escaped = confirmationContent({ ...base, material: "gold", quantity: "", location: "", business: "<b>Acme</b>" });
   assert.doesNotMatch(escaped.html, /<b>Acme<\/b>/);
+  assert.match(escaped.html, /&lt;b&gt;Acme&lt;\/b&gt;/);
 });
 
 test("the owner's New Request email carries every answer", { concurrency: false }, async () => {
   const { requestContent } = await import("../api/leads.js");
   const email = requestContent({ name: "Maria Lopez", phone: "(713) 555-0144", email: "maria@example.com", material: "dental_material", quantity: "Business volume", location: "Dennis comes to me", business: "Bay Dental Lab", details: "Two jars of crowns.", intent: "pickup", frequency: "unknown", preferred_contact: "phone", pickup_window: "any", pickup_date: "", attribution: { landing_page: "https://www.agrefining.com/sell" } });
   assert.equal(email.subject, "New Request: Dental Material From Maria Lopez");
-  for (const line of ["Status: Complete", "Name: Maria Lopez", "Phone: (713) 555-0144", "Bringing: Dental Material", "Amount: Business Volume", "How They Want To Sell: Dennis Comes To Me", "Selling As: Business", "Business: Bay Dental Lab", "Email: maria@example.com", "Note: Two jars of crowns."]) {
+  for (const line of ["Name: Maria Lopez", "Phone: (713) 555-0144", "Bringing: Dental Material", "Amount: Business Volume", "How They Want To Sell: Dennis Comes To Me", "Selling As: Business", "Business: Bay Dental Lab", "Email: maria@example.com", "Note: Two jars of crowns."]) {
     assert.ok(email.text.includes(line), line);
   }
-  assert.match(email.text, /How They Found Us\nlanding_page: /);
-  assert.match(email.html, /href="tel:7135550144"/);
+  assert.match(email.text, /How They Found Us\nLanding Page: /);
+  assert.doesNotMatch(email.text + email.html, /Status: Complete/);
+  assert.equal((email.html.match(/href="tel:7135550144"/g) || []).length, 2);
+  assert.match(email.html, /Maria Lopez[\s\S]*Dental Material[\s\S]*Call Maria[\s\S]*Business Volume/);
   assert.match(requestContent({ name: "Al Roe", phone: "7135550144", material: "gold", quantity: "A few pieces", location: "Bring it to the shop", pickup_window: "any" }).text, /Selling As: Personal/);
 });
 
@@ -638,5 +643,16 @@ test("delivery settings can come from the host instead of process.env", { concur
   } finally {
     globalThis.fetch = previousFetch;
     if (previousKey !== undefined) process.env.RESEND_API_KEY = previousKey;
+  }
+});
+
+test("both private receipt pages show a single call action without customer data", async () => {
+  for (const lang of ["en", "es"]) {
+    const result = await invoke({ method: "GET", query: { status: "received", lang }, headers: { accept: "text/html" } });
+    assert.match(result.body, /class="flow-done-check"/);
+    assert.match(result.body, lang === "es" ? /Recibimos Su Solicitud/ : /Received Your Request/);
+    assert.match(result.body, lang === "es" ? /Llame al \(281\) 898-2719/ : /Call \(281\) 898-2719/);
+    assert.equal((result.body.match(/href="tel:/g) || []).length, 1);
+    assert.doesNotMatch(result.body, /Maria|555-0144|maria@example.com|<script/);
   }
 });

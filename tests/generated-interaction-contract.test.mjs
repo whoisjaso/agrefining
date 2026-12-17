@@ -454,10 +454,12 @@ test("the pickup form is one question per screen and still works as a plain form
   assert.doesNotMatch(css.slice(css.indexOf("@keyframes flow-step-in")), /@keyframes flow-step-(in|out)[^}]*\{[^@]*?filter:\s*blur/);
   assert.match(css, /\.flow-step\.is-entering \{\s*animation:\s*flow-step-in 400ms var\(--ease\) both/);
   assert.match(css, /\.flow-step\.is-leaving \{\s*animation:\s*flow-step-out 280ms ease-out both/);
-  // Progress eases with a transform, the question area eases its height, success draws one gold line.
+  // Progress eases with a transform, the question area eases its height, success stays still.
   assert.match(css, /\.flow-progress span \{\s*transform: scaleX\(var\(--flow-fill, 0\.14\)\);/);
   assert.match(css, /\.flow-stage\.is-sizing \{\s*clip-path: inset\(0 -100vw\);\s*transition: height 400ms var\(--ease\);/);
-  assert.match(css, /\.flow-done-rule \{\s*animation: flow-rule-draw 450ms var\(--ease\) both;/);
+  assert.match(css, /\.flow-done-check::before\s*\{[^}]*rotate\(-45deg\)/);
+  assert.doesNotMatch(css, /flow-rule-draw|\.flow-done[^{]*\{[^}]*animation:/);
+  assert.match(css, /data-flow-done="true"[^}]*\.flow-progress[^}]*display: none/);
   assert.match(css, /\.portal-card \{\s*animation: flow-rise 450ms var\(--ease\) both;/);
   assert.match(form, /<span data-flow-bar style="--flow-fill:0\.14"><\/span>/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.review-form\[data-flow="ready"\] \.flow-step\.is-entering,[\s\S]*?\.flow-step\.is-leaving-back \{\s*animation:\s*none;/);

@@ -2653,7 +2653,7 @@ html[data-loader-state="ready"] .home-loader {
 }
 
 .portal-body {
-  align-content: center;
+  align-content: safe center;
   display: grid;
   margin: 0 auto;
   max-width: 34rem;
@@ -2746,27 +2746,73 @@ html.portal-locked .portal.is-typing .portal-body {
   margin-top: 2rem;
 }
 
+[data-lead-result="success"] :is(.portal-card, .portal-close) {
+  animation: none;
+}
+
+.review-form[data-flow-done="true"] > .flow-stage,
+.review-form[data-flow-done="true"] > .flow-progress,
+.flow-call[hidden] {
+  display: none;
+}
+
 .flow-done {
   display: grid;
-  gap: 1.4rem;
   grid-column: 1 / -1;
+  justify-items: center;
   outline: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.flow-done h3 {
-  font-size: clamp(1.55rem, 4.6vw, 2.1rem);
-  font-weight: var(--display-weight);
-  letter-spacing: -0.02em;
-  line-height: 1.12;
-  margin: 0;
+.review-form .flow-done {
+  padding-block: 0.75rem;
 }
 
-.flow-done ol {
-  color: var(--ink);
+.flow-done-check {
   display: grid;
-  gap: 0.6rem;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 2px solid #b8913f;
+  border-radius: 50%;
+  margin-bottom: 1.5rem;
+}
+
+.flow-done-check::before {
+  content: "";
+  width: 1.55rem;
+  height: 0.85rem;
+  border: solid #102a43;
+  border-width: 0 0 3px 3px;
+  transform: translateY(-3px) rotate(-45deg);
+}
+
+.flow-done :is(h1, h3) {
+  color: #102a43;
+  font: 440 clamp(2.1rem, 7vw, 2.65rem)/1.04 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 0 0 1rem;
+  max-width: 14ch;
+  text-wrap: balance;
+}
+
+.flow-done p {
+  color: #20354c;
+  font-size: 1.05rem;
+  line-height: 1.55;
   margin: 0;
-  padding-left: 1.2rem;
+  text-wrap: balance;
+}
+
+.flow-done .button {
+  background: #102a43;
+  color: #faf8f2;
+  border-radius: 2rem;
+  margin-top: 1.65rem;
+  min-height: 3.5rem;
+  width: min(100%, 20rem);
+  font-size: 1.05rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -6369,11 +6415,6 @@ html.pill-up .atelier-hero .hero-actions .button {
   to { opacity: 1; }
 }
 
-@keyframes flow-rule-draw {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
 /* Arriving on the page: the card rises, then the progress line, the question and the buttons follow. */
 .portal-card {
   animation: flow-rise 450ms var(--ease) both;
@@ -6471,28 +6512,6 @@ html.pill-up .atelier-hero .hero-actions .button {
   opacity: 0.6;
 }
 
-/* Success: one gold line draws across, then the heading, the steps and the button rise in. */
-.flow-done-rule {
-  animation: flow-rule-draw 450ms var(--ease) both;
-  background: var(--gold);
-  display: block;
-  height: 2px;
-  transform-origin: left center;
-  width: 3.5rem;
-}
-
-.flow-done > h3 { animation: flow-rise 450ms var(--ease) 120ms both; }
-.flow-call[hidden] { display: none; }
-.flow-done-thanks { color: inherit; font-size: 1.05rem; line-height: 1.5; margin: 0; }
-.flow-done > .flow-done-thanks { animation: flow-rise 450ms var(--ease) 160ms both; }
-.flow-done > ol { animation: flow-fade 300ms ease-out 200ms both; }
-.flow-done > ol > li { animation: flow-rise 400ms var(--ease) both; }
-.flow-done > ol > li:nth-child(1) { animation-delay: 220ms; }
-.flow-done > ol > li:nth-child(2) { animation-delay: 300ms; }
-.flow-done > ol > li:nth-child(n + 3) { animation-delay: 380ms; }
-.flow-done > .button { animation: flow-rise 400ms var(--ease) 460ms both; }
-.flow-done > .flow-reassure { animation: flow-fade 400ms ease-out 540ms both; }
-
 @media (prefers-reduced-motion: reduce) {
   .portal-card,
   .portal .portal-close,
@@ -6505,10 +6524,7 @@ html.pill-up .atelier-hero .hero-actions .button {
   .review-form[data-flow="ready"] .flow-step.is-leaving,
   .review-form[data-flow="ready"] .flow-step.is-leaving-back,
   .review-form[data-flow="ready"] .flow-step.is-entering .flow-tile,
-  .flow-affirm.is-fresh,
-  .flow-done-rule,
-  .flow-done > *,
-  .flow-done > ol > li {
+  .flow-affirm.is-fresh {
     animation: none;
   }
 

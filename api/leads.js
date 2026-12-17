@@ -1,3 +1,4 @@
+import { emailShell, emailPlain, PHONE_DISPLAY, PHONE_HREF } from "../src/email-layout.mjs";
 import { questions } from "../src/questions.mjs";
 import {
   REVIEW_FORM_ENUMS,
@@ -11,8 +12,6 @@ import { leadStore, leadRecord } from "../src/lead-store.mjs";
 import { verify as ownerSession, readCookie } from "./owner.js";
 
 const MAX_BODY_BYTES = 32_000;
-const PHONE_DISPLAY = "(281) 898-2719";
-const PHONE_HREF = "+12818982719";
 const MATERIALS = new Set(REVIEW_FORM_ENUMS.materials);
 const FREQUENCIES = new Set(REVIEW_FORM_ENUMS.frequencies);
 const CONTACT_METHODS = new Set(REVIEW_FORM_ENUMS.contactMethods);
@@ -38,7 +37,7 @@ const RESPONSE_COPY = {
     call: `Call ${PHONE_DISPLAY}`,
     returnToForm: "Return to the pickup form",
     successHeading: "We've Received Your Request",
-    successMessage: "AG Refining will review the details and follow up using your preferred contact method.",
+    successMessage: "Dennis will contact you the way you requested.",
     receiptLabel: "Request receipt",
     oversized: "The request is too large. Please call AG Refining.",
     malformed: "The request could not be read. Please review the form.",
@@ -68,7 +67,7 @@ const RESPONSE_COPY = {
     call: `Llame al ${PHONE_DISPLAY}`,
     returnToForm: "Volver al formulario de recogida",
     successHeading: "Recibimos Su Solicitud",
-    successMessage: "AG Refining revisará los datos y se comunicará por el medio de contacto que prefirió.",
+    successMessage: "Dennis se comunicará con usted por el medio que eligió.",
     receiptLabel: "Comprobante de solicitud",
     oversized: "La solicitud es demasiado grande. Llame a AG Refining.",
     malformed: "No se pudo leer la solicitud. Revise el formulario.",
@@ -167,130 +166,6 @@ function label(value) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-// The header band is a JPEG at an absolute https URL on the live site (mail clients cannot load a
-// relative path or rely on WebP). With images off, the navy cell and the alt text stand in for it.
-const EMAIL_HEADER_IMAGE = "https://www.agrefining.com/assets/v2/email-header-1200x400.jpg";
-const ADDRESS_LINE = "9125 Airport Blvd., Suite B-1, Houston, TX 77061";
-
-// One quiet layout for every email the site sends: the wordmark, one Title Case heading, a short
-// summary, one button, a few labeled details, and a footer with the address and phone. Tables and
-// inline styles only, so it holds up in Gmail and Apple Mail on a phone.
-function emailShell({ lang = "en", preheader = "", heading, summary, before = [], rows = [], after = [], button, secondary = [], secondaryTitle = "", note = "" }) {
-  const font = "'Helvetica Neue',Helvetica,Arial,sans-serif";
-  // Each label sits above its value in one column, so nothing wraps into a narrow cell on a phone.
-  const detail = ([name, value]) => `
-              <tr>
-                <td style="padding:14px 0;border-top:1px solid #e3ddd0;font-family:${font}">
-                  <div style="font-size:13px;line-height:1.4;color:#6b7c8d">${escapeHtml(name)}</div>
-                  <div style="padding-top:3px;font-size:17px;line-height:1.45;color:#102a43;word-break:break-word">${escapeHtml(value)}</div>
-                </td>
-              </tr>`;
-  const quiet = ([name, value]) => `
-              <tr>
-                <td style="padding:4px 12px 4px 0;font-family:${font};font-size:12px;color:#6b7c8d;vertical-align:top">${escapeHtml(name)}</td>
-                <td style="padding:4px 0;font-family:${font};font-size:12px;line-height:1.5;color:#40566d;vertical-align:top;word-break:break-word">${escapeHtml(value)}</td>
-              </tr>`;
-  // A short titled block of plain lines ("What Happens Next"), in the same voice as the labels.
-  const section = ({ title, lines }) => `
-        <tr>
-          <td style="padding:26px 32px 0;font-family:${font}">
-            <div style="font-size:13px;line-height:1.4;font-weight:600;color:#6b7c8d">${escapeHtml(title)}</div>${lines.map((line) => `
-            <div style="padding-top:8px;font-size:16px;line-height:1.55;color:#102a43">${escapeHtml(line)}</div>`).join("")}
-          </td>
-        </tr>`;
-  return `<!DOCTYPE html>
-<html lang="${lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>${escapeHtml(heading)}</title>
-</head>
-<body style="margin:0;padding:0;background:#f1ede4">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${escapeHtml(preheader)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1ede4">
-  <tr>
-    <td align="center" style="padding:32px 16px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;background:#faf8f2;border:1px solid #e3ddd0">
-        <tr>
-          <td bgcolor="#102a43" style="background:#102a43;font-size:0;line-height:0"><img src="${EMAIL_HEADER_IMAGE}" width="520" height="173" alt="AG Refining" style="display:block;width:100%;max-width:520px;height:auto;border:0;background:#102a43;color:#faf8f2;font-family:${font};font-size:16px;line-height:60px;text-align:center"></td>
-        </tr>
-        <tr>
-          <td style="padding:28px 32px 0">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td width="40" height="40" align="center" valign="middle" bgcolor="#102a43" style="width:40px;height:40px;background:#102a43;font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:40px;color:#faf8f2">Ag</td>
-                <td valign="middle" style="padding-left:12px;font-family:${font};font-size:17px;font-weight:600;letter-spacing:0.2px;color:#102a43">AG Refining</td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:28px 32px 0;font-family:${font};font-size:28px;line-height:1.2;font-weight:400;letter-spacing:-0.4px;color:#102a43">${escapeHtml(heading)}</td>
-        </tr>
-        <tr>
-          <td style="padding:18px 32px 0">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr><td width="48" height="2" bgcolor="#b8913f" style="width:48px;height:2px;background:#b8913f;font-size:0;line-height:0">&nbsp;</td></tr>
-            </table>
-          </td>
-        </tr>
-        <tr>
-          <td style="padding:16px 32px 0;font-family:${font};font-size:16px;line-height:1.6;color:#40566d">${escapeHtml(summary)}</td>
-        </tr>${before.map(section).join("")}${button ? `
-        <tr>
-          <td style="padding:28px 32px 0">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td align="center" bgcolor="#102a43" style="background:#102a43"><a href="${escapeHtml(button.href)}" style="display:block;padding:18px 20px;font-family:${font};font-size:16px;font-weight:600;letter-spacing:0.3px;color:#faf8f2;text-decoration:none">${escapeHtml(button.label)}</a></td>
-              </tr>
-            </table>
-          </td>
-        </tr>` : ""}${rows.length ? `
-        <tr>
-          <td style="padding:28px 32px 0">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-bottom:1px solid #e3ddd0">${rows.map(detail).join("")}
-            </table>
-          </td>
-        </tr>` : ""}${after.map(section).join("")}${note ? `
-        <tr>
-          <td style="padding:22px 32px 0;font-family:${font};font-size:14px;line-height:1.6;color:#40566d">${escapeHtml(note)}</td>
-        </tr>` : ""}${secondary.length ? `
-        <tr>
-          <td style="padding:26px 32px 0">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
-              <tr><td colspan="2" style="padding:0 0 6px;font-family:${font};font-size:13px;font-weight:600;color:#6b7c8d">${escapeHtml(secondaryTitle)}</td></tr>${secondary.map(quiet).join("")}
-            </table>
-          </td>
-        </tr>` : ""}
-        <tr>
-          <td style="padding:36px 32px 32px;font-family:${font};font-size:12px;line-height:1.7;color:#6b7c8d">AG Refining<br>${ADDRESS_LINE}<br><a href="tel:${PHONE_HREF}" style="color:#6b7c8d;text-decoration:none">${PHONE_DISPLAY}</a></td>
-        </tr>
-      </table>
-    </td>
-  </tr>
-</table>
-</body>
-</html>`;
-}
-
-// The same content as plain text, for mail clients that do not show HTML.
-function emailPlain({ heading, summary, before = [], rows = [], after = [], button, secondary = [], secondaryTitle = "", note = "" }) {
-  const block = ({ title, lines }) => `\n${title}\n${lines.join("\n")}`;
-  const action = button ? (button.label.includes(button.plain) ? button.label : `${button.label}: ${button.plain || button.href}`) : "";
-  return [
-    `${heading}\n`,
-    summary,
-    ...before.map(block),
-    action ? `\n${action}` : "",
-    rows.length ? `\n${rows.map(([name, value]) => `${name}: ${value}`).join("\n")}` : "",
-    ...after.map(block),
-    note ? `\n${note}` : "",
-    secondary.length ? `\n${secondaryTitle}\n${secondary.map(([name, value]) => `${name}: ${value}`).join("\n")}` : "",
-    `\nAG Refining\n${ADDRESS_LINE}\n${PHONE_DISPLAY}`
-  ].filter(Boolean).join("\n");
-}
-
 // Answers arrive as plain phrases ("A box or bag"); in an email every value reads as Title Case.
 const titled = (value) => String(value || "").replace(/(^|[\s/(-])([a-záéíóúñ])/g, (_, lead, letter) => `${lead}${letter.toUpperCase()}`);
 const telHref = (phone) => `tel:${String(phone || "").replace(/[^\d+]/g, "")}`;
@@ -315,31 +190,23 @@ export function requestContent(payload) {
     lang: "en",
     preheader: `${payload.name}, ${payload.phone}`,
     heading: "New Request",
-    summary: payload.received_at
-      ? `${payload.name} finished the form on ${receivedLabel(payload.received_at)}. This request was saved while email was off.`
-      : `${payload.name} finished the form and is waiting for your call.`,
+    contact: { name: payload.name, bringing },
     button: { label: `Call ${firstNameOf(payload.name)}`, href: telHref(payload.phone), plain: payload.phone },
-    rows: [
-      ["Status", "Complete"],
-      ...filled([
-        ["Received", payload.received_at ? receivedLabel(payload.received_at) : ""],
-        ["Name", payload.name],
-        ["Phone", payload.phone],
-        ["Bringing", bringing],
-        ["Amount", titled(payload.quantity)],
-        ["How They Want To Sell", titled(payload.location)],
-        ["Selling As", sellsAsBusiness(payload) ? "Business" : "Personal"],
-        ["Business", payload.business],
-        ["Email", payload.email],
-        ["Request", payload.intent === "quote" ? "Quote" : ""],
-        ["Frequency", payload.frequency === "recurring" ? "Recurring" : ""],
-        ["Preferred Day", pickupSummary(payload)],
-        ["Preferred Contact", payload.preferred_contact === "email" ? "Email" : ""],
-        ["Note", payload.details]
-      ])
-    ],
-    secondary: Object.entries(payload.attribution || {}),
-    secondaryTitle: "How They Found Us"
+    note: payload.received_at ? "This request was saved while email was off." : "",
+    rows: filled([
+      ["Received", payload.received_at ? receivedLabel(payload.received_at) : ""],
+      ["Amount", titled(payload.quantity)],
+      ["How They Want To Sell", titled(payload.location)],
+      ["Selling As", sellsAsBusiness(payload) ? "Business" : "Personal"],
+      ["Business", payload.business],
+      ["Email", payload.email],
+      ["Request", payload.intent === "quote" ? "Quote" : ""],
+      ["Frequency", payload.frequency === "recurring" ? "Recurring" : ""],
+      ["Preferred Day", pickupSummary(payload)],
+      ["Preferred Contact", payload.preferred_contact === "email" ? "Email" : ""],
+      ["Note", payload.details]
+    ]),
+    secondary: Object.entries(payload.attribution || {}).map(([key, value]) => [label(key), value])
   };
   return { subject: `New Request: ${bringing} From ${payload.name}`, text: emailPlain(parts), html: emailShell(parts) };
 }
@@ -349,50 +216,26 @@ const CONFIRMATION_COPY = {
   en: {
     subject: "We've Received Your Request | AG Refining",
     heading: "We've Received Your Request",
-    thanks: (name, thing) => `Thank you, ${name}. You are one step closer to getting paid for your ${thing}.`,
-    thanksBusiness: (name, business, thing) => `Thank you, ${name}. ${business} is one step closer to getting paid for its ${thing}.`,
-    nextTitle: "What Happens Next",
-    nextCall: (phone) => `Dennis will call you at ${phone} to confirm the details and a time.`,
-    nextShop: "You plan to bring it to the shop. Please call before visiting.",
-    nextVisit: "You asked for Dennis to come to you. He will set that up with you on the call.",
-    nextPay: "In most cases, we can weigh and pay you in one visit.",
+    thanks: (name) => `Thank you, ${name}.`,
+    nextCall: (phone, pickup) => `Dennis will call you at ${phone}${pickup ? " to confirm the details and a time" : ""}.`,
     call: `Call ${PHONE_DISPLAY}`,
     requested: "You Asked For",
     material: "Bringing",
     amount: "Amount",
-    location: "How You Want To Sell",
-    sellingAs: "Selling As",
-    asBusiness: "Business",
-    asPersonal: "Personal",
     business: "Business Name",
-    visitTitle: "Before You Visit",
-    visitNote: "Please call before visiting.",
-    next: "If anything changes, reply to this email or call us.",
-    fallbackThing: "material"
+    location: "How You Want To Sell"
   },
   es: {
     subject: "Recibimos Su Solicitud | AG Refining",
     heading: "Recibimos Su Solicitud",
-    thanks: (name, thing) => `Gracias, ${name}. Está un paso más cerca de recibir el pago por su ${thing}.`,
-    thanksBusiness: (name, business, thing) => `Gracias, ${name}. ${business} está un paso más cerca de recibir el pago por su ${thing}.`,
-    nextTitle: "Qué Sigue",
-    nextCall: (phone) => `Dennis le llamará al ${phone} para confirmar los detalles y la hora.`,
-    nextShop: "Usted planea llevarlo a la tienda. Por favor llame antes de venir.",
-    nextVisit: "Usted pidió que Dennis vaya a donde usted está. Él lo coordinará con usted en la llamada.",
-    nextPay: "En la mayoría de los casos, podemos pesar y pagar en una sola visita.",
+    thanks: (name) => `Gracias, ${name}.`,
+    nextCall: (phone, pickup) => `Dennis le llamará al ${phone}${pickup ? " para confirmar los detalles y la hora" : ""}.`,
     call: `Llame al ${PHONE_DISPLAY}`,
     requested: "Usted Pidió",
     material: "Material",
     amount: "Cantidad",
-    location: "Cómo Prefiere Vender",
-    sellingAs: "Vende Como",
-    asBusiness: "Negocio",
-    asPersonal: "Particular",
     business: "Nombre Del Negocio",
-    visitTitle: "Antes De Venir",
-    visitNote: "Por favor llame antes de venir.",
-    next: "Si algo cambia, responda a este correo o llámenos.",
-    fallbackThing: "material"
+    location: "Cómo Prefiere Vender"
   }
 };
 
@@ -406,70 +249,36 @@ const SPANISH_ANSWERS = {
 };
 const answerLabel = (value, locale) => (locale === "es" && SPANISH_ANSWERS[String(value || "").trim().toLowerCase()]) || titled(value);
 
-// "your scrap gold", "its X-ray film": the material as it reads inside a sentence.
-const THING = {
-  en: { jewelry_scrap: "jewelry scrap", xray_film: "X-ray film" },
-  es: { xray_film: "película de rayos X" }
-};
-function thingFor(material, locale) {
-  if (!MATERIALS.has(material) || material === "unknown") return CONFIRMATION_COPY[locale].fallbackThing;
-  return THING[locale][material] || materialLabel(material, locale).toLowerCase();
-}
-
-// The visitor's "We've Received Your Request" email, written from their own answers.
-export function confirmationContent(payload) {
-  const locale = payload.locale === "es" ? "es" : "en";
-  const copy = CONFIRMATION_COPY[locale];
-  const first = payload.name.split(/\s+/)[0] || payload.name;
-  const thing = thingFor(payload.material, locale);
-  const how = String(payload.location || "").trim().toLowerCase();
-  const summary = payload.business ? copy.thanksBusiness(first, payload.business, thing) : copy.thanks(first, thing);
-  const parts = {
-    lang: locale,
-    preheader: summary,
-    heading: copy.heading,
-    summary,
-    before: [{
-      title: copy.nextTitle,
-      lines: [
-        copy.nextCall(payload.phone),
-        how === "bring it to the shop" ? copy.nextShop : how === "dennis comes to me" ? copy.nextVisit : "",
-        copy.nextPay
-      ].filter(Boolean)
-    }],
-    button: { label: copy.call, href: `tel:${PHONE_HREF}`, plain: PHONE_DISPLAY },
-    rows: filled([
-      [copy.material, titled(materialLabel(payload.material, locale))],
-      [copy.amount, answerLabel(payload.quantity, locale)],
-      [copy.location, answerLabel(payload.location, locale)],
-      [copy.sellingAs, sellsAsBusiness(payload) ? copy.asBusiness : copy.asPersonal],
-      [copy.business, payload.business],
-      [copy.requested, pickupSummary(payload, locale)]
-    ]),
-    after: [{ title: copy.visitTitle, lines: [ADDRESS_LINE, copy.visitNote] }],
-    note: copy.next
-  };
-  return { subject: copy.subject, text: emailPlain(parts), html: emailShell(parts) };
-}
-
-// What the visitor sees on the success screen: the same lines the confirmation email carries.
 export function confirmationScreen(payload) {
-  const locale = payload.locale === "es" ? "es" : "en";
+  const locale = normalizeLocale(payload.locale);
   const copy = CONFIRMATION_COPY[locale];
-  const first = payload.name.split(/\s+/)[0] || payload.name;
-  const thing = thingFor(payload.material, locale);
-  const how = String(payload.location || "").trim().toLowerCase();
   return {
     heading: copy.heading,
-    thanks: payload.business ? copy.thanksBusiness(first, payload.business, thing) : copy.thanks(first, thing),
-    nextTitle: copy.nextTitle,
-    steps: [
-      copy.nextCall(payload.phone),
-      how === "bring it to the shop" ? copy.nextShop : how === "dennis comes to me" ? copy.nextVisit : "",
-      copy.nextPay
-    ].filter(Boolean),
+    thanks: copy.thanks(firstNameOf(payload.name)),
+    steps: [copy.nextCall(payload.phone, pickupSummary(payload, locale))],
     call: copy.call
   };
+}
+
+export function confirmationContent(payload) {
+  const locale = normalizeLocale(payload.locale);
+  const copy = CONFIRMATION_COPY[locale];
+  const { heading, thanks, steps, call } = confirmationScreen(payload);
+  const parts = {
+    lang: locale,
+    preheader: steps[0],
+    heading,
+    lines: [thanks, ...steps],
+    button: { label: call, href: `tel:${PHONE_HREF}`, plain: PHONE_DISPLAY },
+    rows: filled([
+      [copy.material, titled(materialLabel(payload.material, locale))],
+      [copy.requested, pickupSummary(payload, locale)],
+      [copy.location, answerLabel(payload.location, locale)],
+      [copy.business, payload.business],
+      [copy.amount, answerLabel(payload.quantity, locale)]
+    ]).slice(0, 3)
+  };
+  return { subject: copy.subject, text: emailPlain(parts), html: emailShell(parts) };
 }
 
 // Courtesy confirmation to the visitor. Never blocks or fails the lead itself.
@@ -529,25 +338,21 @@ export function partialContent(payload) {
     lang: "en",
     preheader: `${payload.name}, ${reach}`,
     heading,
-    summary: saved
-      ? `${payload.name} started the form on ${receivedLabel(payload.received_at)} and did not finish. This was saved while email was off.`
-      : left
-      ? `${payload.name} left before finishing. Here is what they answered.`
-      : `${payload.name} started the form and gave a number. They have not finished yet.`,
+    contact: {
+      name: payload.name,
+      bringing: MATERIALS.has(payload.material) ? label(payload.material) : titled(String(payload.material || "").replaceAll("_", " ")) || "Not Answered Yet"
+    },
+    lines: saved ? [`Started on ${receivedLabel(payload.received_at)} and saved while email was off.`] : [],
     button: payload.phone
       ? { label: `Call ${firstNameOf(payload.name)}`, href: telHref(payload.phone), plain: payload.phone }
       : { label: `Email ${firstNameOf(payload.name)}`, href: `mailto:${payload.email}`, plain: payload.email },
     rows: [
       ["Status", saved ? "Unfinished" : left ? "Left Before Finishing" : "Still Filling In The Form"],
       ["Stopped At", STEP_LABELS[payload.lead_step] || payload.lead_step || "Phone"],
-      // Always shown, even when the visitor has not picked a material yet.
-      ["Bringing", MATERIALS.has(payload.material) ? label(payload.material) : titled(String(payload.material || "").replaceAll("_", " ")) || "Not Answered Yet"],
       ...filled([
-        ["Name", payload.name],
-        ["Phone", payload.phone],
         ["Amount", titled(payload.quantity)],
         ["How They Want To Sell", titled(payload.location)],
-        ["Email", payload.email]
+        ["Email", payload.phone && payload.email]
       ])
     ],
     note: "If a full request arrives from the same name and number, use that one."
@@ -692,18 +497,26 @@ function renderLeadPage({ locale, state, heading, message, content = "" }) {
     <meta name="robots" content="noindex,nofollow">
     <title>${escapeHtml(heading)} | AG Refining</title>
     <link rel="icon" href="/assets/ag-mark-path.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/style.css?v=20260803-silver-atelier">
+    <link rel="stylesheet" href="/style.css?v=20261217-confirmation">
   </head>
   <body data-design="silver-atelier" class="lead-result-page">
     <a class="skip" href="#main">${copy.skip}</a>
-    <main id="main" class="lead-result" data-lead-result="${escapeHtml(state)}">
-      <div class="shell lead-result-shell">
+    <main id="main" class="lead-result${state === "success" ? " portal" : ""}" data-lead-result="${escapeHtml(state)}">
+      ${state === "success" ? `<div class="portal-backdrop" aria-hidden="true"></div>
+      <a class="portal-close" href="${formPath(language)}" aria-label="${copy.returnToForm}">${language === "es" ? "Cerrar" : "Close"}<span aria-hidden="true"></span></a>
+      <div class="portal-body"><div class="portal-card flow-done">
+        <span class="flow-done-check" aria-hidden="true"></span>
+        <h1>${escapeHtml(heading)}</h1>
+        <p>${language === "es" ? "Gracias." : "Thank you."}</p>
+        <p>${escapeHtml(message)}</p>
+        <a class="button button-primary" href="tel:${PHONE_HREF}">${copy.call}</a>
+      </div></div>` : `<div class="shell lead-result-shell">
         <a class="brand" href="${formPath(language)}" aria-label="${copy.siteLabel}"><img src="/assets/ag-mark-path.svg" alt="" width="48" height="48"><span class="brand-word"><strong>AG</strong> Refining</span></a>
         <p class="eyebrow">${copy.receiptLabel}</p>
         <h1>${escapeHtml(heading)}</h1>
         <p class="lead-result-message">${escapeHtml(message)}</p>
         ${content}
-      </div>
+      </div>`}
     </main>
   </body>
 </html>`;
@@ -794,8 +607,7 @@ export default async function handler(req, res, { env = process.env } = {}) {
       locale: queryLocale,
       state: "success",
       heading: copy.successHeading,
-      message: copy.successMessage,
-      content: actionLinks(queryLocale)
+      message: copy.successMessage
     }));
   }
 

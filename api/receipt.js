@@ -1,7 +1,7 @@
 // Emails a Buy Desk receipt PDF to the seller, with a copy to AG Refining.
 // Locked by DESK_ACCESS_CODE so the endpoint cannot be used as an open mail relay.
 import { timingSafeEqual } from "node:crypto";
-import { escapeHtml } from "../src/review-form.mjs";
+import { emailShell, PHONE_DISPLAY } from "../src/email-layout.mjs";
 import { verify as ownerSession, readCookie } from "./owner.js";
 
 const MAX_PDF_BYTES = 3_000_000;
@@ -53,38 +53,17 @@ function readBody(req) {
 
 export function receiptEmail({ name, receiptNo, total, ticket = false }) {
   const first = name.split(/\s+/)[0] || "there";
-  if (ticket) {
-    const plain = [`Hello ${first},`, "", `Thank you for choosing AG Refining. Your assay intake ticket ${receiptNo} is attached for your records.`, "We will call with the lab result and the payout before any payment is made.", "", "Dennis Stevens", "AG Refining · Houston, Texas", "(281) 898-2719 · dennis@agrefining.com"].join("\n");
-    const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#20354c;line-height:1.6;max-width:560px">
-  <p style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#416b94;margin:0 0 18px">AG Refining · Ticket ${escapeHtml(receiptNo)}</p>
-  <p>Hello ${escapeHtml(first)},</p>
-  <p>Thank you for choosing AG Refining. Your assay intake ticket is attached for your records.</p>
-  <p>We will call with the lab result and the payout before any payment is made.</p>
-  <p style="margin-top:28px">Dennis Stevens<br>AG Refining · Houston, Texas<br><a href="tel:+12818982719" style="color:#1d5e96">(281) 898-2719</a> · <a href="mailto:dennis@agrefining.com" style="color:#1d5e96">dennis@agrefining.com</a></p>
-</div>`;
-    return { text: plain, html };
-  }
-  const plain = [
-    `Hello ${first},`,
-    "",
-    `Thank you for choosing AG Refining. Your receipt ${receiptNo} is attached for your records.`,
-    total ? `Amount paid: ${total}` : "",
-    "",
-    "If you have more silver in the future, or know someone who does, we are always glad to help.",
-    "",
-    "Dennis Stevens",
-    "AG Refining · Houston, Texas",
-    "(281) 898-2719 · dennis@agrefining.com"
-  ].filter((line, index, all) => line || all[index - 1] !== "").join("\n");
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#20354c;line-height:1.6;max-width:560px">
-  <p style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#416b94;margin:0 0 18px">AG Refining · Receipt ${escapeHtml(receiptNo)}</p>
-  <p>Hello ${escapeHtml(first)},</p>
-  <p>Thank you for choosing AG Refining. Your receipt is attached for your records.</p>
-  ${total ? `<p style="font-size:22px;color:#102a43;margin:22px 0"><strong>${escapeHtml(total)}</strong> paid</p>` : ""}
-  <p>If you have more silver in the future, or know someone who does, we are always glad to help.</p>
-  <p style="margin-top:28px">Dennis Stevens<br>AG Refining · Houston, Texas<br><a href="tel:+12818982719" style="color:#1d5e96">(281) 898-2719</a> · <a href="mailto:dennis@agrefining.com" style="color:#1d5e96">dennis@agrefining.com</a></p>
-</div>`;
-  return { text: plain, html };
+  const heading = ticket ? "Your Assay Ticket" : "Your Receipt";
+  const greeting = `Hello ${first},`;
+  const attachment = ticket ? "Your assay intake ticket PDF is attached." : "Your receipt PDF is attached.";
+  const lines = [greeting, attachment];
+  if (ticket) lines.push("We will call with the lab result and the payout before any payment is made.");
+  const amount = ticket ? "" : total;
+  return {
+    text: [greeting, `${heading} · ${receiptNo}`, ...lines.slice(1), amount && `Amount Paid: ${amount}`,
+      `Dennis Stevens\nAG Refining\n${PHONE_DISPLAY}`].filter(Boolean).join("\n\n"),
+    html: emailShell({ heading, preheader: attachment, receiptNo, lines, amount })
+  };
 }
 
 export default async function handler(req, res, { fetchImpl = fetch } = {}) {
