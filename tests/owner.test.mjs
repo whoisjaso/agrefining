@@ -207,3 +207,29 @@ test("Other silver fineness survives a saved ticket and drives payout and receip
   assert.equal(describeItem(item).purity, "Silver .875");
   assert.equal(priceTicket([{ ...item, metal: "gold" }], { gold: 1000 }, 80).ready, false);
 });
+
+test("owner receipt: ink bounds ignore canvas padding and preserve separate strokes", async () => {
+  const { signatureInk } = await import("../src/owner/receipt.mjs");
+  const strokes = [[110, 50, 120, 70], [100, 80, 210, 60]];
+  const ink = signatureInk({ w: 900, h: 300, strokes: [...strokes, [0, 0]] });
+  assert.deepEqual(ink, { strokes, left: 100, top: 50, bottom: 80, width: 110, height: 30 });
+  assert.equal(signatureInk({ strokes: [] }), null);
+});
+
+test("owner receipt: eight items, long dates and metal names on one Letter page", async () => {
+  const { buildReceiptPdf } = await import("../src/owner/pdf.mjs");
+  const { receiptHTML } = await import("../src/owner/receipt.mjs");
+  const ring = { title: "Ring", purity: "14K Gold", weight: "8 Grams", amount: 100 };
+  const sale = { no: 1048, at: "2026-12-16T20:42:00Z", customer: "Sample Seller", phone: "7135550144",
+    lines: [...Array(6).fill(ring), { ...ring, title: "Gold Ring" }, { ...ring, title: "Chain", purity: "Sterling .925" }],
+    paid: true, total: 800, prices: { gold: 3600, silver: 40 } };
+  const pdf = await buildReceiptPdf(sale).text();
+  assert.equal(pdf.match(/\/MediaBox \[0 0 612 792\]/g)?.length, 1);
+  for (const output of [pdf, receiptHTML(sale)]) {
+    assert.equal(output.match(/December 16, 2026/g)?.length, 2);
+    assert.equal(output.match(/Gold Ring/g)?.length, 7);
+    assert.doesNotMatch(output, /Gold Gold/);
+    assert.match(output, /Silver Chain/);
+    assert.match(output, /dennis@agrefining\.com/);
+  }
+});
