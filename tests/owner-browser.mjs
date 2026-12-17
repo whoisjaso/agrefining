@@ -445,8 +445,38 @@ async function run(label, viewport, isMobile) {
   console.log(`${label}: ok`);
 }
 
+// Starting from the customer book skips openItem(-1) and leaves the edit marker null.
+async function firstSaleItem() {
+  const { context, page } = await open({ width: 1024, height: 768 }, false);
+  await signIn(page);
+  await page.evaluate(async () => {
+    const { book } = await import("/owner/data.js");
+    const customer = book.save({ first: "Alex", last: "Morgan" });
+    location.hash = "#/customer/" + customer.id;
+  });
+  await page.click("[data-start-sale]");
+  await item(page, { metal: "gold", purity: "au14", description: "Ring", weight: "8" });
+  await page.click("#seeItems");
+  assert.equal(await page.locator(".s-item").count(), 1, "first save adds one item");
+  assert.match(await text(page, ".s-item"), /14K Gold/);
+  if (shots) {
+    await settle(page, 250);
+    await page.screenshot({ path: join(shots, "AG-First-Item.png") });
+  }
+
+  await page.click('[data-edit="0"]');
+  await page.click('[data-purity="au18"]');
+  await page.click("#detailsNext");
+  await page.click("#saveItem");
+  await page.waitForSelector(".s-item");
+  assert.equal(await page.locator(".s-item").count(), 1, "editing item zero replaces it");
+  assert.match(await text(page, ".s-item"), /18K Gold/);
+  await context.close();
+}
+
 const RUNS = [["phone", { width: 390, height: 844 }, true], ["ipad", { width: 834, height: 1194 }, false], ["ipad-wide", { width: 1194, height: 834 }, false], ["desktop", { width: 1440, height: 900 }, false]];
 try {
+  await firstSaleItem();
   for (const [label, vp, m] of RUNS) if (!only || only === label) await run(label, vp, m);
   console.log("OWNER_BROWSER_OK");
 } finally { await browser.close(); server.close(); }
