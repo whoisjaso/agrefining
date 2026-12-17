@@ -2,6 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { metalArt } from "../src/metal-art.js";
 import { posts } from "./content/blogs.mjs";
 import { escapeHtml, renderReviewForm } from "../src/review-form.mjs";
 import { guides, guidesPublished, pendingPages, dennisConfirmed } from "./content/guides.mjs";
@@ -2985,17 +2986,19 @@ for (const page of guides) {
     datePublished: page.published || guidesPublished
   }));
 }
-for (const file of ["blogs.css", "blogs.js", "rounds.js"]) cpSync(join(root, "src", file), join(out, file));
+for (const file of ["blogs.css", "blogs.js", "rounds.js", "metal-art.js"]) cpSync(join(root, "src", file), join(out, file));
 const blogsHub = `
 <div class="refinery shell">
   <header class="journal">
     <div><p class="eyebrow">Dennis Stevens · Southeast Houston</p><h1>From the Refinery</h1></div>
     <a href="#ask">Ask Dennis <span aria-hidden="true">↓</span></a>
   </header>
+  <div class="quiz-flow">
   <section id="bench" aria-label="Metal Quiz" hidden>
+    <div class="bench-surface" aria-hidden="true"><div class="track"></div></div>
     <div class="scoreline"><b id="round"></b><span id="score"></span></div>
     <div class="play">
-      <div class="dial"><img id="piece" width="288" height="288" alt=""><span id="mark"></span></div>
+      <div class="dial"><div id="piece" role="img"></div></div>
       <div class="challenge">
         <h2 id="prompt" tabindex="-1"></h2>
         <div id="choices"></div>
@@ -3005,9 +3008,9 @@ const blogsHub = `
         </div>
       </div>
     </div>
-    <div class="track" aria-hidden="true"></div>
   </section>
   <div class="after" hidden><span>Got the real thing?</span><a href="/sell?intent=pickup">Get Paid <span aria-hidden="true">→</span></a></div>
+  </div>
   <section id="ask">
     <div><p class="eyebrow">Your Turn</p><h2>Ask Dennis</h2><p>Wondering about a family ring or a batch of shop scrap? Dennis Stevens answers selected questions here.</p></div>
     <form id="askForm">
@@ -3022,7 +3025,7 @@ const blogsHub = `
   </section>
   <section id="answers" hidden><h2>Dennis Answers</h2><div></div></section>
   <section class="notes"><p class="eyebrow">Field Notes</p><h2>At the Bench</h2>
-    ${posts.map(({title,paragraphs},i) => `<details><summary><span>0${i+1}</span>${escapeHtml(title)}</summary>
+    ${posts.map(({title,paragraphs,art},i) => `<details><summary><span class="note-art">${metalArt(...art, "note-"+i)}</span>${escapeHtml(title)}</summary>
       ${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join("")}</details>`).join("")}
     <nav aria-label="More About Selling"><a href="/guides">Seller Guides</a><a href="/faq">Frequently Asked Questions</a></nav>
   </section>
