@@ -479,6 +479,44 @@ async function run(label, viewport, isMobile) {
   console.log(`${label}: ok`);
 }
 
+// Seek through every exchange rather than relying on a screenshot after it settles.
+async function quizMotion(viewport, mobile) {
+  const { page, context, errors } = await open(viewport, mobile);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(base + "/blogs");
+  await page.waitForSelector("#piece svg");
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const { count } = await import("/rounds.js");
+    const find = selector => document.querySelector(selector);
+    for (let i = 0; i < count; i++) {
+      for (const answer of [true, false]) {
+        find(answer ? "#choices button" : "#next").click();
+        const animations = find(".quiz-flow").getAnimations({ subtree: true })
+          .filter(a => a.effect.getTiming().iterations !== Infinity);
+        if (!animations.length) throw Error("Expected a quiz transition");
+        const panel = find(answer ? "#reveal" : ".challenge");
+        const control = find(answer ? "#next" : "#choices");
+        for (const ms of [0, 50, 100, 125, 150, 175, 210, 300, 420]) {
+          for (const animation of animations) {
+            animation.pause();
+            animation.currentTime = ms;
+          }
+          const edge = find(".bench-surface").getBoundingClientRect().bottom;
+          if (Number(getComputedStyle(panel).opacity) > .05 && control.getBoundingClientRect().bottom > edge + 1) {
+            throw Error("Control outside the quiz at round " + (i + 1) + ", " + ms + "ms");
+          }
+          if (document.documentElement.scrollWidth > innerWidth) throw Error("Quiz overflow");
+        }
+        animations.forEach(a => a.finish());
+      }
+    }
+  });
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
+
 // --blogs runs the public game and owner publishing path against the real
 // handlers with isolated KV data. No external writes or production credentials.
 async function blogRun(label, viewport, mobile) {
@@ -490,7 +528,12 @@ async function blogRun(label, viewport, mobile) {
     list: async ({prefix}) => ({list_complete:true,keys:[...records].filter(([key]) => key.startsWith(prefix)).map(([name,v]) => ({name,metadata:v.metadata}))})
   };
   const snap = async name => {
-    if (name !== "questions") await page.locator("#piece").evaluate(img => img.decode());
+    if (["blogs","play","reveal"].includes(name)) {
+      const drawing = page.locator("#piece svg");
+      assert.ok(await drawing.isVisible());
+      assert.equal(await drawing.evaluate(svg => svg.getAnimations({ subtree:true }).length), 0);
+      assert.equal(await drawing.locator(".engraving text").textContent(), name === "blogs" ? "750" : "14K GP");
+    }
     await page.waitForTimeout(450);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await page.screenshot({path:join(shots,label+"-"+name+".jpg"),quality:88});
@@ -607,6 +650,7 @@ try {
   if (process.argv.includes("--blogs")) {
     for (const [label, vp, m] of RUNS) if (!only || only === label) {
       if (["phone","ipad"].includes(label)) await blogRun(label,vp,m);
+      if (["phone","desktop"].includes(label)) await quizMotion(vp,m);
     }
   } else {
     await firstSaleItem();

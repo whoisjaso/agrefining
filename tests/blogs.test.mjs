@@ -1,6 +1,7 @@
+import { metalArt } from "../src/metal-art.js";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { review } from "../src/owner/question-privacy.mjs";
 import { deal, count, advance } from "../src/rounds.js";
@@ -57,8 +58,13 @@ test("trap, limits, dismissal and storage failures",async () => {
 });
 test("all quiz rounds have local art, distinct choices and explanations", () => {
   for(let i=0;i<count;i++){
-    const [,piece,,prompt,options,why] = deal(i);
-    assert.ok(existsSync("dist/owner/pieces/"+piece+"-still.webp"));
+    const [,piece,mark,prompt,options,why] = deal(i);
+    const svg = metalArt(piece, mark, "quiz");
+    assert.match(svg, /<svg class="metal-art"/);
+    assert.doesNotMatch(svg, /<image|\.webp/);
+    if (piece !== "gold-scrap") {
+      for (const label of mark.split(/\s+\/\s+/)) assert.ok(svg.includes(">"+label+"</text>"), mark);
+    }
     assert.ok(prompt && why && options.length>1);
     assert.equal(new Set(options).size,options.length);
   }
@@ -66,6 +72,8 @@ test("all quiz rounds have local art, distinct choices and explanations", () => 
   assert.equal(deal(3,3110.34768)[4][0],"$600");
   assert.deepEqual(advance({played:2,score:2,streak:2,best:2,roundScore:2},false),{played:3,score:2,streak:0,best:2,roundScore:2});
   const html = readFileSync("dist/blogs/index.html","utf8");
+  assert.equal(html.match(/class="note-art"/g)?.length, 3);
+  assert.doesNotMatch(html, /<img id="piece"/);
   assert.match(html,/From the Refinery/);
   assert.match(html,/id="askForm"/);
   assert.match(readFileSync("dist/sitemap.xml","utf8"),/agrefining.com\/blogs/);

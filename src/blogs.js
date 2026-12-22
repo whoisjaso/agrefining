@@ -1,3 +1,4 @@
+import { metalArt } from "./metal-art.js";
 import { advance, count, deal } from "./rounds.js";
 
 const $ = selector => document.querySelector(selector);
@@ -13,44 +14,65 @@ function scoreboard() {
 }
 const bench = $("#bench");
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-let resize;
+const surface = $(".bench-surface");
+const dial = $(".dial");
+const challenge = $(".challenge");
+const after = $(".after");
+const flow = $(".quiz-flow");
+const transitions = new Set();
+
+function tween(element, frames, duration = 280, delay = 0) {
+  const animation = element.animate(frames, {
+    duration, delay, fill: "backwards", easing: "cubic-bezier(.22,.75,.28,1)"
+  });
+  transitions.add(animation);
+  animation.onfinish = animation.oncancel = () => transitions.delete(animation);
+}
+
+function stopTransitions() {
+  for (const animation of transitions) animation.cancel();
+  transitions.clear();
+}
+motion.addEventListener("change", stopTransitions);
 
 function changeStep(update, focus) {
-  // Measure the natural destination before animating so scrolling lands on
-  // the right control even with wrapped answers or a short phone viewport.
-  const height = bench.offsetHeight;
-  const after = $(".after");
-  const gap = parseFloat(getComputedStyle(after).marginTop);
-  const previousSpace = after.offsetHeight + gap;
-  resize?.cancel();
+  // Read the current painted positions so a quick second tap can interrupt a move.
+  const height = surface.getBoundingClientRect().height;
+  const dialY = dial.getBoundingClientRect().top;
+  const promptY = challenge.getBoundingClientRect().top;
+  const oldSpace = flow.offsetHeight + parseFloat(getComputedStyle(flow).marginBottom);
+  stopTransitions();
   update();
   focus.focus({ preventScroll: true });
   const question = focus === $("#prompt");
-  const panel = $(".challenge").getBoundingClientRect();
+  const panel = challenge.getBoundingClientRect();
   const top = $(".site-header")?.offsetHeight || 80;
   const bottom = innerHeight - 88;
-  // Keep the current reading position unless the header or floating pill
-  // would cover the next step. Prioritize the active control on short screens.
-  const overflow = panel.bottom - bottom;
   const card = bench.getBoundingClientRect();
   const showCard = question && card.height <= bottom - top - 12;
   const offset = (showCard ? card.top : panel.top) - top - 12;
-  const delta = question && offset < 0 ? offset : Math.max(0, overflow);
+  const delta = question && offset < 0 ? offset : Math.max(0, panel.bottom - bottom);
   if (delta) window.scrollBy({ top: delta, behavior: motion.matches ? "smooth" : "instant" });
   if (!motion.matches || !bench.animate) return;
 
-  const timing = { duration: 300, easing: "cubic-bezier(.22,.7,.3,1)" };
-  resize = bench.animate([{ height: height + "px" }, { height: bench.offsetHeight + "px" }], timing);
-  if (!question) {
-    after.animate([
-      { height: "0px", marginTop: "0px", opacity: 0, overflow: "clip" },
-      { height: after.offsetHeight + "px", marginTop: gap + "px", opacity: 1, overflow: "clip" }
-    ], timing);
+  // Animate the background independently. Text and controls always have their
+  // natural height, even on the first frame of a long answer.
+  const growth = card.height - height;
+  const enter = [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }];
+  const shift = distance => [{ transform: "translateY(" + distance + "px)" }, { transform: "none" }];
+  // On growth, let the rim pass the bottom of the new controls before they fade in.
+  const delay = growth > 12 ? 150 : 0;
+  tween(surface, [{ transform: "scaleY(" + height/card.height + ")" }, { transform: "none" }], 210);
+  tween(flow, [{ marginBottom: oldSpace - flow.offsetHeight + "px" }, { marginBottom: "0px" }]);
+  tween(dial, shift(dialY - dial.getBoundingClientRect().top));
+  if (question) {
+    tween(challenge, enter, 250, delay);
+    tween($("#piece"), enter);
+    tween($("#round"), enter);
   } else {
-    bench.animate([{ marginBottom: previousSpace + "px" }, { marginBottom: "0px" }], timing);
-    for (const el of [focus, $("#choices"), $("#piece"), $("#mark"), $("#round")]) {
-      el.animate([{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], timing);
-    }
+    tween(challenge, shift(promptY - panel.top), 210);
+    tween(focus, enter, 240, delay);
+    tween(after, enter, 240, delay);
   }
 }
 
@@ -61,14 +83,12 @@ function play() {
   $("#round").textContent = String(index + 1).padStart(2,"0") + " / " + count + "   " + game;
   scoreboard();
   const image = $("#piece");
-  image.hidden = false;
-  image.onerror = () => { image.hidden = true; };
-  image.src = "/owner/pieces/" + piece + "-still.webp";
-  $("#piece").alt = piece.replace("-", " ");
-  $("#mark").textContent = mark;
+  bench.classList.remove("answered");
+  image.innerHTML = metalArt(piece, mark, "quiz");
+  image.setAttribute("aria-label", piece.replace("-", " ") + ", " + mark);
   $("#prompt").textContent = prompt;
   $("#reveal").hidden = $(".after").hidden = true;
-  $(".track").style.width = (100 * (index+1)/count) + "%";
+  $(".track").style.transform = "scaleX(" + (index+1)/count + ")";
   const choices = $("#choices");
   choices.hidden = false;
   choices.replaceChildren();
@@ -83,6 +103,7 @@ function play() {
       try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
       scoreboard();
       changeStep(() => {
+        bench.classList.add("answered");
         choices.hidden = true;
         $("#verdict").textContent = (correct ? "Correct! " : "Answer: ") + options[0];
         $("#why").textContent = why;
