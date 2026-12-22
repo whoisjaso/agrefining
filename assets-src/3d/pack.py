@@ -13,10 +13,12 @@ SIZE = 384
 ramp = np.clip(np.minimum(np.arange(SIZE), np.arange(SIZE)[::-1]) / (SIZE * .03), 0, 1)
 fade = np.minimum.outer(ramp, ramp)                      # the soft shadow never ends on a hard line
 
-# The grade for a cream page: gamma, contrast, then a tint, one set per metal.
+# The grade for a cream page: gamma, contrast, then a tint, one set per metal or piece.
 GRADE = {
     "gold": (.72, .45, (1.07, .99, .82)),
-    "silver": (.60, .60, (1.03, 1.03, 1.03)),
+    "silver": (1.05, .75, (1, 1, 1)),
+    "silver-bar": (.60, .60, (1.03, 1.03, 1.03)),         # broad faces need the lift, small bright shapes do not
+    "silver-ring": (.70, .60, (1.02, 1.02, 1.02)),
     "platinum": (.72, .55, (1, 1, 1.01)),
     "palladium": (.78, .50, (1, .995, .985)),
 }
@@ -26,7 +28,7 @@ def frame(path):
     assert im.shape == (SIZE, SIZE, 4), (path, im.shape)
     alpha = im[..., 3]
     assert not (np.concatenate([alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]]) > 200).any(), f"{path} is cut off"
-    gamma, contrast, tint = GRADE[path.parent.name.split("-")[0]]
+    gamma, contrast, tint = GRADE.get(path.parent.name) or GRADE[path.parent.name.split("-")[0]]
     x = (im[..., :3] / 255) ** gamma
     x += contrast * (x * x * (3 - 2 * x) - x)
     im[..., :3] = np.clip(x * tint, 0, 1) * 255

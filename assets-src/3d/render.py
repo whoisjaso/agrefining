@@ -186,8 +186,10 @@ def chain(_):
         if i: bpy.context.scene.collection.objects.link(o)
         o.matrix_world = Matrix.Translation((q[0], q[1], .085)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(42 if i % 2 else -42), 4, "X")
         out.append(o)
-    q = p[-1]
-    out.append(place(tube([(math.cos(a) * .1, math.sin(a) * .1, 0) for a in np.linspace(0, TAU, 40, endpoint=False)], .026, True), (q[0] + .02, q[1] + .1, .04), (.1, .1, 0)))
+    # The end ring hangs through the last link, rolled the other way like every link before it.
+    end = tube([(math.cos(a) * .1, math.sin(a) * .1, 0) for a in np.linspace(0, TAU, 40, endpoint=False)], .024, True)
+    end.matrix_world = Matrix.Translation((q[0], q[1], .092)) @ Matrix.Rotation(yaw, 4, "Z") @ Matrix.Translation((.148, 0, 0)) @ Matrix.Rotation(math.radians(42 if n % 2 else -42), 4, "X")
+    out.append(end)
     return out
 
 
