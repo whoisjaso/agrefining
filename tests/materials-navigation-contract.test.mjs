@@ -244,9 +244,9 @@ test("medical and general X-ray terminology remains accurate", () => {
   assert.match(xrayHub, /<h1>Secure X-Ray Film Recycling in Houston\.<\/h1>/);
 });
 
-test("How It Works opens with the four simple steps from the Nov 30, 2026 review", () => {
-  assert.match(howItWorks, /<h1>Four Simple Steps\.<\/h1>/);
+test("How It Works opens with the three simple steps from the Dec 21, 2026 review", () => {
+  assert.match(howItWorks, /<h1>Three Simple Steps\.<\/h1>/);
   const steps = [...howItWorks.matchAll(/<li><span>0\d<\/span><div><h2>([^<]+)<\/h2>/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ["Contact Us", "Schedule", "Weigh & Pay", "We Come to You"]);
-  assert.match(howItWorks, /In most transactions, we can weigh and pay in one simple transaction\./);
+  assert.deepEqual(steps, ["Contact Us", "Schedule", "Weigh & Pay"]);
+  assert.equal(howItWorks.match(/<main[\s\S]*/)[0].split("one simple transaction").length, 2, "the pay line is said once on the page");
 });

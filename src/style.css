@@ -4133,7 +4133,7 @@ html.portal-locked .portal.is-typing .portal-body {
 /* ===================================================================================
    Nov 30, 2026 review: gold, silver and platinum featured; a gold-and-white header
    with the address and phone; a large live spot price bar; refining and an accepted
-   metals yes/no table; four simple steps.
+   metals yes/no table; three simple steps.
    =================================================================================== */
 :root {
   --gold: #b8913f;
@@ -4418,7 +4418,7 @@ html.portal-locked .portal.is-typing .portal-body {
   text-align: left;
 }
 
-/* Four simple steps. */
+/* Three simple steps. */
 .process-four {
   grid-template-columns: repeat(4, 1fr);
 }

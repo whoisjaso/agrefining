@@ -392,13 +392,13 @@ export const pendingPages = [
       ["What We Buy", "<ul><li>Gold jewelry: chains, rings, bracelets, earrings, and broken or single pieces</li><li>Gold coins: American Eagles, Maple Leafs, and other gold coins and bars</li><li>Gold and silver charms, class rings, and pendants</li><li>Dental gold and scrap gold from shops and labs</li></ul>"],
       ["Gold Content By Karat", "<p>Gold is paid on its gold content, so the karat matters as much as the weight.</p><table class=\"karat-table\"><thead><tr><th>Mark</th><th>Gold Content</th><th>Often Found In</th></tr></thead><tbody><tr><td>24K (999)</td><td>99.9%</td><td>Bars, rounds, and some coins</td></tr><tr><td>22K (916)</td><td>91.7%</td><td>American Gold Eagles and other coins</td></tr><tr><td>18K (750)</td><td>75.0%</td><td>Fine jewelry and watches</td></tr><tr><td>14K (583 or 585)</td><td>58.3% to 58.5%</td><td>Most jewelry sold in the United States</td></tr><tr><td>10K (417)</td><td>41.7%</td><td>Class rings and lower-cost jewelry</td></tr></tbody></table>"],
       ["How Gold Purity Is Marked", "<p>Gold purity is marked in karats or parts per thousand. Look for a small stamp inside a ring band or near a clasp. Dental crowns and lab scrap can contain gold, silver, platinum, or palladium and are reviewed separately. When a piece has no mark, we test it before any offer.</p>"],
-      ["How It Works", "<p>We weigh your gold in front of you, confirm the karat, and price it at the live gold market price per troy ounce. In most transactions, we can weigh and pay in one simple transaction.</p>"],
+      ["How It Works", "<p>We weigh your gold in front of you, confirm the karat, and price it at the live gold market price per troy ounce. In most cases, we can weigh and pay in one simple transaction.</p>"],
       ["What To Bring", "<p>Bring the items as they are and a government-issued photo ID.</p>"]
     ],
     faqs: [
       ["Do you buy gold jewelry and gold coins?", "Yes. We buy gold jewelry, broken chains, class rings, charms, gold coins, and gold bars."],
       ["How is my gold priced?", "By its weight and gold content (the karat), at the live gold market price per troy ounce on the day you sell."],
-      ["How fast do I get paid?", "In most transactions, we can weigh and pay in one simple transaction."],
+      ["How fast do I get paid?", "In most cases, right after we weigh it and you accept the offer."],
       ["Do you buy dental gold?", "Yes. We review precious-metal dental scrap from dental offices and labs. See our dental scrap page."]
     ],
     sources: [["FTC Jewelry Guides, 16 CFR 23.3, Misrepresentation as to gold content", "https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-23/section-23.3"], ["Texas Occupations Code 1956.063, Form of report", "https://statutes.capitol.texas.gov/Docs/OC/htm/OC.1956.htm#1956.063"]],

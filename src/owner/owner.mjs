@@ -6,7 +6,8 @@ import { normalizePhone, formatPhone, typePhone, splitName, fullName, totalCents
 import { METALS, money, perOz } from "./metals.mjs";
 import { loadPrices, onPrices, liveInfo, spotFor, isManual, setManual, priceStatus, marketClosed } from "./prices.mjs";
 import { receiptHTML, fDate } from "./receipt.mjs";
-import { printRecord, savePdf, emailRecord, toast, openSheet, closeSheets, canOfferThanks, openThanks } from "./actions.mjs";
+import { printRecord, savePdf, openPdf, emailRecord, toast, openSheet, closeSheets, canOfferThanks, openThanks } from "./actions.mjs";
+import { buildCustomerListPdf } from "./pdf.mjs";
 import { soundInit } from "./sound.mjs";
 import { deleteButton } from "./remove.mjs";
 import { leadsInit, loadLeads, openLeads, paintLeadsCard } from "./leads.mjs";
@@ -133,6 +134,7 @@ function paintCustomers() {
   $("#waitingList").innerHTML = waiting.length ? `<h2 class="s-sub">Waiting On Assay</h2><ul class="o-list">${waiting.map(sale.ticketRow).join("")}</ul>` : "";
   const all = book.all(), rows = book.search(query);
   $("#search").value = query;
+  $("#listOut").hidden = !all.length;
   $("#customerList").innerHTML = !all.length ? `<li class="o-empty">No Customers Yet</li>` : !rows.length ? `<li class="o-empty">No Match</li>`
     : rows.map((c) => { const o = lastOrder(c);
       return `<li class="o-row-wrap"><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span>
@@ -143,6 +145,14 @@ $("#search").addEventListener("input", (e) => { query = e.target.value; paintCus
 document.addEventListener("ag:book", () => { if (document.body.dataset.screen === "customers") paintCustomers(); paintHome(); });
 $("#waitingList").addEventListener("click", (e) => { const t = e.target.closest("[data-ticket]"); if (t) location.hash = `#/ticket/${encodeURIComponent(t.dataset.ticket)}`; });
 $("#addCustomer").addEventListener("click", () => openEdit(null));
+// The whole book as a PDF, A to Z by name, whatever is typed in Search.
+$("#listPdf").addEventListener("click", () => {
+  const rows = book.all().map((c) => { const o = lastOrder(c);
+    return { name: fullName(c), business: c.business || "", phone: c.phone ? formatPhone(c.phone) : "", email: c.email || "", visits: c.orders.length, last: o ? new Date(o.sold_at).toLocaleDateString("en-US", { timeZone: TZ, month: "short", day: "numeric", year: "numeric" }) : "", paid: cents(totalCents(c)) }; })
+    .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  const day = new Date().toLocaleDateString("en-US", { timeZone: TZ, month: "long", day: "numeric", year: "numeric" });
+  openPdf(buildCustomerListPdf(rows, day), `AG-Refining-Customers-${new Date().toLocaleDateString("en-CA", { timeZone: TZ })}.pdf`);
+});
 $("#exportCsv").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([book.exportCsv()], { type: "text/csv" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `AG-Refining-Customers-${new Date().toISOString().slice(0, 10)}.csv` });

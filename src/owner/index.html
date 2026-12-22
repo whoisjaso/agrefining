@@ -108,7 +108,11 @@
   <label class="o-label" for="search">Search</label>
   <input class="o-input" id="search" type="search" placeholder="Name, Business Or Phone" autocomplete="off">
   <ul class="o-list" id="customerList"></ul>
-  <p class="o-foot-links"><button class="o-link" type="button" id="exportCsv">Download Customer List</button></p>
+  <div class="o-list-out" id="listOut" hidden>
+    <button class="o-btn o-btn-secondary o-wide" type="button" id="listPdf" aria-describedby="listPdfNote">Open Customer List (PDF)</button>
+    <p class="o-fine" id="listPdfNote">Opens a PDF you can save or print.</p>
+    <p class="o-foot-links"><button class="o-link" type="button" id="exportCsv">Save as a Spreadsheet</button></p>
+  </div>
 </main>
 
 <main class="o-screen" data-screen-panel="questions" aria-labelledby="qTitle">
