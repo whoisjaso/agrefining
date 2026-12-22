@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { review } from "../src/owner/question-privacy.mjs";
-import { deal, count, advance } from "../src/rounds.js";
+import { longerReads, posts, stamps } from "../scripts/content/blogs.mjs";
 import leads from "../api/leads.js";
 import { sign } from "../api/owner.js";
 
@@ -55,18 +55,19 @@ test("trap, limits, dismissal and storage failures",async () => {
   const res = {setHeader(){},status(n){return {json:()=>n};}};
   assert.equal(await leads({query:{view:"questions"},method:"GET"},res,{env:{}}),503);
 });
-test("all quiz rounds have local art, distinct choices and explanations", () => {
-  for(let i=0;i<count;i++){
-    const [,piece,,prompt,options,why] = deal(i);
-    assert.ok(existsSync("dist/owner/pieces/"+piece+"-still.webp"));
-    assert.ok(prompt && why && options.length>1);
-    assert.equal(new Set(options).size,options.length);
-  }
-  assert.match(deal(3)[3],/practice price/);
-  assert.equal(deal(3,3110.34768)[4][0],"$600");
-  assert.deepEqual(advance({played:2,score:2,streak:2,best:2,roundScore:2},false),{played:3,score:2,streak:0,best:2,roundScore:2});
+test("the blog reads in full without script, with local photographs and real links", () => {
   const html = readFileSync("dist/blogs/index.html","utf8");
-  assert.match(html,/From the Refinery/);
+  assert.match(html,/<h1>From the Refinery<\/h1>/);
+  const text = html.replaceAll("&#39;","'").replaceAll("&quot;",'"').replaceAll("&amp;","&");
+  for (const post of posts) {
+    assert.ok(text.includes(post.title), post.title);
+    for (const paragraph of post.paragraphs) assert.ok(text.includes(paragraph), post.id);
+    assert.ok(existsSync(`dist/${post.more[0]}/index.html`), post.more[0]);
+    for (const width of post.image.sizes) assert.ok(existsSync(`dist/assets/v2/${post.image.src}-${width}.webp`), post.image.src);
+  }
+  for (const [mark, name] of stamps) assert.ok(text.includes(`<b>${mark}</b> ${name}`), mark);
+  for (const path of longerReads) assert.ok(text.includes(`href="/${path}"`), path);
+  assert.doesNotMatch(html,/Quiz/i);
   assert.match(html,/id="askForm"/);
   assert.match(readFileSync("dist/sitemap.xml","utf8"),/agrefining.com\/blogs/);
 });

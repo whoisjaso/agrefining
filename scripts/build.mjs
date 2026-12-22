@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { posts } from "./content/blogs.mjs";
+import { longerReads, posts, stamps } from "./content/blogs.mjs";
 import { escapeHtml, renderReviewForm } from "../src/review-form.mjs";
 import { guides, guidesPublished, pendingPages, dennisConfirmed } from "./content/guides.mjs";
 import { areaPages, localServiceAreas } from "./content/areas.mjs";
@@ -2985,34 +2985,43 @@ for (const page of guides) {
     datePublished: page.published || guidesPublished
   }));
 }
-for (const file of ["blogs.css", "blogs.js", "rounds.js"]) cpSync(join(root, "src", file), join(out, file));
-const blogsHub = `
-<div class="refinery shell">
-  <header class="journal">
-    <div><p class="eyebrow">Dennis Stevens · Southeast Houston</p><h1>From the Refinery</h1></div>
-    <a href="#ask">Ask Dennis <span aria-hidden="true">↓</span></a>
-  </header>
-  <section id="bench" aria-label="Metal Quiz" hidden>
-    <div class="scoreline"><b id="round"></b><span id="score"></span></div>
-    <div class="play">
-      <div class="dial"><img id="piece" width="288" height="288" alt=""><span id="mark"></span></div>
-      <div class="challenge">
-        <h2 id="prompt" tabindex="-1"></h2>
-        <div id="choices"></div>
-        <div id="reveal" tabindex="-1" hidden>
-          <strong id="verdict"></strong><p id="why"></p><p id="badge"></p>
-          <button type="button" id="next">Next Question <span aria-hidden="true">→</span></button>
-        </div>
+for (const file of ["blogs.css", "blogs.js"]) cpSync(join(root, "src", file), join(out, file));
+const v2Image = ({ src, sizes, width, height, alt }, slot) => `<img src="/assets/v2/${src}-${sizes.at(-1)}.webp" srcset="${sizes.map((w) => `/assets/v2/${src}-${w}.webp ${w}w`).join(", ")}" sizes="${slot}" width="${width}" height="${height}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async">`;
+const blogStory = (post, index) => `
+    <article class="story" id="${post.id}">
+      <figure>${v2Image(post.image, index ? "(max-width: 760px) 100vw, 90vw" : "(max-width: 760px) 100vw, 56vw")}</figure>
+      <div>
+        <h2>${escapeHtml(post.title)}</h2>
+        ${post.paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join("\n        ")}
+        <a class="story-more" href="/${post.more[0]}">Read the Guide: ${escapeHtml(post.more[1])}</a>
       </div>
+    </article>`;
+const blogsHub = `
+<div class="refinery">
+  <header class="refinery-cover">
+    <img src="/assets/v2/process-test-1600.webp" width="1600" height="900" alt="A touchstone, a jeweler's loupe and tweezers on dark blue leather" fetchpriority="high" decoding="async">
+    <div class="shell">
+      <h1>From the Refinery</h1>
+      <p>Short reads on gold, silver, platinum and palladium, and your questions answered by Dennis Stevens.</p>
+      <a href="#ask">Ask Dennis a Question</a>
     </div>
-    <div class="track" aria-hidden="true"></div>
+  </header>
+  <div class="shell stories">${posts.map(blogStory).join("")}
+  </div>
+  <section class="stamps" aria-labelledby="stamps-title">
+    <div class="shell">
+      <div><h2 id="stamps-title">What the Stamp Is Telling You</h2><p>Look inside the band or on the back of the handle. A stamp is a clue. We still test the piece.</p></div>
+      <dl>${stamps.map(([mark, name, meaning]) => `
+        <div><dt><b>${escapeHtml(mark)}</b> ${escapeHtml(name)}</dt><dd>${escapeHtml(meaning)}</dd></div>`).join("")}
+      </dl>
+    </div>
   </section>
-  <div class="after" hidden><span>Got the real thing?</span><a href="/sell?intent=pickup">Get Paid <span aria-hidden="true">→</span></a></div>
-  <section id="ask">
-    <div><p class="eyebrow">Your Turn</p><h2>Ask Dennis</h2><p>Wondering about a family ring or a batch of shop scrap? Dennis Stevens answers selected questions here.</p></div>
+  <section id="answers" class="shell" hidden><h2>Dennis Answers</h2><div></div></section>
+  <section id="ask" class="shell">
+    <div><h2>Ask Dennis</h2><p>Wondering about a family ring or a batch of shop scrap? Dennis Stevens answers selected questions on this page.</p></div>
     <form id="askForm">
       <label for="question">Your Question</label>
-      <textarea id="question" name="question" rows="3" required minlength="5" maxlength="300" placeholder="What does 925 mean on my bracelet?" aria-describedby="privacy"></textarea>
+      <textarea id="question" name="question" rows="4" required minlength="5" maxlength="300" placeholder="What does 925 mean on my bracelet?" aria-describedby="privacy"></textarea>
       <input type="text" name="company_url" hidden tabindex="-1" autocomplete="off" aria-label="Leave Blank">
       <p id="privacy">Questions may appear publicly. Leave out names and contact details.</p>
       <button type="submit" disabled>Send Question</button>
@@ -3020,21 +3029,36 @@ const blogsHub = `
       <noscript>Enable JavaScript to send a question.</noscript>
     </form>
   </section>
-  <section id="answers" hidden><h2>Dennis Answers</h2><div></div></section>
-  <section class="notes"><p class="eyebrow">Field Notes</p><h2>At the Bench</h2>
-    ${posts.map(({title,paragraphs},i) => `<details><summary><span>0${i+1}</span>${escapeHtml(title)}</summary>
-      ${paragraphs.map(p => `<p>${escapeHtml(p)}</p>`).join("")}</details>`).join("")}
-    <nav aria-label="More About Selling"><a href="/guides">Seller Guides</a><a href="/faq">Frequently Asked Questions</a></nav>
+  <section class="shell reads" aria-labelledby="reads-title">
+    <h2 id="reads-title">Longer Reads</h2>
+    <ul>${longerReads.map((path) => {
+      const guide = guides.find((g) => g.path === path);
+      if (!guide) throw new Error(`Unknown guide on /blogs: ${path}`);
+      return `<li><a href="/${path}">${escapeHtml(guide.heading)}</a></li>`;
+    }).join("")}</ul>
+    <a class="story-more" href="/guides">See Every Guide</a>
   </section>
 </div>`;
 mkdirSync(join(out, "blogs"), { recursive: true });
 writeFileSync(join(out, "blogs", "index.html"), document({
-  title: "Gold and Silver Quiz | Ask Dennis Stevens | AG Refining",
-  description: "Test your gold and silver knowledge, learn about platinum and palladium, and ask Dennis Stevens at AG Refining in Southeast Houston about jewelry or business scrap.",
+  title: "Gold and Silver Notes From the Refinery | AG Refining",
+  description: "Short reads from AG Refining in Southeast Houston: what 14K and 925 mean, why two silver spoons differ, how mixed scrap is handled, and answers from Dennis Stevens.",
   path: "blogs",
   content: blogsHub,
   moduleScripts: ["/blogs.js"],
-  pageType: "CollectionPage"
+  pageType: "CollectionPage",
+  pageSchema: posts.map((post) => ({
+    "@type": "BlogPosting",
+    "@id": `${siteUrl}/blogs#${post.id}`,
+    headline: post.title,
+    articleBody: post.paragraphs.join(" "),
+    datePublished: post.published,
+    inLanguage: "en-US",
+    image: `${siteUrl}/assets/v2/${post.image.src}-${post.image.sizes.at(-1)}.webp`,
+    author: { "@id": organizationId },
+    publisher: { "@id": organizationId },
+    url: `${siteUrl}/blogs#${post.id}`
+  }))
 }));
 
 const guidesHub = `

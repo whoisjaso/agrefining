@@ -1,4 +1,4 @@
-// Each Blender turntable is an 8 by 6 WebP sheet. Keep only the current sheet in the DOM.
+// Each rendered turntable (assets-src/3d) is an 8 by 6 WebP sheet. Keep only the current sheet in the DOM.
 const models = {
   Ring: "ring",
   "Chain / Bracelet": "chain",
@@ -7,8 +7,8 @@ const models = {
   "Sterling Flatware": "flatware",
   Jewelry: "ring",
   "Bullion / Bar": "bar",
-  "Industrial / Solder": "spool",
-  Industrial: "spool",
+  "Industrial / Solder": "coil",
+  Industrial: "coil",
   Dental: "crown",
   "Scrap Lot": "scrap",
   Other: "grain"
@@ -26,7 +26,6 @@ export function markup(metal, label) {
   const name = metal[0].toUpperCase() + metal.slice(1);
   const title = label === "Dental Gold" ? label : `${name} ${label}`;
   return `<div class="m3d" data-form="${models[label]}" role="img" aria-label="${title}. Drag to turn." tabindex="0">
-    <div class="m3d-floor"></div>
     <div class="m3d-obj"><img alt="" draggable="false" src="${asset(metal, label)}-still.webp"></div>
   </div>`;
 }
@@ -53,7 +52,7 @@ export function animate(el) {
     if (touched || reduced.matches || !el.isConnected || !el.getClientRects().length) return;
     position++;
     paint();
-    timer = setTimeout(idle, 380);
+    if (position < 48) timer = setTimeout(idle, 130); // One calm turn, then it rests facing front.
   }
   function load() {
     if (sheet.src) return;
@@ -65,7 +64,7 @@ export function animate(el) {
       paint();
       obj.replaceChildren(sheet);
       ready = true;
-      if (!touched) timer = setTimeout(idle, 900);
+      if (!touched) timer = setTimeout(idle, 700);
     }).catch(() => {}); // Keep the matching still if the sheet is unavailable.
   }
   if (!reduced.matches) load();
