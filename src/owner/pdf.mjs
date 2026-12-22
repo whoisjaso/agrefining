@@ -74,7 +74,7 @@ export function buildReceiptPdf(r, kind = "letter") {
       meta.forEach(([k, v]) => { label(k, M, y); const ls = wrapPdf(v, "SN", 7.5, CW - 52); ls.forEach((l, n) => T(l, M + 52, y + n * 9, "SN", 7.5, INK)); y += ls.length * 9 + 3; });
       y += 3; L(M, y, R, .5, MUTED, true); y += 13;
       r.lines.forEach(l => { const ls = wrapPdf(itemTitle(l), "SB", 8, CW - 62); ls.forEach((t, n) => { T(t, M, y, "SB", 8, NAVY); if (!n && !ticket) T(money(l.amount), R, y, "SN", 8, INK, "r"); y += 10; });
-        T([l.purity, l.weight].filter(Boolean).join(" · "), M, y - 1, "SN", 6.8, MUTED); y += 12; });
+        wrapPdf([l.purity, l.weight].filter(Boolean).join(" · "), "SN", 6.8, CW).forEach((t, n) => { if (n) y += 8.5; T(t, M, y - 1, "SN", 6.8, MUTED); }); y += 12; });
       L(M, y - 2, R, .5, MUTED, true); y += 16;
       if (ticket) { wrapPdf("Not paid yet. AG Refining will call with the assay result and the payout before any payment is made.", "SN", 7, CW).forEach(l => { T(l, M, y, "SN", 7, INK); y += 9; }); y += 4; }
       else {
@@ -106,10 +106,10 @@ export function buildReceiptPdf(r, kind = "letter") {
     const head = () => { label("Item", cx.item, y); label("Purity", cx.purity, y); label("Weight", cx.weight, y); if (!ticket) label("Amount", R, y, "r"); y += 8; L(M, y, R, .5, HAIR); };
     head();
     r.lines.forEach(l => {
-      const ls = wrapPdf(itemTitle(l), "SB", 9.5, 210), ws = wrapPdf(l.weight, "SN", 9, ticket ? R - cx.weight : 110), h = 11 + space * 2 + Math.max(ls.length, ws.length) * 12;
+      const ls = wrapPdf(itemTitle(l), "SB", 9.5, 210), ps = wrapPdf(l.purity || "", "SN", 9, 102), ws = wrapPdf(l.weight, "SN", 9, ticket ? R - cx.weight : 110), h = 11 + space * 2 + Math.max(ls.length, ps.length, ws.length) * 12;
       if (y + h > 640) { newPage(); head(); }
       ls.forEach((t, n) => T(t, cx.item, y + 16 + space + n * 12, "SB", 9.5, NAVY));
-      T(l.purity || "", cx.purity, y + 16 + space, "SN", 9, MUTED); ws.forEach((t, n) => T(t, cx.weight, y + 16 + space + n * 12, "SN", 9, MUTED)); if (!ticket) T(money(l.amount), R, y + 16 + space, "SN", 9.5, INK, "r");
+      ps.forEach((t, n) => T(t, cx.purity, y + 16 + space + n * 12, "SN", 9, MUTED)); ws.forEach((t, n) => T(t, cx.weight, y + 16 + space + n * 12, "SN", 9, MUTED)); if (!ticket) T(money(l.amount), R, y + 16 + space, "SN", 9.5, INK, "r");
       y += h; L(M, y, R, .5, ROW);
     });
     if (y > 534) newPage();

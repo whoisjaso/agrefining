@@ -257,3 +257,19 @@ test("receipt and assay emails share the banner and keep payment language separa
     }
   }
 });
+
+test("Jeweler Sweeps wait on the lab, then every metal in the assay is priced", async () => {
+  const { priceTicket, describeItem, partsOf, cleanAssay } = await import("../src/owner/metals.mjs");
+  const { itemTitle } = await import("../src/owner/receipt.mjs");
+  const spot = { gold: 3000, silver: 40, platinum: 1000, palladium: 900 };
+  const waiting = { metal: "sweeps", tbd: true, description: "Jeweler Sweeps", amount: "10", unit: "ozt" };
+  assert.equal(priceTicket([waiting], spot, 70).ready, false);
+  assert.equal(describeItem(waiting).purity, "To Be Determined");
+  const back = { ...waiting, tbd: false, assay: cleanAssay({ gold: "4.5", silver: "20", platinum: "", palladium: "0" }) };
+  assert.deepEqual(partsOf(back).map((p) => p.metal), ["gold", "silver"]);
+  const t = priceTicket([back], spot, 70);
+  assert.equal(t.value, 1430); assert.equal(t.pay, 1001); assert.equal(t.ready, true);
+  assert.equal(itemTitle({ ...describeItem(back), metal: "sweeps" }), "Jeweler Sweeps");
+  assert.equal(describeItem(back).purity, "Gold 4.5%, Silver 20%");
+  for (const bad of [null, {}, { gold: "0" }, { gold: "60", silver: "41" }, { gold: "-1" }, { gold: "4.2x" }]) assert.equal(cleanAssay(bad), null);
+});
