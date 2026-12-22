@@ -581,10 +581,11 @@ Jason asked for the sale to feel like a tutorial Dennis never notices: one quest
 - **Who Is Selling?** One big New Customer card, a search box and the customer list. Lab tickets are listed under it.
   - New Customer: **Name** (First, Last), then **Details** (Business Name, Phone, Email). Next saves the customer.
   - A customer picked from the list who has a ticket at the lab gets **Lab Ticket Waiting**: Open Ticket (the main card) or New Sale.
-- **What Metal?** Five big tiles (Gold, Silver, Platinum, Palladium, Coins), each with a small drawn coin of that metal. No Next button: the tap is the answer.
-  - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **Not Sure**. Not Sure marks the item To Be Determined.
+- **What Metal?** Six big tiles (Gold, Silver, Platinum, Palladium, Coins, Jeweler Sweeps), each with a small drawn coin of that metal. No Next button: the tap is the answer.
+  - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **To Be Determined** (the tile read Not Sure until Dec 22).
   - Coins go to **Which Coin?**, then straight to **How Many?** (a coin names itself, so there is no description page).
-- **What Is It?** One Description box and the To Be Determined box (already ticked after Not Sure). Next.
+  - **Jeweler Sweeps** go straight to **Weight** and are always To Be Determined, because mixed sweepings have no stamp to read. No More Items saves the lab ticket. When the ticket is reopened, its button reads **Lab Result**: he types the percent of each metal from the lab's report (blank means none, and they cannot add up to more than 100). The market value is the weight times each metal's percent times that metal's price, added up; his percent then works as usual. The receipt lists the metals found, such as "Gold 4.2%, Silver 10%".
+- **What Is It?** One Description box and the To Be Determined box (already ticked after the To Be Determined tile). Next.
 - **Weight** on the calculator pad, and **Done**. In Owner View, one line under the pad reads "Market $X".
 - **Another Item?** Two huge cards, Yes and No. Yes goes back to What Metal. A quiet See Items link opens the list for Edit or Remove.
   - No, with anything To Be Determined: the assay ticket is saved at once (**Saved For Lab**), nothing is priced.

@@ -63,6 +63,20 @@ export function silverPurity(value) {
   return "silver:" + Number(raw).toFixed(Math.max(3, raw.split(".")[1]?.length || 0)).replace(/^0/, "");
 }
 
+// Jeweler sweeps are bench and floor sweepings: mixed metal with no stamp to read. They always go to the lab, and the
+// lab's percent of each metal is what prices them. Returns { gold: 4.2, ... }, or null when it does not add up.
+export function cleanAssay(raw) {
+  const out = {};
+  for (const m of METALS) {
+    const text = String(raw?.[m.id] ?? "").trim().replace(",", ".");
+    if (!text) continue;
+    if (!/^(?:\d+\.?\d*|\.\d+)$/.test(text)) return null;
+    if (Number(text) > 0) out[m.id] = Number(text);
+  }
+  const total = Object.values(out).reduce((a, v) => a + v, 0);
+  return total > 0 && total <= 100 + 1e-9 ? out : null;
+}
+
 // What one item is made of, wherever its purity came from: a purity type, a coin preset, or nothing yet (To Be Determined).
 export function fineOf(item) {
   if (item.tbd) return null;
@@ -76,17 +90,20 @@ export function fineOf(item) {
   return p ? { metal: p.metal, fine: p.fine, label: p.label } : null;
 }
 
-// Troy ounces of pure metal in one item.
-export function fineOunces(item) {
-  const f = fineOf(item); if (!f) return 0;
-  return toGrams(item.amount, item.unit) / GRAMS_PER_OZT * f.fine;
+// Every metal in one item. Sweeps can hold several; everything else holds one.
+export function partsOf(item) {
+  if (item.metal === "sweeps") {
+    const assay = item.tbd ? null : cleanAssay(item.assay);
+    return assay ? METALS.filter((m) => assay[m.id]).map((m) => ({ metal: m.id, fine: assay[m.id] / 100, label: `${m.label} ${assay[m.id]}%` })) : [];
+  }
+  const f = fineOf(item);
+  return f ? [f] : [];
 }
 
 // Market value of one item at the given spot prices ($ per troy ounce, keyed by metal id).
 export function marketValue(item, spot) {
-  const f = fineOf(item); if (!f) return 0;
-  const price = Number(spot?.[f.metal]) || 0;
-  return roundCents(fineOunces(item) * price);
+  const ounces = toGrams(item.amount, item.unit) / GRAMS_PER_OZT;
+  return roundCents(partsOf(item).reduce((a, p) => a + ounces * p.fine * (Number(spot?.[p.metal]) || 0), 0));
 }
 
 export const clampPct = (p) => Math.min(100, Math.max(1, Math.round((Number(p) || 0) * 10) / 10));
@@ -100,7 +117,7 @@ export function priceTicket(items, spot, pct) {
   });
   const value = roundCents(lines.reduce((a, l) => a + l.value, 0));
   const pay = roundCents(lines.reduce((a, l) => a + l.pay, 0));
-  return { lines, value, pay, margin: roundCents(value - pay), ready: items.length > 0 && items.every((i) => !i.tbd && fineOf(i) && toGrams(i.amount, i.unit) > 0) };
+  return { lines, value, pay, margin: roundCents(value - pay), ready: items.length > 0 && items.every((i) => !i.tbd && partsOf(i).length > 0 && toGrams(i.amount, i.unit) > 0) };
 }
 
 export const money = (v) => (Number(v) || 0).toLocaleString("en-US", { style: "currency", currency: "USD" });
@@ -112,11 +129,11 @@ export const formatWeight = (amount, unit) => {
 
 // How an item reads on the screen and the receipt: what it is, how pure, how heavy.
 export function describeItem(item) {
-  const f = fineOf(item), coin = item.coin ? coinById(item.coin) : null;
-  const what = (item.description || "").trim() || coin?.label || (f ? f.label : "Item");
+  const sweeps = item.metal === "sweeps", f = fineOf(item), coin = item.coin ? coinById(item.coin) : null;
+  const what = (item.description || "").trim() || coin?.label || (sweeps ? "Jeweler Sweeps" : f ? f.label : "Item");
   return {
     title: what,
-    purity: item.tbd ? `${metalById(item.metal)?.label || "Metal"}, To Be Determined` : f ? f.label : "",
+    purity: item.tbd ? (sweeps ? "To Be Determined" : `${metalById(item.metal)?.label || "Metal"}, To Be Determined`) : sweeps ? partsOf(item).map((p) => p.label).join(", ") : f ? f.label : "",
     weight: formatWeight(item.amount, item.unit) + (coin && item.count ? ` (${item.count} ${item.count === 1 ? "Coin" : "Coins"})` : "")
   };
 }
