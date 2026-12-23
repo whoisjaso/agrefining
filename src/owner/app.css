@@ -432,8 +432,8 @@ body[data-view="customer"] .s-progress{display:none}
 #pctOut{padding-top:.12em}                                          /* these figures sit high in their line: level with the - and + */
 @media (min-width:700px){
   .s-page:not([data-page="pay"],[data-page="paid"],[data-page="saved"]){justify-content:flex-start;padding-top:clamp(0rem,20dvh - 9rem,6rem)}
-  body[data-view="customer"] .s-page[data-page="pct"] .s-who{display:none}
-  body[data-view="customer"] .s-page[data-page="pct"]{justify-content:center;padding-top:0}
+  body[data-view="customer"] .s-page:is([data-page="pct"],[data-page="perlb"]) .s-who{display:none}
+  body[data-view="customer"] .s-page:is([data-page="pct"],[data-page="perlb"]){justify-content:center;padding-top:0}
   .s-calc,.s-pct{max-width:none;width:100%}
 }
 @media (max-width:699px){#metalTiles{grid-auto-rows:1fr}}
@@ -443,3 +443,7 @@ body[data-view="customer"] .s-progress{display:none}
   .o-home .o-spot{margin-bottom:1.1rem;padding:1.15rem 1.75rem}
   .o-home-cards{gap:1rem}.o-home-card{min-height:14rem;padding:1.6rem 2rem}.o-home-ic{height:4.25rem;width:4.25rem}.o-home-title{margin-top:1rem}
 }
+/* batteries, in dollars a pound */
+.s-lb-note{color:var(--muted);font-size:1.125rem;font-weight:640;margin:0 0 1rem;text-align:center}.s-lb-note b{color:var(--navy);font-weight:780}
+#lbOut{padding-top:.12em}
+.s-chips button:disabled{opacity:.35}

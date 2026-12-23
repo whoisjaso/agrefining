@@ -20,10 +20,11 @@ export const METALS = [
 ];
 export const metalById = (id) => METALS.find((m) => m.id === id) || null;
 
-// How much of a silver oxide battery's weight is silver. An estimate, the same one the Buy Desk uses (src/desk/pricing.mjs):
-// it varies by maker and size. Change this one number and the tile, the payout and the receipt all follow.
-export const BATTERY_FINE = 0.30;
-const batteryPct = `${Math.round(BATTERY_FINE * 1000) / 10}%`;
+// Silver oxide batteries are bought by the pound, the way the trade does it: today's silver price per troy ounce is read as
+// dollars per pound, he keeps a flat amount of every pound, and the customer gets the rest. At $40.00/oz a pound is $40.00:
+// he keeps $10.00 and pays $30.00. This is where the amount he keeps starts; he can change it on each sale.
+export const BATTERY_KEEP = 10;
+export const GRAMS_PER_LB = 453.59237;
 
 // Purity types, in the order Dennis sees them. The fraction is the share of pure metal.
 export const PURITIES = [
@@ -36,8 +37,8 @@ export const PURITIES = [
   { id: "ag925", metal: "silver", label: "Sterling .925", fine: 0.925 },
   { id: "ag900", metal: "silver", label: "Coin Silver .900", fine: 0.900 },
   { id: "ag800", metal: "silver", label: "Silver .800", fine: 0.800 },
-  // names: the item names itself, so its tile (the text shown on the purity page) skips What Is It? and goes to Weight.
-  { id: "agbattery", metal: "silver", label: `About ${batteryPct} Silver`, fine: BATTERY_FINE, tile: `Silver Oxide Battery (${batteryPct})`, names: "Silver Oxide Battery" },
+  // names: the item names itself, so it skips What Is It? and goes to Weight. byPound: priced by batteryPrice, never by purity.
+  { id: "agbattery", metal: "silver", label: "Silver Oxide", fine: null, names: "Silver Oxide Battery", byPound: true },
   { id: "pt950", metal: "platinum", label: "Platinum .950", fine: 0.950 },
   { id: "pt999", metal: "platinum", label: "Platinum .999", fine: 0.999 },
   { id: "pd950", metal: "palladium", label: "Palladium .950", fine: 0.950 },
@@ -91,6 +92,7 @@ export function fineOunces(item) {
 
 // Market value of one item at the given spot prices ($ per troy ounce, keyed by metal id).
 export function marketValue(item, spot) {
+  if (isByPound(item)) return roundCents(pounds(item) * roundCents(spot?.silver));
   const f = fineOf(item); if (!f) return 0;
   const price = Number(spot?.[f.metal]) || 0;
   return roundCents(fineOunces(item) * price);
@@ -98,11 +100,21 @@ export function marketValue(item, spot) {
 
 export const clampPct = (p) => Math.min(100, Math.max(1, Math.round((Number(p) || 0) * 10) / 10));
 
-// The whole ticket. Each line pays its market value times its percentage (one percentage for the ticket unless a line has its own).
-export function priceTicket(items, spot, pct) {
+// One pound of batteries, in dollars: the price, what he keeps (own is his amount for this sale) and what the customer gets.
+// He can never keep more than the whole price, so a low silver price pays nothing rather than less than nothing.
+export const isByPound = (item) => !item.tbd && !item.coin && !!purityById(item.purity)?.byPound;
+const pounds = (item) => toGrams(item.amount, item.unit) / GRAMS_PER_LB;
+export function batteryPrice(silver, own = null) {
+  const price = Math.max(0, roundCents(silver)), keep = Math.min(price, Math.max(0, roundCents(own ?? BATTERY_KEEP)));
+  return { price, keep, pays: roundCents(price - keep) };
+}
+
+// The whole ticket. Batteries pay by the pound. Every other line pays its market value times its percentage (one percentage for the ticket unless a line has its own).
+export function priceTicket(items, spot, pct, keepLb = null) {
   const lines = items.map((item) => {
-    const linePct = clampPct(item.pct ?? pct);
     const value = marketValue(item, spot);
+    if (isByPound(item)) { const perLb = batteryPrice(spot?.silver, keepLb).pays; return { item, value, perLb, pay: roundCents(pounds(item) * perLb) }; }
+    const linePct = clampPct(item.pct ?? pct);
     return { item, value, pct: linePct, pay: roundCents(value * linePct / 100) };
   });
   const value = roundCents(lines.reduce((a, l) => a + l.value, 0));
@@ -118,12 +130,12 @@ export const formatWeight = (amount, unit) => {
 };
 
 // How an item reads on the screen and the receipt: what it is, how pure, how heavy.
-export function describeItem(item) {
+export function describeItem(item, perLb = 0) {
   const f = fineOf(item), coin = item.coin ? coinById(item.coin) : null;
   const what = (item.description || "").trim() || coin?.label || (f ? f.label : "Item");
   return {
     title: what,
     purity: item.tbd ? `${metalById(item.metal)?.label || "Metal"}, To Be Determined` : f ? f.label : "",
-    weight: formatWeight(item.amount, item.unit) + (coin && item.count ? ` (${item.count} ${item.count === 1 ? "Coin" : "Coins"})` : "")
+    weight: formatWeight(item.amount, item.unit) + (coin && item.count ? ` (${item.count} ${item.count === 1 ? "Coin" : "Coins"})` : "") + (perLb > 0 ? ` at ${money(perLb)}/lb` : "")
   };
 }
