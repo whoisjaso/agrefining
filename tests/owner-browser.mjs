@@ -193,7 +193,7 @@ async function run(label, viewport, isMobile) {
   // 3. Each item, one question to a page. What Metal is a set of big tiles that move on by themselves.
   await page.waitForSelector("[data-metal]");
   assert.equal(await text(page, "#saleHost h1"), "What Metal?"); assert.equal((await progress(page)).stage, "Item");
-  assert.deepEqual(await page.$$eval("[data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps"]);
+  assert.deepEqual(await page.$$eval("[data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps", "Silver Oxide Battery"]);
   assert.equal(await page.locator(".s-bar .o-btn-primary").count(), 0, "no Next button: the tap is the answer");
   await barInView(page, `${label} metal`); await easy(page, `${label} metal`, "[data-screen-panel=sale]");
   await shot(page, tag("04-metal"));
@@ -654,9 +654,43 @@ async function batterySale(label, viewport, isMobile) {
   const rec = (await store(page, "agcalc:history"))[0], order = (await store(page, "agowner:customers"))[0].orders[0];
   assert.deepEqual({ ...rec.lines[0] }, { title: "Silver Oxide Battery", purity: "About 30% Silver", weight: "500 Grams", metal: "silver", amount: cents(market * 0.7) });
   assert.match(JSON.stringify(order), /Silver Oxide Battery/); assert.equal(order.total_cents, Math.round(cents(market * 0.7) * 100));
-  await page.click("#nextCustomer"); assert.deepEqual(errors, []);
+  await page.click("#nextCustomer");
+  await batteryShortcut(page, label);
+  assert.deepEqual(errors, []);
   await context.close();
   console.log(`${label} battery sale: ok`);
+}
+
+// The everyday path: from Home, a customer he knows, the battery tile on What Metal?, the weight, and paid. Counts every tap but the digits.
+async function batteryShortcut(page, label) {
+  const tag = (n) => `path-${label}-${n}`, h1 = () => text(page, "#saleHost h1");
+  let taps = 0; const tap = async (sel) => { taps++; await page.click(sel); };
+  await page.click("#homeBtn"); await page.waitForSelector("[data-screen-panel=home]", { state: "visible" }); await shot(page, tag("1-home"));
+  await tap("#homeSale"); await shot(page, tag("2-who"));
+  await tap("#custList [data-pick]"); await settle(page); await barInView(page, `${label} metal`); await easy(page, `${label} metal`, "[data-screen-panel=sale]");
+  // every tile is clear of the Back bar without scrolling on an iPad
+  if (label.startsWith("ipad")) assert.ok(await page.evaluate(() => [...document.querySelectorAll("[data-metal]")].at(-1).getBoundingClientRect().bottom <= document.querySelector(".s-bar .o-btn").getBoundingClientRect().top), "all tiles fit");
+  await shot(page, tag("3-metal"));
+  // a slip is harmless: Back returns to What Metal?, and another metal carries nothing over
+  await page.click('[data-metal="battery"]'); assert.equal(await h1(), "Weight"); await page.click(".s-back"); assert.equal(await h1(), "What Metal?");
+  await page.click('[data-metal="silver"]'); await page.click('[data-purity="ag925"]'); assert.equal(await h1(), "What Is It?"); assert.equal(await page.evaluate(() => window.__ag.S.draft.description), "");
+  await page.click(".s-back"); await page.click(".s-back");
+  await page.click('[data-metal="gold"]'); await page.click(".s-back");
+  await tap('[data-metal="battery"]'); assert.equal(await h1(), "Weight"); assert.equal(await text(page, "#itemWeight span"), "Silver Oxide Battery (30%)");
+  await keys(page, "250"); await easy(page, `${label} battery weight`, "[data-screen-panel=sale]"); await shot(page, tag("4-weight"));
+  await tap("#saveItem"); await shot(page, tag("5-another"));
+  await tap("#moreNo"); await shot(page, tag("6-you-keep"));
+  await tap("#toPrice"); await shot(page, tag("7-we-pay"));
+  await tap("#payNow"); await settle(page); await shot(page, tag("8-how"));
+  await tap('#payBy [data-p="Cash"]'); await page.waitForSelector("#paidAmt"); await settle(page, 1800); await shot(page, tag("9-paid"));
+  assert.equal(taps, 8, "Home to paid in eight taps");
+  const [now, before] = await store(page, "agcalc:history");
+  assert.equal(now.lines[0].purity, before.lines[0].purity); assert.equal(now.lines[0].title, before.lines[0].title);
+  assert.equal(now.total, cents(cents(250 / G * 0.30 * 40) * 0.7), "the same price whichever tile he taps");
+  // editing: the battery tile is the one marked, and gold clears it
+  await page.click("#nextCustomer"); await page.click("#custList [data-pick]"); await page.click('[data-metal="battery"]'); await keys(page, "5"); await page.click("#saveItem"); await page.click("#seeItems");
+  await page.click('[data-edit="0"]'); await page.click(".s-back"); assert.equal(await page.locator('[data-metal][aria-pressed="true"]').getAttribute("data-metal"), "battery");
+  await page.click('[data-metal="gold"]'); await page.click('[data-purity="au14"]'); assert.equal(await page.evaluate(() => window.__ag.S.draft.description), "");
 }
 
 const RUNS = [["phone", { width: 390, height: 844 }, true], ["ipad", { width: 834, height: 1194 }, false], ["ipad-wide", { width: 1194, height: 834 }, false], ["desktop", { width: 1440, height: 900 }, false]];

@@ -178,11 +178,13 @@ function pickCustomer(id) {
 }
 
 /* ---------------- 2. Each item: What Metal, then its purity (or its coin), What Is It, Weight ---------------- */
-const metalLabel = (id) => (id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
+const BATTERY = "agbattery";
+const metalLabel = (id) => (id === "battery" ? purityById(BATTERY).names : id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
+const tileOf = (d) => (d.purity === BATTERY ? "battery" : d.tab);
 function metalPage() {
   const d = S.draft;
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
+    <div class="s-big-tiles" role="group" id="metalTiles" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps", "battery"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && tileOf(d) === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
     bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
 function purityPage() {
@@ -253,12 +255,12 @@ function weightPage() {
     <div class="s-calc">
       <div class="s-displays">
         ${coin ? `<button class="s-display" type="button" data-pad="count" id="coinCount"><span>Coins</span><b class="num" data-val></b><em>${esc(coin.label)}</em></button>` : ""}
-        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>Weight</span><b class="num" data-val></b><em id="weightUnit"></em></button>
+        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>${esc(namesItself(d.purity) ? `${namesItself(d.purity)} (${Math.round(purityById(d.purity).fine * 1000) / 10}%)` : "Weight")}</span><b class="num" data-val></b><em id="weightUnit"></em></button>
       </div>
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
-    </div>`, bar: `${back(coin ? "coin" : namesItself(d.purity) ? "purity" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
+    </div>`, bar: `${back(coin ? "coin" : namesItself(d.purity) ? d.from || "purity" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
 }
 function paintWeight() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd;
@@ -300,6 +302,10 @@ function pickMetal(id) {
     Object.assign(S.draft, { tab: id, purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: "Jeweler Sweeps", pad: "amount" });
     done("To Be Determined"); return go("weight");
   }
+  if (id === "battery") {                                         // his everyday purchase: one tap here, then the weight
+    if (S.draft.tab !== "silver") Object.assign(S.draft, { tab: "silver", coin: null, count: "" });
+    return pickPurity(BATTERY, "metal");
+  }
   if (id !== "coins") m3d.preload(id, presetsFor(id));
   const d = S.draft;
   if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, assay: null, preset: undefined, description: "" });
@@ -313,14 +319,14 @@ document.addEventListener("submit", (e) => {
 });
 // A silver oxide battery names itself, like a coin does: no description page, straight to Weight.
 const namesItself = (id) => purityById(id)?.names || "";
-function pickPurity(id) {
+function pickPurity(id, from = "purity") {
   if (id === "other") {
     $$("#purityTiles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.purity === id)));
     $("#customSilver").hidden = false;
     $("#silverFine").focus();
     return;
   }
-  const d = S.draft, name = namesItself(id);
+  const d = S.draft, name = namesItself(id); d.from = from;   // where Back on Weight returns to
   if (name || namesItself(d.purity)) Object.assign(d, { description: name, preset: undefined });   // never leave one item's name on another
   if (id === "tbd") { d.purity = null; d.tbd = true; done("To Be Determined"); }
   else { d.purity = id; d.tbd = false; done("Purity Set"); }
