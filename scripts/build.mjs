@@ -21,6 +21,7 @@ cpSync(join(root, "assets"), join(out, "assets"), {
   filter: (source) => source !== sourceMasters && !source.startsWith(`${sourceMasters}/`) && !source.endsWith(".md")
 });
 mkdirSync(join(out, "videos"), { recursive: true });
+cpSync(join(root, "assets", "favicon.ico"), join(out, "favicon.ico"));
 cpSync(join(root, "videos"), join(out, "videos"), { recursive: true });
 mkdirSync(join(out, "images"), { recursive: true });
 cpSync(join(root, "images"), join(out, "images"), { recursive: true });
@@ -952,7 +953,7 @@ const locationPages = [
   details: [
     ["What we buy", "Gold, silver, platinum, and palladium: jewelry, coins, bars, scrap silver, industrial silver, dental material, silver oxide batteries, X-ray film, and other silver-bearing material."],
     ["How pickup works", `We review the material, amount, condition, and location. We schedule your pickup in ${city}.`],
-    ["How you get paid", "We weigh material on-site and provide an offer based on the confirmed metal content and the live market price. In most transactions, we can weigh and pay in one simple transaction."]
+    ["How you get paid", "We weigh material on-site and provide an offer based on the confirmed metal content and the live market price."]
   ],
   faqs: [
     [`Do you pick up silver in ${city}?`, `Yes. Free pickup may be available in ${city}.`],
@@ -995,14 +996,14 @@ Object.assign(locationPages.find((page) => page.path === "houston-silver-buyer")
   description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, gold coins, scrap silver, sterling, silver coins, and platinum with on-site weighing and free pickup for accounts.",
   eyebrow: "Houston gold and silver buyer",
   heading: "Sell your gold and silver with confidence.",
-  intro: "AG Refining buys gold, silver, and platinum from Houston families and businesses. We offer clear evaluations at the live market price, convenient pickup, and on-site weighing. In most transactions, we can weigh and pay in one simple transaction.",
+  intro: "AG Refining buys gold, silver, and platinum from Houston families and businesses. We offer clear evaluations at the live market price, convenient pickup, and on-site weighing.",
   answerHeading: "We come to Houston businesses.",
   answerText: "Tell us what you have, how much there is, and where it is. We will review the material and confirm the pickup, weighing, offer, and payment process before anything moves.",
   faqs: [
     ["What types of customers does AG Refining serve?", "We buy gold, silver, platinum, and palladium from individuals, families, and estates, and we work with commercial, industrial, medical, educational, manufacturing, and recycling customers across the Houston Metro Area."],
     ["Do you offer free pickup?", "Yes, for commercial and industrial accounts after the material, quantity, location, and schedule are confirmed."],
     ["Do you weigh materials on-site?", "On-site weighing is available for pickups so you can see the weight before accepting an offer."],
-    ["When do I get paid?", "In most transactions, we can weigh and pay in one simple transaction. Lots that need a lab assay are paid when the result is back."],
+    ["When do I get paid?", "In most cases, right after we weigh it and you accept the offer. Lots that need a lab assay are paid when the result is back."],
     ["What areas do you serve?", "This page covers the City of Houston, served from our office near Hobby Airport. The Service Areas page lists every route we cover."]
   ]
 });
@@ -1267,7 +1268,7 @@ function renderFooter(locale = "en", path = "") {
       </div>
     </div>
     <div class="shell footer-bottom">
-      <p>Copyright 2026 AG Refining. Free pickup depends on material, location, account type, and schedule. In most transactions, we can weigh and pay in one simple transaction.</p>
+      <p>Copyright 2026 AG Refining. Free pickup depends on material, location, account type, and schedule.</p>
       <address class="footer-address">${street}, ${cityLine}<br>${phoneDisplay} · <a href="/contact">Contact and Hours</a></address>
     </div>
   </footer>`;
@@ -1361,7 +1362,7 @@ const organizationSchema = {
   legalName: business.legalName,
   description: businessDescription,
   url: `${siteUrl}/`,
-  logo: { "@type": "ImageObject", "@id": `${siteUrl}/#logo`, url: `${siteUrl}/assets/ag-mark-path.svg` },
+  logo: { "@type": "ImageObject", "@id": `${siteUrl}/#logo`, url: `${siteUrl}/assets/ag-logo-720.png`, width: 720, height: 720 },
   image: `${siteUrl}/assets/v2/og-default-1200x630.jpg`,
   telephone: phoneHref,
   email,
@@ -1638,7 +1639,10 @@ function document({
     <meta name="geo.position" content="${geoCoordinates.latitude};${geoCoordinates.longitude}">
     <meta name="ICBM" content="${geoCoordinates.latitude}, ${geoCoordinates.longitude}">
     ${extraHead}
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/assets/ag-icon-192.png" type="image/png" sizes="192x192">
     <link rel="icon" href="/assets/ag-mark-path.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/desk/icon-180.png">
     <link rel="preload" href="/assets/fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
     ${art?.kind === "hero" ? pageHeroPreload(path) : ""}
@@ -1783,20 +1787,19 @@ const featuredMaterials = [
   ["Sterling and Flatware", "silver-flatware-buyer-houston", "Sterling flatware, serving pieces, trays, and estate collections."]
 ];
 
-// Four steps, per the Nov 30, 2026 review: Contact Us, Schedule, Weigh And Pay, We Come To You.
-const payLine = "In most transactions, we can weigh and pay in one simple transaction.";
-const fourSteps = [
+// Three steps, per the Dec 21, 2026 review with Dennis (it was four): pickup is now part of Schedule.
+// The pay line is said once on a page, never in the steps, the questions or the footer as well.
+const payLine = "In most cases, we can weigh and pay in one simple transaction.";
+const threeSteps = [
   ["Contact Us", "Call or send the short form. Tell us what you have: gold, silver, platinum, coins, or business material."],
-  ["Schedule", "Pick a time to bring it to the shop, or a pickup time for a larger lot."],
-  ["Weigh & Pay", `We weigh it in front of you and price it at the live market. ${payLine}`],
-  ["We Come to You", "For larger lots, we pick up at your home, office, or facility in the Houston Metro Area."]
+  ["Schedule", "Pick a time to bring it to the shop. For larger lots, we come to your home, office, or facility in the Houston Metro Area."],
+  ["Weigh & Pay", "We weigh it in front of you and price it at the live market. Accept the offer and get paid."]
 ];
 // The home page keeps each step to one short line; How It Works carries the full copy.
-const fourStepShort = [
+const threeStepShort = [
   "Call or send the short form.",
-  "Pick a time that suits you.",
-  "See the weight. Get paid.",
-  "We pick up larger lots."
+  "Visit the shop, or we come to you for larger lots.",
+  "Accept the offer. Get paid."
 ];
 // The accepted metals matrix: a plain yes or no, right on the page.
 const acceptedMatrix = [
@@ -1849,7 +1852,7 @@ const homeFaqs = [
   ["Do you offer free pickup?", "Yes. Free pickup may be available throughout the Houston Metro Area for larger lots."],
   ["Do you weigh materials on-site?", "Yes. We perform on-site weighing for pickups so you can see the weight before payment."],
   ["Do you buy gold, platinum, and palladium too?", "Yes. We buy gold jewelry, gold coins, gold and silver charms, and scrap gold, and we buy platinum and palladium in any form, along with silver. See the <a href=\"/gold-buyer-houston\">gold</a>, <a href=\"/platinum-buyer-houston\">platinum</a>, and <a href=\"/palladium-buyer-houston\">palladium</a> pages."],
-  ["When do I get paid?", `${payLine} Lots that need a lab assay are paid when the result is back.`],
+  ["When do I get paid?", `In most cases, right after we weigh it and you accept the offer. Lots that need a lab assay are paid when the result is back.`],
   ["What areas do you serve?", "We serve Houston, Pearland, Pasadena, Sugar Land, Katy, Cypress, Spring, The Woodlands, Conroe, Humble, Baytown, League City, Friendswood, Missouri City, Richmond, Rosenberg, Tomball, Bellaire, Deer Park, La Porte, Texas City, Galveston, and nearby communities."],
   ["Why choose AG Refining?", "Customers choose AG Refining for honest pricing at the live market price, professional service, free pickup, on-site weighing, and direct Houston-based support."]
 ];
@@ -1896,9 +1899,9 @@ const home = `
 
   <section class="section home-steps" aria-labelledby="steps-title">
     <div class="shell home-split">
-      <header class="home-head"><h2 id="steps-title">Four Simple Steps.</h2><p>${payLine}</p></header>
+      <header class="home-head"><h2 id="steps-title">Three Simple Steps.</h2><p>${payLine}</p></header>
       <div class="process-steps step-rows">
-        ${fourSteps.map(([h, p], i) => `<article><span>0${i + 1}</span><div><h3>${h}</h3><p>${fourStepShort[i]}</p></div></article>`).join("")}
+        ${threeSteps.map(([h, p], i) => `<article><span>0${i + 1}</span><div><h3>${h}</h3><p>${threeStepShort[i]}</p></div></article>`).join("")}
       </div>
     </div>
   </section>
@@ -2061,8 +2064,7 @@ function coinServicePage(page) {
   const process = [
     ["Contact AG Refining", "Tell us what coins you have and how large the collection is."],
     ["Professional evaluation", "We inspect the coin type, silver content, weight, and condition."],
-    ["Review your offer", "We explain the offer using the current silver market and the coins we confirmed."],
-    ["Get paid", "If you choose to sell, we complete the transaction and issue prompt payment."]
+    ["Review your offer and get paid", "We explain the offer using the current silver market and the coins we confirmed. If you choose to sell, we issue prompt payment."]
   ];
   const related = materialPages.filter((candidate) => candidate.path !== page.path).slice(0, 3);
   const content = `
@@ -2134,7 +2136,7 @@ function coinServicePage(page) {
     <section class="section coin-process-section">
       <div class="shell">
         <div class="section-title-row">
-          <div><p class="eyebrow">Our simple selling process</p><h2>Four steps from coins to cash.</h2></div>
+          <div><p class="eyebrow">Our simple selling process</p><h2>Three steps from coins to cash.</h2></div>
           <p class="section-intro-small">You stay in control. The sale happens only after you review and accept the offer.</p>
         </div>
         <ol class="coin-process">
@@ -2185,8 +2187,7 @@ function coinServicePage(page) {
 function longMaterialPage(page) {
   const process = [
     ["Share the material", "Tell us what it is, how much you have, its condition, and where it is stored."],
-    ["Complete the review", "We confirm the records and handling needs."],
-    ["Plan the service", "If approved, we set the evaluation, pickup, weighing, and timing."],
+    ["Plan the service", "We confirm the records and handling needs. If approved, we set the evaluation, pickup, weighing, and timing."],
     ["Review the offer", "You decide after we explain the confirmed material, market-based offer, and payment terms."]
   ];
   const related = materialPages
@@ -2273,7 +2274,7 @@ function longMaterialPage(page) {
     <section class="section material-process-section">
       <div class="shell">
         <div class="section-title-row">
-          <div><p class="eyebrow">How it works</p><h2>Four steps. No guesswork.</h2></div>
+          <div><p class="eyebrow">How it works</p><h2>Three steps. No guesswork.</h2></div>
           <p class="section-intro-small">Pickup, on-site weighing, and prompt payment are available for most materials, locations, and schedules.</p>
         </div>
         <ol class="material-process">
@@ -2708,9 +2709,9 @@ taxonomyPage({
 serviceAreasPage();
 
 const howItWorks = `
-  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("how-it-works")}<div class="shell">${breadcrumbs([["Home", "/"], ["How it works", null]])}<div class="page-intro-grid"><div><p class="eyebrow">How it works</p><h1>Four simple steps.</h1></div><p>${payLine}</p></div></div></section>
+  <section class="page-hero page-hero-art page-intro">${pageHeroBackdrop("how-it-works")}<div class="shell">${breadcrumbs([["Home", "/"], ["How it works", null]])}<div class="page-intro-grid"><div><p class="eyebrow">How it works</p><h1>Three simple steps.</h1></div><p>${payLine}</p></div></div></section>
   <section class="section process-page"><div class="shell"><ol class="assay-process process-rail">
-    ${fourSteps.map(([h, p], i) => `<li><span>0${i + 1}</span><div><h2>${h}</h2><p>${p}</p></div></li>`).join("\n    ")}
+    ${threeSteps.map(([h, p], i) => `<li><span>0${i + 1}</span><div><h2>${h}</h2><p>${p}</p></div></li>`).join("\n    ")}
   </ol>
   <div class="process-notes"><h2>Good to Know</h2><ul class="plain-checks"><li>Gold, silver, and platinum are priced at the live market price per troy ounce.</li><li>You see the weight before any payment.</li><li>Items that need a lab assay are written on an intake ticket and paid when the result is back.</li><li>Bring a government-issued photo ID.</li></ul></div>
   ${renderStill("process-pay", "A sealed cream envelope on a dark blue surface", "process-still")}</div></section>
@@ -2718,7 +2719,7 @@ const howItWorks = `
 mkdirSync(join(out, "how-it-works"), { recursive: true });
 writeFileSync(join(out, "how-it-works", "index.html"), document({
   title: "How to Sell Gold and Silver in Houston | AG Refining",
-  description: "Four simple steps: contact us, schedule, weigh and pay, and we come to you. In most transactions, AG Refining weighs and pays in one simple transaction.",
+  description: "Three simple steps: contact us, schedule a visit or a pickup, then weigh and pay. In most cases, AG Refining weighs and pays in one simple transaction.",
   path: "how-it-works",
   content: howItWorks
 }));
@@ -3161,7 +3162,7 @@ const llmsHeader = [
   `- Service area: ${serviceCities.join(", ")}, and nearby Houston Metro communities`,
   "- Customers: commercial, industrial, medical, dental, educational, manufacturing, recycling, and other businesses, plus individuals and families",
   "- Metals: gold (jewelry, coins, bars, charms, dental and scrap gold), silver, platinum, and palladium; silver-plated items are not bought",
-  "- Process: four steps: contact us, schedule, weigh and pay, and we come to you for larger lots; in most transactions, we can weigh and pay in one simple transaction",
+  "- Process: three steps: contact us, schedule a visit or a pickup for larger lots, then weigh and pay; in most cases, we can weigh and pay in one simple transaction",
   "- Pricing: offers depend on confirmed metal content, weight, condition, and the live market price per troy ounce",
   "- Spot prices shown on the site are market reference prices, not purchase offers; an offer is made after the material is weighed and its metal content is confirmed",
   "- Free pickup depends on material, location, account type, and schedule",
@@ -3275,7 +3276,7 @@ const llmsFull = [
   ...guides.flatMap((g) => [`### ${g.heading}`, "", `URL: ${siteUrl}/${g.path}`, "", g.answer, ""]),
   "## How it works",
   "",
-  ...fourSteps.map(([name, text], index) => `${index + 1}. ${name.replace("&", "and")}: ${plainText(text)}`),
+  ...threeSteps.map(([name, text], index) => `${index + 1}. ${name.replace("&", "and")}: ${plainText(text)}`),
   "",
   "## Handling notes",
   "",

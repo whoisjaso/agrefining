@@ -401,6 +401,14 @@ async function run(label, viewport, isMobile) {
   await page.click("#homeBtn"); await page.click("#homeCustomers"); await page.waitForSelector("#customerList a");
   assert.match(await text(page, "#customerList"), /Sample Seller.*Sample Dental Lab · \(713\) 555-0144/);
   await easy(page, `${label} customers`, "[data-screen-panel=customers]");
+  // The list opens as a PDF in its own tab, and says so before the tap.
+  assert.equal(await text(page, "#listPdf"), "Open Customer List (PDF)"); assert.equal(await text(page, "#listPdfNote"), "Opens a PDF you can save or print.");
+  const opened = await page.evaluate(async () => { const real = window.open; let url = ""; window.open = (u) => { url = u; return window; }; document.querySelector("#listPdf").click(); window.open = real;
+    const blob = await (await fetch(url)).blob(); return { type: blob.type, body: await blob.text() }; });
+  assert.equal(opened.type, "application/pdf"); assert.match(opened.body, /\(Sample Seller\) Tj/); assert.match(opened.body, /\(\\\(713\\\) 555-0144\) Tj/);
+  // When a second tab cannot open, the same PDF is saved instead.
+  const [file] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => { const real = window.open; window.open = () => null; document.querySelector("#listPdf").click(); window.open = real; })]);
+  assert.match(file.suggestedFilename(), /^AG-Refining-Customers-\d{4}-\d\d-\d\d\.pdf$/);
 
   // 8b. Jeweler Sweeps: straight to Weight, a lab ticket, then the lab's percents price it.
   await page.click("#homeBtn"); await page.click("#homeSale"); await page.click("#custList [data-pick]");

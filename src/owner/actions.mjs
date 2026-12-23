@@ -29,6 +29,16 @@ export function savePdf(r) {
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+// Opens a PDF on screen, where it can be saved or printed. The home-screen app cannot open a second
+// tab, and a browser may block one, so then the file is saved instead.
+export function openPdf(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const app = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  const tab = app ? null : window.open(url, "_blank");
+  if (!tab) { const a = Object.assign(document.createElement("a"), { href: url, download: name }); document.body.appendChild(a); a.click(); a.remove(); }
+  setTimeout(() => URL.revokeObjectURL(url), 600000);
+}
+
 const toBase64 = (blob) => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = no; fr.readAsDataURL(blob); });
 
 let emailing = null;

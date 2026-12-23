@@ -258,6 +258,19 @@ test("receipt and assay emails share the banner and keep payment language separa
   }
 });
 
+test("customer list PDF: every customer on it, more pages when the book is long, no margins", async () => {
+  const { buildCustomerListPdf } = await import("../src/owner/pdf.mjs");
+  const rows = Array.from({ length: 60 }, (_, i) => ({ name: `Sample Customer ${i + 1}`, business: i % 3 ? "" : "Sample Dental Laboratory And Restoration Studio Of Southeast Houston", phone: "(713) 555-0101", email: i % 2 ? "" : `averyveryverylongsampleaddress${i}@sampledentallaboratory.example.com`, visits: i, last: i ? "Dec 21, 2026" : "", paid: "$1,250.00" }));
+  const blob = buildCustomerListPdf(rows, "December 21, 2026"), pdf = Buffer.from(await blob.arrayBuffer()).toString("latin1");
+  assert.equal(blob.type, "application/pdf"); assert.match(pdf, /^%PDF-1\.4/); assert.match(pdf, /%%EOF$/);
+  for (const row of rows) assert.ok(pdf.includes(`(${row.name}) Tj`), row.name);
+  const pages = Number(pdf.match(/\/Count (\d+)/)[1]);
+  assert.ok(pages >= 3); assert.ok(pdf.includes(`(Page ${pages} of ${pages}) Tj`)); assert.ok(pdf.includes("(No Sales Yet) Tj"));
+  assert.match(pdf, /AG Refining Customer List/);
+  const one = Buffer.from(await buildCustomerListPdf(rows.slice(0, 1), "December 21, 2026").arrayBuffer()).toString("latin1");
+  assert.match(one, /\/Count 1 /); assert.ok(one.includes("(1 Customer) Tj"));
+});
+
 test("Jeweler Sweeps wait on the lab, then every metal in the assay is priced", async () => {
   const { priceTicket, describeItem, partsOf, cleanAssay } = await import("../src/owner/metals.mjs");
   const { itemTitle } = await import("../src/owner/receipt.mjs");

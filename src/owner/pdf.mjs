@@ -132,6 +132,11 @@ export function buildReceiptPdf(r, kind = "letter") {
 
   const H = th ? Math.ceil(layout(3000).end + 8) : 792;
   const { pages } = layout(H);
+  return assemblePdf(pages, W, H, `AG Refining ${r.ticket ? "Ticket" : "Receipt"} ${r.no}`);
+}
+
+// Turns drawn pages into a PDF file: the fonts, the blue logo shading, the pages and the index.
+function assemblePdf(pages, W, H, title) {
   // ---- assemble ----
   const enc = new TextEncoder(), parts = [], offsets = []; let len = 0;
   const pushStr = s => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; parts.push(b); len += b.length; };
@@ -160,6 +165,52 @@ export function buildReceiptPdf(r, kind = "letter") {
     pushStr("endobj\n"); });
   const xref = len;
   pushStr(`xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("") +
-    `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title (AG Refining ${r.ticket ? "Ticket" : "Receipt"} ${r.no}) /Producer (AG Refining) >> >>\nstartxref\n${xref}\n%%EOF`);
+    `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info << /Title (${title}) /Producer (AG Refining) >> >>\nstartxref\n${xref}\n%%EOF`);
   return new Blob(parts, { type: "application/pdf" });
+}
+
+// The customer list: every customer on letter paper, as many pages as it takes.
+// rows: [{ name, business, phone, email, visits, last, paid }], already in the order to print.
+export function buildCustomerListPdf(rows, day) {
+  const W = 612, H = 792, M = 48, R = W - M, BOTTOM = 730;
+  const NAVY = "#102a43", INK = "#20354c", MUTED = "#586b7e", BLUE = "#416b94", HAIR = "#c9d1d9", ROW = "#ece8de";
+  const pages = []; let ops, y;
+  const Y = (v) => (H - v).toFixed(2);
+  const T = (s, x, yy, f, size, col, al = "l", track = 0) => { const px = al === "r" ? x - pdfWidth(s, f, size, track) : x;
+    ops.push(`BT /${f} ${size} Tf ${track} Tc ${hex(col)} rg ${px.toFixed(2)} ${Y(yy)} Td ${pdfStr(s)} Tj ET`); };
+  const L = (yy, w, col) => ops.push(`q ${w} w ${hex(col)} RG ${M} ${Y(yy)} m ${R} ${Y(yy)} l S Q`);
+  // Long names, businesses and emails wrap; one unbroken word too long for its column is split.
+  const fit = (s, f, size, maxW) => wrapPdf(s, f, size, maxW).flatMap((line) => { const out = []; let cur = "";
+    for (const ch of line) { if (cur && pdfWidth(cur + ch, f, size) > maxW) { out.push(cur); cur = ""; } cur += ch; }
+    return [...out, cur]; });
+  const col = { name: M, contact: M + 190, last: M + 372, paid: R };
+  const newPage = () => {
+    ops = []; pages.push(ops); y = 52;
+    if (pages.length === 1) {
+      T("AG Refining", M, y, "SB", 11, NAVY); T(day, R, y, "SN", 10, MUTED, "r"); y += 40;
+      T("Customer List", M, y, "SR", 30, NAVY); T(`${rows.length} ${rows.length === 1 ? "Customer" : "Customers"}`, R, y, "SN", 10, MUTED, "r"); y += 34;
+    }
+    const head = (s, x, al) => T(s, x, y, "SB", 9, BLUE, al);
+    head("Customer", col.name); head("Phone and Email", col.contact); head("Last Visit", col.last); head("Paid Out", col.paid, "r");
+    y += 9; L(y, .8, HAIR);
+  };
+  newPage();
+  for (const row of rows) {
+    const names = fit(row.name, "SB", 11, 178), firm = row.business ? fit(row.business, "SN", 9.5, 178) : [];
+    const mail = row.email ? fit(row.email, "SN", 9.5, 170) : [];
+    const left = names.length * 14 + firm.length * 12, mid = (row.phone ? 14 : 0) + mail.length * 12;
+    const h = 18 + Math.max(left, mid, 26);
+    if (y + h > BOTTOM) newPage();
+    let a = y + 20, b = y + 20;
+    names.forEach((t) => { T(t, col.name, a, "SB", 11, NAVY); a += 14; });
+    firm.forEach((t) => { T(t, col.name, a, "SN", 9.5, MUTED); a += 12; });
+    if (row.phone) { T(row.phone, col.contact, b, "SN", 11, INK); b += 14; }
+    mail.forEach((t) => { T(t, col.contact, b, "SN", 9.5, MUTED); b += 12; });
+    T(row.last || "No Sales Yet", col.last, y + 20, "SN", 10, INK);
+    if (row.visits) T(`${row.visits} ${row.visits === 1 ? "Visit" : "Visits"}`, col.last, y + 33, "SN", 9.5, MUTED);
+    T(row.paid, col.paid, y + 20, "SB", 11, NAVY, "r");
+    y += h; L(y, .5, ROW);
+  }
+  pages.forEach((page, i) => { ops = page; T("Private. For AG Refining Only.", M, 760, "SN", 8.5, MUTED); T(`Page ${i + 1} of ${pages.length}`, R, 760, "SN", 8.5, MUTED, "r"); });
+  return assemblePdf(pages, W, H, "AG Refining Customer List");
 }

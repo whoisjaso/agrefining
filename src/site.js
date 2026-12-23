@@ -143,7 +143,7 @@ initializeReviewStars();
 initializeProcessSteps();
 initializeSpotBar();
 
-// The process steps ("Four Simple Steps"): the steps come out one at a time, slowly, only while the
+// The process steps ("Three Simple Steps"): the steps come out one at a time, slowly, only while the
 // section is on screen. For each step the number lands with its bell, then the title and the line
 // are typed out with a caret and a soft key tick, and only then does the next step begin. When the
 // section leaves the screen it resets, so it plays again next time.

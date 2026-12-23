@@ -126,7 +126,7 @@ One bar on every public page: Menu on the left, the mark and wordmark in the cen
 
 ### Color below the hero
 
-- Blue leads. The live price strip, Four Simple Steps, the closing band, the Account page and the footer are navy; the footer is one step deeper (`#0b1f33`).
+- Blue leads. The live price strip, Three Simple Steps, the closing band, the Account page and the footer are navy; the footer is one step deeper (`#0b1f33`).
 - Cream (`#f1ede4`, `#faf8f2`) is the calm accent: the cards on navy bands, and the metals, map and Questions sections.
 - Text on navy is paper or paper at 72 to 80 percent; price moves use `#8fe0b0` (up) and `#ffb0a6` (down). All AA.
 

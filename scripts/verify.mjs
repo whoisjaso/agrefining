@@ -99,7 +99,7 @@ const exactHomeChecks = [
   '<meta name="description" content="Sell gold, silver, and platinum in Houston near Hobby Airport. AG Refining weighs it in front of you and prices it at the live market. Call (281) 898-2719.">',
   '<section class="spot-bar" id="spot" data-spot-bar',
   '<h2 id="metals-title">Gold, Silver, Platinum and Palladium.</h2>',
-  '<h2 id="steps-title">Four Simple Steps.</h2>',
+  '<h2 id="steps-title">Three Simple Steps.</h2>',
   '<h2 id="map-band-title">Visit Us Near Hobby Airport.</h2>',
   '<h2 id="faq-title">Questions.</h2>',
   "<h1>Houston Gold and Silver Buyer, Valued Precisely.</h1>"
@@ -176,7 +176,7 @@ const siteSource = readFileSync(join(root, "src", "site.js"), "utf8");
 if (/import\(\s*["']\/assay-scene\.js(?:[?"'])/.test(siteSource) || /querySelector\(\s*["']\[data-assay-stage\]["']\s*\)/.test(siteSource)) {
   failures.push("Shared site script still boots the retired assay scene");
 }
-// Six sections, one idea each: film, live prices, the three metals, four steps, the map, questions.
+// Six sections, one idea each: film, live prices, the three metals, three steps, the map, questions.
 const homepageJourney = [
   "atelier-hero",
   'id="spot"',

@@ -1,7 +1,7 @@
 {
   "/": {
-    "date": "2026-12-12",
-    "hash": "1bc60f2ed4723fcc"
+    "date": "2026-12-21",
+    "hash": "e54b9d438152328d"
   },
   "about": {
     "date": "2026-12-12",
@@ -24,8 +24,8 @@
     "hash": "9059c990c38f96eb"
   },
   "dental-scrap-buyer-houston": {
-    "date": "2026-12-07",
-    "hash": "1bfd889ca4426bbf"
+    "date": "2026-12-21",
+    "hash": "d90668f64d8ffa93"
   },
   "electronics-silver-recovery": {
     "date": "2026-12-04",
@@ -36,12 +36,12 @@
     "hash": "9fbb0f46acfef129"
   },
   "faq": {
-    "date": "2026-12-12",
-    "hash": "33ba108c711be774"
+    "date": "2026-12-21",
+    "hash": "8c639f32a7df5cea"
   },
   "gold-buyer-houston": {
-    "date": "2026-12-12",
-    "hash": "7ce70f0d0354e28b"
+    "date": "2026-12-21",
+    "hash": "2d81808292afda27"
   },
   "guides": {
     "date": "2026-12-12",
@@ -56,8 +56,8 @@
     "hash": "aceaaca88a973b88"
   },
   "guides/gold-spot-price-vs-purchase-offer": {
-    "date": "2026-12-12",
-    "hash": "fd57b7eb8594daa2"
+    "date": "2026-12-21",
+    "hash": "1bd1cf578693c744"
   },
   "guides/how-silver-buyers-price-scrap-houston": {
     "date": "2026-12-12",
@@ -80,8 +80,8 @@
     "hash": "9d47c5c5f7384655"
   },
   "guides/selling-inherited-gold-jewelry-houston": {
-    "date": "2026-12-12",
-    "hash": "9a639cdb9496cfb4"
+    "date": "2026-12-21",
+    "hash": "fcffbbd8f708f427"
   },
   "guides/selling-silver-bars-and-rounds-houston": {
     "date": "2026-12-12",
@@ -108,12 +108,12 @@
     "hash": "8a6d9b587fab73d1"
   },
   "houston-silver-buyer": {
-    "date": "2026-12-12",
-    "hash": "f691e56b7cbdb803"
+    "date": "2026-12-21",
+    "hash": "d8bf8090aa5066ff"
   },
   "how-it-works": {
-    "date": "2026-12-07",
-    "hash": "3ee19c96e569ceff"
+    "date": "2026-12-21",
+    "hash": "6c77931e8c58d310"
   },
   "industrial-silver-scrap": {
     "date": "2026-12-07",
@@ -128,12 +128,12 @@
     "hash": "dfacadd6d1a0cb78"
   },
   "jewelry-store-silver-recycling-houston": {
-    "date": "2026-12-07",
-    "hash": "98248706b1155392"
+    "date": "2026-12-21",
+    "hash": "95c1ce3c988fec7a"
   },
   "laboratory-silver-buyer-houston": {
-    "date": "2026-12-07",
-    "hash": "b479edfddebf3660"
+    "date": "2026-12-21",
+    "hash": "88f07e4eb7332f23"
   },
   "manufacturing-silver-recovery": {
     "date": "2026-12-04",
@@ -148,20 +148,20 @@
     "hash": "bfcfaab20292a744"
   },
   "palladium-buyer-houston": {
-    "date": "2026-12-12",
-    "hash": "54ba169505baa550"
+    "date": "2026-12-21",
+    "hash": "f0c8be20c0f2731d"
   },
   "platinum-buyer-houston": {
-    "date": "2026-12-12",
-    "hash": "6555aed1a15b0065"
+    "date": "2026-12-21",
+    "hash": "fa753fcae01bb0fb"
   },
   "privacy": {
     "date": "2026-12-07",
     "hash": "fa2556f0794e4990"
   },
   "scrap-silver-buyer-houston": {
-    "date": "2026-12-07",
-    "hash": "1897ae32598e7a11"
+    "date": "2026-12-21",
+    "hash": "9d003bc080ada5fb"
   },
   "scrap-silver-jewelry": {
     "date": "2026-12-07",
@@ -172,12 +172,12 @@
     "hash": "d3b97a17a9c170d1"
   },
   "sell-silver-bars-houston": {
-    "date": "2026-12-07",
-    "hash": "34468a6068c892d1"
+    "date": "2026-12-21",
+    "hash": "908a9f96383959cc"
   },
   "sell-silver-coins-houston": {
-    "date": "2026-12-07",
-    "hash": "8f127d298a83e71b"
+    "date": "2026-12-21",
+    "hash": "a959888a1f57b803"
   },
   "service-areas": {
     "date": "2026-12-16",
@@ -188,52 +188,52 @@
     "hash": "19538786abd5291b"
   },
   "silver-buyer-conroe": {
-    "date": "2026-12-12",
-    "hash": "e6f096056ee15742"
+    "date": "2026-12-21",
+    "hash": "c974ef1f6c632db3"
   },
   "silver-buyer-hobby-airport": {
     "date": "2026-12-12",
     "hash": "b35af3c4087daaa3"
   },
   "silver-buyer-katy": {
-    "date": "2026-12-12",
-    "hash": "9cc1cda41ecbbc8a"
+    "date": "2026-12-21",
+    "hash": "63a1d6ca49591a8b"
   },
   "silver-buyer-pasadena": {
-    "date": "2026-12-12",
-    "hash": "236ba9c4f4602094"
+    "date": "2026-12-21",
+    "hash": "4004f61845f42a7c"
   },
   "silver-buyer-pearland": {
-    "date": "2026-12-12",
-    "hash": "fadbebecd0552b8c"
+    "date": "2026-12-21",
+    "hash": "fd870f11d6562d10"
   },
   "silver-buyer-south-houston": {
     "date": "2026-12-12",
     "hash": "7ba1590f0472dbbf"
   },
   "silver-buyer-sugar-land": {
-    "date": "2026-12-12",
-    "hash": "f46f8e1bb7003cb5"
+    "date": "2026-12-21",
+    "hash": "6c5baf4d8078ea2d"
   },
   "silver-buyer-the-woodlands": {
-    "date": "2026-12-12",
-    "hash": "6f783c409304e508"
+    "date": "2026-12-21",
+    "hash": "497f33afb69afc41"
   },
   "silver-flake-buyer-houston": {
-    "date": "2026-12-07",
-    "hash": "6fe06f14267a3cb0"
+    "date": "2026-12-21",
+    "hash": "e21f0f9b4d8f55ad"
   },
   "silver-flatware-buyer-houston": {
-    "date": "2026-12-07",
-    "hash": "77024fa358e20cbf"
+    "date": "2026-12-21",
+    "hash": "b3add942fe41be08"
   },
   "silver-oxide-watch-battery-recycling-houston": {
-    "date": "2026-12-07",
-    "hash": "34c478c5721825e6"
+    "date": "2026-12-21",
+    "hash": "55f3a0d448f47811"
   },
   "silver-solder-buyer-houston": {
-    "date": "2026-12-07",
-    "hash": "058559a08ee10465"
+    "date": "2026-12-21",
+    "hash": "51df4144bc8e8f6e"
   },
   "sitemap": {
     "date": "2026-12-16",
