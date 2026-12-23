@@ -631,10 +631,9 @@ Jason clicked through the whole sale and kept First and Last Name, Another Item?
   - Silver: Sterling Flatware, Jewelry, Bullion / Bar, Industrial / Solder, Scrap Lot.
   - Platinum: Jewelry, Bullion / Bar, Industrial, Scrap Lot.
   - Palladium: Jewelry, Bullion / Bar, Dental, Industrial, Scrap Lot.
-- **The 3D piece.** Above the answers sits a metal piece in that metal's finish (`src/owner/form3d.mjs`), drawn with plain CSS 3D faces (no library):
-  - a band ring for jewelry answers, an ingot for bars, industrial, flatware and scrap, and a coin for Other;
-  - drag it to turn it with the mouse; on a phone or iPad, a sideways swipe turns it, so the page still scrolls up and down; it eases to a stop, and arrow keys work too;
-  - before the first touch it turns slowly; with reduced motion it holds still; it stops drawing when the page changes.
+- **The metal piece.** Above the answers sits the thing he picked, in that metal (`src/owner/form3d.mjs`): a pair of bands, a chain, hoops, a dental crown, a fork and spoon, a stamped bar, a coil of wire, a pile of scrap, or casting grain for Other.
+  - The 23 pieces were modelled and rendered from scratch in `assets-src/3d` (how to remake them is in the README there). Gold, silver, platinum and palladium each have their own color and shine. Every piece casts its own soft shadow.
+  - It makes one slow turn, then rests facing front. Drag it to turn it with the mouse; on a phone or iPad, a sideways swipe turns it, so the page still scrolls up and down; arrow keys work too. With reduced motion it holds still.
 - **Your Percent.**
   - "Market" is replaced by **They Get Paid**, the customer's payout, next to **You Keep** in green.
   - **Customer View on this page:** Hide Numbers now shows only "We Pay" and the payout in large green numbers. The percent, the chips, Other, They Get Paid, You Keep and the Back and Next bar are all hidden. Back to Owner View brings them back.

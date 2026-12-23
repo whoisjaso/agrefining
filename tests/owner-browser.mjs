@@ -200,9 +200,9 @@ async function run(label, viewport, isMobile) {
   if (label === "ipad-wide") {
     const pieces = {
       gold: ["ring", "chain", "earrings", "crown", "scrap", "grain"],
-      silver: ["flatware", "ring", "bar", "spool", "scrap", "grain"],
-      platinum: ["ring", "bar", "spool", "scrap", "grain"],
-      palladium: ["ring", "bar", "crown", "spool", "scrap", "grain"]
+      silver: ["flatware", "ring", "bar", "coil", "scrap", "grain"],
+      platinum: ["ring", "bar", "coil", "scrap", "grain"],
+      palladium: ["ring", "bar", "crown", "coil", "scrap", "grain"]
     };
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const [metal, forms] of Object.entries(pieces)) {
@@ -225,7 +225,7 @@ async function run(label, viewport, isMobile) {
         await piece.press("ArrowRight");
         const sheet = piece.locator(".m3d-sheet");
         assert.ok((await sheet.getAttribute("src")).endsWith(stem + ".webp"));
-        assert.deepEqual(await sheet.evaluate(img => [img.naturalWidth, img.naturalHeight]), [2304, 1728]);
+        assert.deepEqual(await sheet.evaluate(img => [img.naturalWidth, img.naturalHeight]), [3072, 2304]);
         assert.match(await sheet.evaluate(img => img.style.transform), /-25%/);
       }
       await page.click('[data-go="purity"]');
@@ -487,7 +487,7 @@ async function run(label, viewport, isMobile) {
   console.log(`${label}: ok`);
 }
 
-// --blogs runs the public game and owner publishing path against the real
+// --blogs reads the public page and runs the Ask Dennis and owner publishing path against the real
 // handlers with isolated KV data. No external writes or production credentials.
 async function blogRun(label, viewport, mobile) {
   const { page, context, errors } = await open(viewport, mobile);
@@ -498,32 +498,23 @@ async function blogRun(label, viewport, mobile) {
     list: async ({prefix}) => ({list_complete:true,keys:[...records].filter(([key]) => key.startsWith(prefix)).map(([name,v]) => ({name,metadata:v.metadata}))})
   };
   const snap = async name => {
-    if (name !== "questions") await page.locator("#piece").evaluate(img => img.decode());
     await page.waitForTimeout(450);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (shots) await page.screenshot({path:join(shots,label+"-"+name+".jpg"),quality:88});
   };
   await page.emulateMedia({ reducedMotion:"reduce" });
   await page.goto(base+"/blogs");
-  await page.waitForSelector("#choices button");
   await page.evaluate(() => document.fonts.ready);
   await snap("blogs");
-  await page.getByRole("button",{name:"18K",exact:true}).press("Enter");
-  await page.click("#next");
-  await page.locator("#bench").evaluate(el => el.scrollIntoView({block:"center"}));
-  await page.mouse.move(0,0);
-  await snap("play");
-  await page.getByRole("button",{name:"Gold plated",exact:true}).press("Enter");
-  await page.locator("#bench").evaluate(el => el.scrollIntoView({block:"center"}));
-  await snap("reveal");
-  await page.reload();
-  await page.waitForSelector("#choices button");
-  assert.match(await page.textContent("#score"),/2 Streak/);
-  await page.getByRole("button",{name:"Silver",exact:true}).click();
-  assert.equal(await page.textContent("#badge"), "Sharp Eye · Three in a Row");
-  await page.click("#next");
-  assert.match(await page.textContent("#prompt"),/3,600/);
-  await page.click('.journal a');
+  assert.equal(await page.locator(".story").count(), 3);
+  for (const img of await page.locator(".refinery img").all()) {
+    await img.scrollIntoViewIfNeeded();
+    await page.waitForFunction(el => el.complete && el.naturalWidth > 0, await img.elementHandle());
+  }
+  await page.locator(".stamps").evaluate(el => el.scrollIntoView());
+  await snap("stamps");
+  await page.evaluate(() => window.scrollTo(0,0));
+  await page.click('.refinery-cover a');
   const question = "How can I tell if my silverware is plated?";
   await page.fill("#question","Call me at 713-555-0142, Maria");
   const rejected = page.waitForResponse(r => r.url().includes("view=questions") && r.request().method() === "POST");

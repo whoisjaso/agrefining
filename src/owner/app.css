@@ -414,7 +414,6 @@ body[data-view="customer"] .s-progress{display:none}
 .m3d{cursor:grab;display:grid;height:12.5rem;place-items:center;position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .m3d.is-drag{cursor:grabbing}
 .m3d:focus-visible{border-radius:18px;outline-offset:-3px}
-.m3d-floor{background:radial-gradient(closest-side,rgba(16,42,67,.2),rgba(16,42,67,0));bottom:.9rem;height:1.6rem;left:50%;position:absolute;transform:translateX(-50%);width:11rem}
 .m3d-obj{aspect-ratio:1;height:100%;max-width:100%;overflow:hidden;pointer-events:none;position:absolute}
 .m3d-obj img{display:block;height:100%;max-width:none;width:100%}
 .m3d-obj .m3d-sheet{height:600%;width:800%}
