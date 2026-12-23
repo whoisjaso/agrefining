@@ -421,3 +421,7 @@ body[data-view="customer"] .s-progress{display:none}
 /* A tile with a long name takes its own row; on a sideways iPad the rows are lower so all of them still fit above Back. */
 .s-big-wide{grid-column:1/-1}
 @media (min-width:700px) and (orientation:landscape){#purityTiles:has(.s-big-wide){gap:.75rem}#purityTiles:has(.s-big-wide) .s-big{min-height:5.25rem}}
+.s-big[data-tone="battery"] i{background:radial-gradient(circle at 50% 50%,#eef1f3 0 38%,#8d949c 41% 46%,#cfd5da 49%,#a9b1b7 100%)}
+/* An odd tile out on What Metal? takes the whole last row, so there is never a gap; sideways, the rows are lower so all fit. */
+#metalTiles>:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:700px) and (orientation:landscape){#metalTiles:has(>:nth-child(7)){gap:.75rem}#metalTiles:has(>:nth-child(7)) .s-big{min-height:5.25rem}}
