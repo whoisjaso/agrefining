@@ -263,7 +263,7 @@ test("silver oxide batteries: priced as an estimated share of silver, and named 
   const { MATERIALS } = await import("../src/desk/pricing.mjs");
   assert.equal(BATTERY_FINE, MATERIALS.find((m) => m.id === "batteries").purity, "the sale and the Buy Desk use the same estimate");
   assert.deepEqual(PURITIES.filter((p) => p.names).map((p) => p.id), ["agbattery"]);
-  assert.equal(purityById("agbattery").tile, "Silver Oxide Battery (30% Silver)");
+  assert.equal(purityById("agbattery").tile, "Silver Oxide Battery (30%)");
   const item = JSON.parse(JSON.stringify({ metal: "silver", purity: "agbattery", description: "Silver Oxide Battery", amount: "10", unit: "ozt" }));
   assert.equal(marketValue(item, { silver: 40 }), 120);
   const t = priceTicket([item], { silver: 40 }, 70);

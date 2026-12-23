@@ -619,7 +619,7 @@ async function batterySale(label, viewport, isMobile) {
   await page.click("[data-start-sale]");
   await page.click('[data-metal="silver"]');
   assert.equal(await h1(), "Silver Purity");
-  assert.deepEqual((await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim()))).slice(0, 6), ["Fine Silver .999", "Sterling .925", "Coin Silver .900", "Silver .800", "Silver Oxide Battery (30% Silver)", "Other"]);
+  assert.deepEqual((await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim()))).slice(0, 6), ["Fine Silver .999", "Sterling .925", "Coin Silver .900", "Silver .800", "Silver Oxide Battery (30%)", "Other"]);
   await settle(page);                                              // the screen slides in; measure it at rest
   await barInView(page, `${label} battery purity`); await easy(page, `${label} battery purity`, "[data-screen-panel=sale]"); await shot(page, tag("1-purity"));
   await page.click('[data-purity="agbattery"]');
