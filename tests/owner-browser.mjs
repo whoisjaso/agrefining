@@ -412,7 +412,7 @@ async function run(label, viewport, isMobile) {
 
   // 8b. Jeweler Sweeps: straight to Weight, a lab ticket, then the lab's percents price it.
   await page.click("#homeBtn"); await page.click("#homeSale"); await page.click("#custList [data-pick]");
-  assert.deepEqual(await page.$$eval(".s-big-tiles [data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps"]);
+  assert.deepEqual(await page.$$eval(".s-big-tiles [data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps", "Silver Oxide Battery"]);
   await easy(page, `${label} what metal`, "[data-screen-panel=sale]");
   await shot(page, tag("17-what-metal"));
   await page.click('[data-metal="sweeps"]');
