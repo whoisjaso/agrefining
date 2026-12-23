@@ -11,6 +11,7 @@ export const fTime = (d) => new Date(d).toLocaleTimeString("en-US", { timeZone: 
 
 // Older saved receipts have only the purity label to identify the metal.
 export function itemTitle({ title, metal, purity = "" }) {
+  if (metal === "sweeps") return title;   // mixed metal: the purity column lists what is in it
   const label = METALS.find(m => m.id === metal)?.label
     || METALS.find(m => String(purity).toLowerCase().includes(m.id))?.label
     || (/sterling/i.test(purity) ? "Silver" : "");

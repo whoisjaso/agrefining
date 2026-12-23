@@ -1,11 +1,11 @@
 /* AG Refining owner dashboard: the sale, one question to a page, and the answers pick the path.
    Who Is Selling (pick one, or Name then Details), What Metal, its purity (or Which Coin), What Is It, Weight on a
    calculator pad, Another Item? Yes goes round again; No goes to You Keep (his percent), then one big We Pay number and Pay Now.
-   Not Sure marks an item To Be Determined, and No then saves an assay ticket instead of paying; a customer with a
+   To Be Determined and Jeweler Sweeps wait on the assay, and No then saves an assay ticket instead of paying; a customer with a
    ticket waiting is offered that ticket first. The payout is market value ($/oz x weight x purity) x his percent.
    A progress bar runs across the top, the main button sits in a bar at the bottom so it is never below the fold,
    and every finished step answers with a short buzz (where the device has one) and a gold check. */
-import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, purityById, priceTicket, describeItem, money, perOz, clampPct, fineOf, toGrams, unitById } from "./metals.mjs";
+import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, purityById, priceTicket, describeItem, money, perOz, clampPct, partsOf, cleanAssay, toGrams, unitById } from "./metals.mjs";
 import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
 import { typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
 import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
@@ -20,14 +20,14 @@ const KEEP_CHIPS = [25, 30, 35, 40, 45, 50];        // what he keeps; the custom
 const keepOf = (pay) => Math.round((100 - pay) * 10) / 10;
 const UNIT_SHORT = { g: "Grams", dwt: "Dwt", ozt: "Troy Oz", lb: "Pounds" };
 const blankForm = () => ({ first: "", last: "", isBiz: null, business: "", phone: "", email: "" });
-const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: "", description: "", tbd: false, amount: "", unit: "g", pad: "amount" });
+const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: "", description: "", tbd: false, assay: null, amount: "", unit: "g", pad: "amount" });
 
 // Every page of the sale, in order. The answers pick the path: a metal goes to its purities, Coins go to the coins and
-// skip the description, Not Sure marks the item To Be Determined, No More Items goes to the percentage (or straight to
+// skip the description, Jeweler Sweeps go straight to Weight and always wait on the lab, No More Items goes to the percentage (or straight to
 // the lab ticket when anything waits on the assay), and a customer with a waiting lab ticket is offered that ticket.
 const PAGES = ["customer", "cname", "cbiz", "cbizname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "pay", "paid"];
-const ALIAS = { waiting: "customer", coin: "purity", items: "more", saved: "paid" };
-const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "details", "weight", "more", "items"]], ["Percent", ["pct"]], ["Pay", ["pay", "paid", "saved"]]];
+const ALIAS = { waiting: "customer", coin: "purity", assay: "purity", items: "more", saved: "paid" };
+const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "assay", "details", "weight", "more", "items"]], ["Percent", ["pct"]], ["Pay", ["pay", "paid", "saved"]]];
 
 const fresh = () => ({ step: "customer", customerId: null, form: blankForm(), query: "", items: [], editing: null, draft: blankDraft(),
   pct: opts().pct, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
@@ -61,7 +61,7 @@ export function start({ customerId = null, ticketId = null } = {}) {
 const customer = () => (S.customerId ? book.get(S.customerId) : null);
 const anyTbd = () => S.items.some((i) => i.tbd);
 const priced = () => priceTicket(S.items, S.lock?.prices || spotAll(), S.pct);
-const metalsUsed = () => [...new Set(S.items.map((i) => fineOf(i)?.metal).filter(Boolean))];
+const metalsUsed = () => [...new Set(S.items.flatMap((i) => partsOf(i).map((p) => p.metal)))];
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /* ---------------- paint ---------------- */
@@ -69,7 +69,7 @@ export function render() {
   const h = host(); if (!h) return;
   document.body.dataset.step = S.step;
   paintProgress();
-  const page = { customer: customerPage, waiting: waitingPage, cname: namePage, cbiz: bizPage, cbizname: bizNamePage, ccontact: contactPage, metal: metalPage, purity: purityPage, coin: coinPage,
+  const page = { customer: customerPage, waiting: waitingPage, cname: namePage, cbiz: bizPage, cbizname: bizNamePage, ccontact: contactPage, metal: metalPage, purity: purityPage, coin: coinPage, assay: assayPage,
     details: detailsPage, weight: weightPage, more: morePage, items: itemsPage, pct: pctPage, pay: payPage, paid: paidPage, saved: savedPage }[S.step]();
   h.innerHTML = `<section class="s-page" data-page="${S.step}">${page.body}</section>${page.bar ? `<div class="s-bar${page.ownerBar ? " owner-only" : ""}"><div class="s-bar-in">${page.bar}</div></div>` : ""}`;
   if (S.step === "customer") paintCustomerList();
@@ -178,11 +178,11 @@ function pickCustomer(id) {
 }
 
 /* ---------------- 2. Each item: What Metal, then its purity (or its coin), What Is It, Weight ---------------- */
-const metalLabel = (id) => (id === "coins" ? "Coins" : metalById(id)?.label || "");
+const metalLabel = (id) => (id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
 function metalPage() {
   const d = S.draft;
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
+    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
     bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
 function purityPage() {
@@ -191,7 +191,7 @@ function purityPage() {
   return { body: `${who()}<h1>${esc(metalLabel(d.tab))} Purity</h1>
     <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big${p.tile ? " s-big-wide" : ""}" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.tile || p.label)}</span></button>`).join("")}
       ${d.tab === "silver" ? `<button class="s-big" type="button" data-purity="other" aria-controls="customSilver" aria-pressed="${!!custom}">Other</button>` : ""}
-      <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>Not Sure</span></button></div>
+      <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>To Be Determined</span></button></div>
     ${d.tab === "silver" ? `<form id="customSilver" ${custom ? "" : "hidden"}>
       <label class="o-label" for="silverFine">Silver Purity (.0001 to 1.0000)</label>
       <div class="o-inline"><input class="o-input" id="silverFine" inputmode="decimal" placeholder=".875" value="${esc(custom)}" autocomplete="off" required>
@@ -205,6 +205,16 @@ function coinPage() {
     <div class="s-big-tiles" id="coinTiles">${COINS.map((c) => `<button class="s-big" type="button" data-coin="${c.id}" aria-pressed="${d.coin === c.id}"><span>${esc(c.label)}</span></button>`).join("")}</div>`,
     bar: back("metal") };
 }
+// Sweeps back from the lab: the percent of each metal on the lab's report. Blank means none.
+function assayPage() {
+  const a = S.draft.assay || {}, miss = assayMissing(a);
+  return { body: `${who()}<h1>Lab Result</h1>
+    <form class="s-card" id="assayForm" autocomplete="off" novalidate>
+      <div class="s-assay">${METALS.map((m) => `<div><label class="o-label" for="assay-${m.id}">${m.label} %</label><input class="o-input o-input-lg" id="assay-${m.id}" data-assay="${m.id}" inputmode="decimal" placeholder="0" value="${esc(a[m.id] ?? "")}" autocomplete="off"></div>`).join("")}</div>
+      ${nudge("assayNudge", miss)}
+    </form>`, bar: `${back("items")}<button class="o-btn o-btn-primary" type="submit" form="assayForm" id="assayNext" ${miss ? "disabled" : ""}>Next</button>` };
+}
+const assayMissing = (a) => cleanAssay(a) ? "" : Object.values(a).some((v) => String(v).trim()) ? "Check the Percents" : "Add the Lab's Percents";
 // What is it? Tappable answers that already say what the piece is, tailored to the metal, and Other for anything else.
 const PRESETS = {
   gold: ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Dental Gold", "Scrap Lot"],
@@ -248,7 +258,7 @@ function weightPage() {
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
-    </div>`, bar: `${back(coin ? "coin" : namesItself(d.purity) ? "purity" : "details")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
+    </div>`, bar: `${back(coin ? "coin" : namesItself(d.purity) ? "purity" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
 }
 function paintWeight() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd;
@@ -256,9 +266,9 @@ function paintWeight() {
   $$("[data-pad]").forEach((b) => { const v = b.dataset.pad === "count" ? d.count : d.amount; b.querySelector("[data-val]").textContent = v || "0"; b.classList.toggle("is-active", b.dataset.pad === d.pad); });
   $("#weightUnit").textContent = unitById(d.unit).label;
   $$("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === d.unit)));
-  const item = draftItem(), f = fineOf(item), spot = f ? spotFor(f.metal) : 0;
+  const item = draftItem(), parts = partsOf(item), priced = parts.length > 0 && parts.every((p) => spotFor(p.metal) > 0);
   $("#saveItem").disabled = !itemValid(item);
-  $("#itemPreview").textContent = f && toGrams(item.amount, item.unit) > 0 && spot ? `Market ${money(priceTicket([item], spotAll(), 100).value)}` : "";
+  $("#itemPreview").textContent = priced && toGrams(item.amount, item.unit) > 0 ? `Market ${money(priceTicket([item], spotAll(), 100).value)}` : "";
 }
 function typeKey(k) {
   const d = S.draft, field = d.pad === "count" ? "count" : "amount"; let v = String(d[field] || "");
@@ -271,23 +281,28 @@ function typeKey(k) {
 }
 const draftItem = () => { const d = S.draft;
   return { metal: d.tab === "coins" ? coinById(d.coin)?.metal || "silver" : d.tab, purity: d.tab === "coins" || d.tbd ? null : d.purity, coin: d.tab === "coins" && !d.tbd ? d.coin : null,
-    count: d.coin && d.count ? Number(d.count) || 0 : 0, description: d.description.trim(), tbd: d.tbd, amount: String(d.amount).trim(), unit: d.unit }; };
-const itemValid = (i) => toGrams(i.amount, i.unit) > 0 && (i.tbd || !!i.purity || !!i.coin);
+    count: d.coin && d.count ? Number(d.count) || 0 : 0, description: d.description.trim(), tbd: d.tbd, ...(d.tab === "sweeps" && !d.tbd ? { assay: cleanAssay(d.assay) } : {}), amount: String(d.amount).trim(), unit: d.unit }; };
+const itemValid = (i) => toGrams(i.amount, i.unit) > 0 && (i.tbd || !!i.purity || !!i.coin || !!i.assay);
 const isEditing = () => Number.isInteger(S.editing) && S.editing >= 0 && S.editing < S.items.length;
 function openItem(index = -1) {
   S.editing = index;
   if (isEditing()) { const it = S.items[index];
-    S.draft = { tab: it.coin ? "coins" : it.metal, purity: it.purity, coin: it.coin, count: it.count ? String(it.count) : "", description: it.description || "", tbd: !!it.tbd, amount: it.amount, unit: it.unit, pad: "amount" };
+    S.draft = { tab: it.coin ? "coins" : it.metal, purity: it.purity, coin: it.coin, count: it.count ? String(it.count) : "", description: it.description || "", tbd: !!it.tbd, assay: it.assay || null, amount: it.amount, unit: it.unit, pad: "amount" };
     if (S.ticketId && it.tbd) S.draft.tbd = false;           // reopened ticket: he is here to set the purity
+    if (it.metal === "sweeps") return go(S.ticketId ? "assay" : "weight");
     return go(S.draft.tab === "coins" ? "coin" : "purity");
   }
   S.draft = blankDraft(S.items.length ? S.items[S.items.length - 1].metal : "silver");
   go("metal");
 }
 function pickMetal(id) {
+  if (id === "sweeps") {                                          // mixed metal: nothing to pick, weigh it for the lab
+    Object.assign(S.draft, { tab: id, purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: "Jeweler Sweeps", pad: "amount" });
+    done("To Be Determined"); return go("weight");
+  }
   if (id !== "coins") m3d.preload(id, presetsFor(id));
   const d = S.draft;
-  if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, preset: undefined, description: "" });
+  if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, assay: null, preset: undefined, description: "" });
   go(id === "coins" ? "coin" : "purity");
 }
 document.addEventListener("submit", (e) => {
@@ -338,7 +353,7 @@ function itemsPage() {
   const tbd = anyTbd(), n = S.items.length;
   const rows = S.items.map((it, i) => { const d = describeItem(it);
     return `<li class="s-item ${it.tbd ? "is-tbd" : ""}"><div class="s-item-text"><b>${esc(d.title)}</b><span>${esc(d.purity)}</span><span>${esc(d.weight)}</span></div>
-      <div class="s-item-acts"><button class="o-btn ${it.tbd && S.ticketId ? "o-btn-primary" : "o-btn-secondary"}" type="button" data-edit="${i}">${it.tbd && S.ticketId ? "Set Purity" : "Edit"}</button><button class="o-link" type="button" data-remove="${i}">Remove</button></div></li>`; }).join("");
+      <div class="s-item-acts"><button class="o-btn ${it.tbd && S.ticketId ? "o-btn-primary" : "o-btn-secondary"}" type="button" data-edit="${i}">${it.tbd && S.ticketId ? (it.metal === "sweeps" ? "Lab Result" : "Set Purity") : "Edit"}</button><button class="o-link" type="button" data-remove="${i}">Remove</button></div></li>`; }).join("");
   const primary = !n ? `<button class="o-btn o-btn-primary" type="button" id="addItem" data-act="add-item">Add an Item</button>`
     : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save for Lab</button>`
     : `<button class="o-btn o-btn-primary" type="button" id="toPay" data-act="to-pay">Next</button>`;
@@ -532,6 +547,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("submit", (e) => {
   if (e.target.id === "nameForm") { e.preventDefault(); if (!nameMissing(S.form)) { done("Name Set"); go("cbiz"); } }
   if (e.target.id === "bizForm") { e.preventDefault(); if (S.form.business.trim()) { done("Business Set"); go("ccontact"); } }
+  if (e.target.id === "assayForm") { e.preventDefault(); if (!assayMissing(S.draft.assay || {})) { done("Purity Set"); go("weight"); } }
   if (e.target.id === "contactForm") { e.preventDefault(); saveNewCustomer(); }
 });
 document.addEventListener("input", (e) => {
@@ -539,6 +555,10 @@ document.addEventListener("input", (e) => {
   if (t.id === "silverFine") {
     $("#customSilver button").disabled = !silverPurity(t.value);
     return;
+  }
+  if (t.dataset.assay) {
+    S.draft.assay = { ...S.draft.assay, [t.dataset.assay]: t.value };
+    const m = assayMissing(S.draft.assay); $("#assayNext").disabled = !!m; $("#assayNudge").textContent = m; return;
   }
   if (t.dataset.f) {
     if (t.dataset.f === "phone") t.value = typePhone(t.value);
