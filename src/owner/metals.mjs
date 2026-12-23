@@ -3,6 +3,9 @@
 // The payout is that market value times the percentage Dennis sets on the last screen before paying.
 // Pure functions only, so Node tests can check the math.
 
+import { priceBatteries } from "../desk/pricing.mjs";
+export { BATTERY_KEEP, batteryPrice } from "../desk/pricing.mjs";
+
 export const GRAMS_PER_OZT = 31.1034768;
 export const UNITS = [
   { id: "g", label: "Grams", short: "g", grams: 1 },
@@ -31,6 +34,8 @@ export const PURITIES = [
   { id: "ag925", metal: "silver", label: "Sterling .925", fine: 0.925 },
   { id: "ag900", metal: "silver", label: "Coin Silver .900", fine: 0.900 },
   { id: "ag800", metal: "silver", label: "Silver .800", fine: 0.800 },
+  // names: the item names itself, so it skips What Is It? and goes to Weight. byPound: priced by batteryPrice, never by purity.
+  { id: "agbattery", metal: "silver", label: "Silver Oxide", fine: null, names: "Silver Oxide Battery", byPound: true },
   { id: "pt950", metal: "platinum", label: "Platinum .950", fine: 0.950 },
   { id: "pt999", metal: "platinum", label: "Platinum .999", fine: 0.999 },
   { id: "pd950", metal: "palladium", label: "Palladium .950", fine: 0.950 },
@@ -102,17 +107,23 @@ export function partsOf(item) {
 
 // Market value of one item at the given spot prices ($ per troy ounce, keyed by metal id).
 export function marketValue(item, spot) {
+  if (isByPound(item)) return priceBatteries(item.amount, unitById(item.unit).id, spot?.silver).value;
   const ounces = toGrams(item.amount, item.unit) / GRAMS_PER_OZT;
   return roundCents(partsOf(item).reduce((a, p) => a + ounces * p.fine * (Number(spot?.[p.metal]) || 0), 0));
 }
 
 export const clampPct = (p) => Math.min(100, Math.max(1, Math.round((Number(p) || 0) * 10) / 10));
 
-// The whole ticket. Each line pays its market value times its percentage (one percentage for the ticket unless a line has its own).
-export function priceTicket(items, spot, pct) {
+// Silver oxide batteries are priced by the pound with the Buy Desk's own rule (src/desk/pricing.mjs), so the two pages always agree.
+// BATTERY_KEEP is where the amount he keeps starts; he can change it on each sale.
+export const isByPound = (item) => !item.tbd && !item.coin && !!purityById(item.purity)?.byPound;
+
+// The whole ticket. Batteries pay by the pound. Every other line pays its market value times its percentage (one percentage for the ticket unless a line has its own).
+export function priceTicket(items, spot, pct, keepLb = null) {
   const lines = items.map((item) => {
-    const linePct = clampPct(item.pct ?? pct);
     const value = marketValue(item, spot);
+    if (isByPound(item)) { const lot = priceBatteries(item.amount, unitById(item.unit).id, spot?.silver, keepLb); return { item, value, perLb: lot.pays, pay: lot.pay }; }
+    const linePct = clampPct(item.pct ?? pct);
     return { item, value, pct: linePct, pay: roundCents(value * linePct / 100) };
   });
   const value = roundCents(lines.reduce((a, l) => a + l.value, 0));
@@ -128,12 +139,12 @@ export const formatWeight = (amount, unit) => {
 };
 
 // How an item reads on the screen and the receipt: what it is, how pure, how heavy.
-export function describeItem(item) {
+export function describeItem(item, perLb = 0) {
   const sweeps = item.metal === "sweeps", f = fineOf(item), coin = item.coin ? coinById(item.coin) : null;
   const what = (item.description || "").trim() || coin?.label || (sweeps ? "Jeweler Sweeps" : f ? f.label : "Item");
   return {
     title: what,
     purity: item.tbd ? (sweeps ? "To Be Determined" : `${metalById(item.metal)?.label || "Metal"}, To Be Determined`) : sweeps ? partsOf(item).map((p) => p.label).join(", ") : f ? f.label : "",
-    weight: formatWeight(item.amount, item.unit) + (coin && item.count ? ` (${item.count} ${item.count === 1 ? "Coin" : "Coins"})` : "")
+    weight: formatWeight(item.amount, item.unit) + (coin && item.count ? ` (${item.count} ${item.count === 1 ? "Coin" : "Coins"})` : "") + (perLb > 0 ? ` at ${money(perLb)}/lb` : "")
   };
 }

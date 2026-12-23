@@ -583,6 +583,7 @@ Jason asked for the sale to feel like a tutorial Dennis never notices: one quest
   - A customer picked from the list who has a ticket at the lab gets **Lab Ticket Waiting**: Open Ticket (the main card) or New Sale.
 - **What Metal?** Six big tiles (Gold, Silver, Platinum, Palladium, Coins, Jeweler Sweeps), each with a small drawn coin of that metal. No Next button: the tap is the answer.
   - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **To Be Determined** (the tile read Not Sure until Dec 22).
+  - **Silver Oxide Battery** has its own tile on What Metal?, and is also on Silver Purity. It names itself, so it skips What Is It? and goes straight to **Weight**, in pounds. It is priced by the pound: the silver price per troy ounce read as dollars per pound, less the dollars he keeps (`BATTERY_KEEP` in `src/desk/pricing.mjs`, $10, shared with the Buy Desk). The You Keep step shows dollars a pound instead of a percent, opens at $10 every time, and a change is for that sale only.
   - Coins go to **Which Coin?**, then straight to **How Many?** (a coin names itself, so there is no description page).
   - **Jeweler Sweeps** go straight to **Weight** and are always To Be Determined, because mixed sweepings have no stamp to read. No More Items saves the lab ticket. When the ticket is reopened, its button reads **Lab Result**: he types the percent of each metal from the lab's report (blank means none, and they cannot add up to more than 100). The market value is the weight times each metal's percent times that metal's price, added up; his percent then works as usual. The receipt lists the metals found, such as "Gold 4.2%, Silver 10%".
 - **What Is It?** One Description box and the To Be Determined box (already ticked after the To Be Determined tile). Next.
@@ -603,7 +604,7 @@ Jason said the screens looked busy, then asked for two polish tweaks.
 - **One quiet header on the sale.** The navy Owner View band, the boxed Home and Menu buttons and the wordmark are gone from sale pages. The header is Home on the left and Hide Numbers (with an eye icon) on the right. A thin gold rule along the top marks Owner View.
 - **Progress is a hairline** under the header across the full width. The stage names and "Step 2 of 4" are kept for screen readers only.
 - **The check mark** shows in the empty middle of the header, so it never covers content. On phones it is the check alone.
-- **Centered pages.** On the iPad and wider, each page sits in the middle of the screen, and the tiles grow.
+- **Centered pages.** On the iPad and wider, each page sits in the middle of the screen, and the tiles grow. (Since Dec 23 the headings start at one fixed height instead, so nothing jumps from page to page; only We Pay and Paid are centered.)
 - **Units** are one segmented control: Grams, Dwt, Troy Oz, Pounds.
 - **Price page.** The $/oz line moved inside the folded "3 Items". Email and PDF on the Paid page sit side by side as quiet buttons.
 - **Weight readout.** There is real space between the Weight label and the number. The unit is larger and sits on the right edge, level with the number.

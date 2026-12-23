@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  COINS, DEFAULT_SETTINGS, MATERIALS, TROY_OZ_PER,
+  BATTERY_KEEP, COINS, DEFAULT_SETTINGS, MATERIALS, TROY_OZ_PER,
   describeItem, fineOunces, maskId, priceItem, priceLot, receiptNumber, toTroyOunces
 } from "../src/desk/pricing.mjs";
 import { STATEMENT, agreementFingerprint, publicSale, renderReceiptHtml } from "../src/desk/receipt.mjs";
@@ -77,6 +77,35 @@ test("a mixed lot totals each line and reports a spread", () => {
   assert.ok(lot.offer < lot.marketValue);
   assert.equal(priceLot([], 60).offer, 0);
   assert.equal(priceLot([], 60).spreadPct, 0);
+});
+
+test("silver-oxide batteries go by the pound: the silver price, less what Dennis keeps", () => {
+  const lot = (amount, unit, extra = {}) => ({ material: "batteries", mode: "weight", unit, purity: 0.3, amount, ...extra });
+  const pound = priceItem(lot(1, "lb"), 40);
+  assert.deepEqual([pound.marketValue, pound.offer, pound.spread], [40, 30, 10]);
+  const grams = priceItem(lot(250, "g"), 40);
+  assert.deepEqual([grams.marketValue, grams.offer, grams.spread], [22.05, 16.53, 5.52]);
+  // He can change what he keeps; an old saved battery percentage changes nothing here.
+  assert.equal(priceItem(lot(2, "lb"), 40, { ...DEFAULT_SETTINGS, batteryKeep: 5 }).offer, 70);
+  assert.equal(priceItem(lot(2, "lb"), 40, { ...DEFAULT_SETTINGS, batteryKeep: 0 }).offer, 80);
+  assert.equal(priceItem(lot(1, "lb"), 40, { ...DEFAULT_SETTINGS, payout: { ...DEFAULT_SETTINGS.payout, batteries: 0.9 } }).offer, 30);
+  assert.equal(priceItem(lot(250, "g"), 40, { ...DEFAULT_SETTINGS, rounding: "dollar" }).offer, 16);
+  // Never below nothing.
+  for (const spot of [10, 8.4, 0.5, 0, undefined, NaN]) assert.equal(priceItem(lot(1, "lb"), spot).offer, 0);
+  assert.equal(priceItem(lot(1, "lb"), 40, { ...DEFAULT_SETTINGS, batteryKeep: 99 }).offer, 0);
+  assert.equal(describeItem(lot(250, "g")).detail, "250 grams · Silver-oxide");
+  // Mixed cells keep their old price.
+  close(priceItem(lot(1, "lb", { purity: 0.2 }), 40).offer, TROY_OZ_PER.lb * 0.2 * 40 * 0.55, 0.006);
+});
+
+test("the Buy Desk and the owner sale pay the same for batteries", async () => {
+  const owner = await import("../src/owner/metals.mjs");
+  assert.equal(owner.BATTERY_KEEP, BATTERY_KEEP);
+  for (const spot of [75.5, 40.37, 40, 20, 10.01, 10, 8.4, 0]) for (const [amount, unit] of [[1, "lb"], [250, "g"], [3.75, "lb"], [17.3, "ozt"], [88, "dwt"]]) for (const keep of [null, 0, 5, 12]) {
+    const desk = priceItem({ material: "batteries", mode: "weight", unit, purity: 0.3, amount }, spot, { ...DEFAULT_SETTINGS, batteryKeep: keep });
+    const sale = owner.priceTicket([{ metal: "silver", purity: "agbattery", amount, unit }], { silver: spot }, 70, keep);
+    assert.deepEqual([desk.marketValue, desk.offer], [sale.value, sale.pay], `${amount} ${unit} at ${spot}, keep ${keep}`);
+  }
 });
 
 test("every material leaves a positive spread at default rates", () => {

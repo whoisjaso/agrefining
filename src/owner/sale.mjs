@@ -5,7 +5,7 @@
    ticket waiting is offered that ticket first. The payout is market value ($/oz x weight x purity) x his percent.
    A progress bar runs across the top, the main button sits in a bar at the bottom so it is never below the fold,
    and every finished step answers with a short buzz (where the device has one) and a gold check. */
-import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, priceTicket, describeItem, money, perOz, clampPct, partsOf, cleanAssay, toGrams, unitById } from "./metals.mjs";
+import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, purityById, isByPound, batteryPrice, priceTicket, describeItem, money, perOz, clampPct, partsOf, cleanAssay, toGrams, unitById } from "./metals.mjs";
 import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
 import { typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
 import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
@@ -25,12 +25,12 @@ const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: 
 // Every page of the sale, in order. The answers pick the path: a metal goes to its purities, Coins go to the coins and
 // skip the description, Jeweler Sweeps go straight to Weight and always wait on the lab, No More Items goes to the percentage (or straight to
 // the lab ticket when anything waits on the assay), and a customer with a waiting lab ticket is offered that ticket.
-const PAGES = ["customer", "cname", "cbiz", "cbizname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "pay", "paid"];
+const PAGES = ["customer", "cname", "cbiz", "cbizname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "perlb", "pay", "paid"];
 const ALIAS = { waiting: "customer", coin: "purity", assay: "purity", items: "more", saved: "paid" };
-const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "assay", "details", "weight", "more", "items"]], ["Percent", ["pct"]], ["Pay", ["pay", "paid", "saved"]]];
+const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "assay", "details", "weight", "more", "items"]], ["Percent", ["pct", "perlb"]], ["Pay", ["pay", "paid", "saved"]]];
 
 const fresh = () => ({ step: "customer", customerId: null, form: blankForm(), query: "", items: [], editing: null, draft: blankDraft(),
-  pct: opts().pct, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
+  pct: opts().pct, keepLb: null, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
 export const S = fresh();
 
 export const inProgress = () => !!S.customerId && !S.paid && !S.saved;
@@ -60,7 +60,7 @@ export function start({ customerId = null, ticketId = null } = {}) {
 
 const customer = () => (S.customerId ? book.get(S.customerId) : null);
 const anyTbd = () => S.items.some((i) => i.tbd);
-const priced = () => priceTicket(S.items, S.lock?.prices || spotAll(), S.pct);
+const priced = () => priceTicket(S.items, S.lock?.prices || spotAll(), S.pct, S.keepLb);
 const metalsUsed = () => [...new Set(S.items.flatMap((i) => partsOf(i).map((p) => p.metal)))];
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -70,12 +70,13 @@ export function render() {
   document.body.dataset.step = S.step;
   paintProgress();
   const page = { customer: customerPage, waiting: waitingPage, cname: namePage, cbiz: bizPage, cbizname: bizNamePage, ccontact: contactPage, metal: metalPage, purity: purityPage, coin: coinPage, assay: assayPage,
-    details: detailsPage, weight: weightPage, more: morePage, items: itemsPage, pct: pctPage, pay: payPage, paid: paidPage, saved: savedPage }[S.step]();
+    details: detailsPage, weight: weightPage, more: morePage, items: itemsPage, pct: pctPage, perlb: perLbPage, pay: payPage, paid: paidPage, saved: savedPage }[S.step]();
   h.innerHTML = `<section class="s-page" data-page="${S.step}">${page.body}</section>${page.bar ? `<div class="s-bar${page.ownerBar ? " owner-only" : ""}"><div class="s-bar-in">${page.bar}</div></div>` : ""}`;
   if (S.step === "customer") paintCustomerList();
   if (S.step === "weight") paintWeight();
   if (S.step === "details") m3d.animate($("#m3dHost .m3d"));
   if (S.step === "pct") paintPct();
+  if (S.step === "perlb") paintPerLb();
   if (S.step === "pay") paintPay();
   if (S.step === "paid" || S.step === "saved") initPad();
 }
@@ -178,18 +179,20 @@ function pickCustomer(id) {
 }
 
 /* ---------------- 2. Each item: What Metal, then its purity (or its coin), What Is It, Weight ---------------- */
-const metalLabel = (id) => (id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
+const BATTERY = "agbattery";
+const metalLabel = (id) => (id === "battery" ? purityById(BATTERY).names : id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
+const tileOf = (d) => (d.purity === BATTERY ? "battery" : d.tab);
 function metalPage() {
   const d = S.draft;
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
+    <div class="s-big-tiles" role="group" id="metalTiles" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps", "battery"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && tileOf(d) === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
     bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
 function purityPage() {
   const d = S.draft;
   const custom = !d.tbd && d.purity?.startsWith("silver:") ? d.purity.slice(7) : "";
   return { body: `${who()}<h1>${esc(metalLabel(d.tab))} Purity</h1>
-    <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.label)}</span></button>`).join("")}
+    <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big${p.names ? " s-big-wide" : ""}" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.names || p.label)}</span></button>`).join("")}
       ${d.tab === "silver" ? `<button class="s-big" type="button" data-purity="other" aria-controls="customSilver" aria-pressed="${!!custom}">Other</button>` : ""}
       <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>To Be Determined</span></button></div>
     ${d.tab === "silver" ? `<form id="customSilver" ${custom ? "" : "hidden"}>
@@ -253,13 +256,15 @@ function weightPage() {
     <div class="s-calc">
       <div class="s-displays">
         ${coin ? `<button class="s-display" type="button" data-pad="count" id="coinCount"><span>Coins</span><b class="num" data-val></b><em>${esc(coin.label)}</em></button>` : ""}
-        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>Weight</span><b class="num" data-val></b><em id="weightUnit"></em></button>
+        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>${esc(namesItself(d.purity) || "Weight")}</span><b class="num" data-val></b><em id="weightUnit"></em></button>
       </div>
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
-    </div>`, bar: `${back(coin ? "coin" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
+    </div>`, bar: `${back(coin ? "coin" : namesItself(d.purity) ? d.from || "purity" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
 }
+const weightNote = (item) => { const l = priceTicket([item], spotAll(), 100).lines[0];
+  return isByPound(item) ? `${money(l.perLb)} a Pound, Pays ${money(l.pay)}` : `Market ${money(l.value)}`; };
 function paintWeight() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd;
   if (!coin && d.pad === "count") d.pad = "amount";
@@ -268,7 +273,7 @@ function paintWeight() {
   $$("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === d.unit)));
   const item = draftItem(), parts = partsOf(item), priced = parts.length > 0 && parts.every((p) => spotFor(p.metal) > 0);
   $("#saveItem").disabled = !itemValid(item);
-  $("#itemPreview").textContent = priced && toGrams(item.amount, item.unit) > 0 ? `Market ${money(priceTicket([item], spotAll(), 100).value)}` : "";
+  $("#itemPreview").textContent = priced && toGrams(item.amount, item.unit) > 0 ? weightNote(item) : "";
 }
 function typeKey(k) {
   const d = S.draft, field = d.pad === "count" ? "count" : "amount"; let v = String(d[field] || "");
@@ -300,8 +305,13 @@ function pickMetal(id) {
     Object.assign(S.draft, { tab: id, purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: "Jeweler Sweeps", pad: "amount" });
     done("To Be Determined"); return go("weight");
   }
+  if (id === "battery") {                                         // his everyday purchase: one tap here, then the weight
+    if (S.draft.tab !== "silver") Object.assign(S.draft, { tab: "silver", coin: null, count: "" });
+    return pickPurity(BATTERY, "metal");
+  }
   if (id !== "coins") m3d.preload(id, presetsFor(id));
   const d = S.draft;
+  if (namesItself(d.purity) && !d.amount) d.unit = "g";
   if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, assay: null, preset: undefined, description: "" });
   go(id === "coins" ? "coin" : "purity");
 }
@@ -311,17 +321,21 @@ document.addEventListener("submit", (e) => {
   const purity = silverPurity($("#silverFine").value);
   if (purity) pickPurity(purity);
 });
-function pickPurity(id) {
+// A silver oxide battery names itself, like a coin does: no description page, straight to Weight.
+const namesItself = (id) => purityById(id)?.names || "";
+function pickPurity(id, from = "purity") {
   if (id === "other") {
     $$("#purityTiles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.purity === id)));
     $("#customSilver").hidden = false;
     $("#silverFine").focus();
     return;
   }
-  const d = S.draft;
+  const d = S.draft, name = namesItself(id); d.from = from;   // where Back on Weight returns to
+  if (name || namesItself(d.purity)) Object.assign(d, { description: name, preset: undefined });   // never leave one item's name on another
+  if (!d.amount && (name || namesItself(d.purity))) d.unit = purityById(id)?.byPound ? "lb" : "g";   // batteries start in pounds
   if (id === "tbd") { d.purity = null; d.tbd = true; done("To Be Determined"); }
-  else { d.purity = id; d.tbd = false; done("Purity Set"); }
-  go("details");
+  else { d.purity = id; d.tbd = false; done(name ? "Battery Set" : "Purity Set"); }
+  go(name ? "weight" : "details");
 }
 function pickCoin(id) {
   const d = S.draft, was = d.coin;
@@ -341,10 +355,10 @@ function saveItem() {
 function morePage() {
   const n = S.items.length;
   return { body: `${who()}<h1>Another Item?</h1>
-    <div class="s-yesno"><button class="s-choice s-choice-main" type="button" id="moreYes" data-act="add-item"><span class="s-choice-title">Yes</span></button>
+    <div class="s-yesno"><button class="s-choice" type="button" id="moreYes" data-act="add-item"><span class="s-choice-title">Yes</span></button>
       <button class="s-choice" type="button" id="moreNo" data-act="no-more"><span class="s-choice-title">No</span></button></div>
     <p class="s-quiet"><button class="o-link" type="button" id="seeItems" data-go="items">See ${plural(n, "Item")}</button></p>`,
-    bar: S.ticketId ? "" : backAct("change-customer", "Customer") };
+    bar: S.ticketId ? "" : backAct("change-customer", "Change Customer") };
 }
 function itemsPage() {
   const tbd = anyTbd(), n = S.items.length;
@@ -362,7 +376,7 @@ function itemsPage() {
 }
 function noMore() {
   if (anyTbd()) return saveTicket();                             // anything waiting on the lab: save the ticket, pay later
-  lockPrices(); done("Items Ready"); go("pct");
+  lockPrices(); done("Items Ready"); go(firstPrice());
 }
 
 /* ---------------- 4. His percentage (Owner View only) ---------------- */
@@ -381,12 +395,46 @@ function pctPage() {
     ownerBar: true,
     bar: `${backAct("back-items")}<button class="o-btn o-btn-primary" type="button" id="toPrice" data-act="to-price">Next</button>` };
 }
+// The two sums under the number: only the items this page prices, so they always agree with it. The customer's view shows the whole ticket.
+function paintSums(byPound) {
+  const t = priced(), mine = t.lines.filter((l) => isByPound(l.item) === byPound);
+  const value = mine.reduce((a, l) => a + l.value, 0), pay = mine.reduce((a, l) => a + l.pay, 0);
+  $("#theyOut").textContent = money(pay); $("#marginOut").textContent = money(value - pay); $("#pctPayOut").textContent = money(t.pay);
+}
 function paintPct() {
-  const t = priced();
-  $("#theyOut").textContent = money(t.pay); $("#pctPayOut").textContent = money(t.pay); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
+  paintSums(false); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
   $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === keepOf(S.pct))));
 }
 function setPct(p) { S.pct = clampPct(p); setOpt("pct", S.pct); if (S.step === "pct") paintPct(); if (S.step === "pay") paintPay(); }
+
+// Batteries: the same page in dollars a pound. It opens at the usual amount on every sale; a change is for this sale only.
+const hasBatteries = () => S.items.some(isByPound);
+const firstPrice = () => (S.items.every(isByPound) ? "perlb" : "pct");
+const poundNow = () => batteryPrice((S.lock?.prices || spotAll()).silver, S.keepLb);
+const KEEP_LB_CHIPS = [5, 10, 15];
+function perLbPage() {
+  return { body: `${who()}<div class="owner-only"><h1>You Keep</h1>
+      <div class="s-pct">
+        <div class="s-pct-row"><button class="o-btn o-btn-secondary s-step-btn" type="button" data-lb-step="-1" aria-label="Keep One Dollar Less a Pound">&minus;</button>
+          <output class="num s-pct-big" id="lbOut" aria-live="polite"></output>
+          <button class="o-btn o-btn-secondary s-step-btn" type="button" data-lb-step="1" aria-label="Keep One Dollar More a Pound">+</button></div>
+        <p class="s-lb-note num" id="lbSum"></p>
+        <div class="s-chips" role="group" aria-label="Dollars You Keep a Pound">${KEEP_LB_CHIPS.map((v) => `<button type="button" data-lb="${v}">$${v}</button>`).join("")}</div>
+        <input class="o-input s-pct-other" id="lbOther" inputmode="decimal" placeholder="Other $" aria-label="Other Dollars You Keep a Pound" autocomplete="off">
+        <div class="s-pct-sums"><div><span>They Get Paid</span><b class="num" id="theyOut"></b></div><div class="s-keep"><span>You Keep</span><b class="num" id="marginOut"></b></div></div>
+      </div></div>
+    <div class="customer-only s-price"><p class="s-price-label">We Pay</p><b class="num s-price-big" id="pctPayOut"></b></div>`,
+    ownerBar: true,
+    bar: `${S.items.every(isByPound) ? backAct("back-items") : back("pct")}<button class="o-btn o-btn-primary" type="button" id="toPrice" data-act="to-price">Next</button>` };
+}
+function paintPerLb() {
+  const p = poundNow();
+  paintSums(true);
+  $("#lbOut").textContent = money(p.keep);
+  $("#lbSum").innerHTML = `${money(p.price)} a Pound, <b>They Get ${money(p.pays)}</b>`;
+  $$("[data-lb]").forEach((b) => { b.disabled = +b.dataset.lb > p.price; b.setAttribute("aria-pressed", String(+b.dataset.lb === p.keep)); });
+}
+function setKeepLb(v) { S.keepLb = v; S.keepLb = poundNow().keep; if (S.step === "perlb") paintPerLb(); }
 
 /* ---------------- 5. The price: one big number and one button ---------------- */
 function payPage() {
@@ -395,11 +443,11 @@ function payPage() {
       <p class="s-price-label">We Pay</p>
       <b class="num s-price-big" id="payOut">${money(t.pay)}</b>
       <details class="s-price-items"><summary>${plural(S.items.length, "Item")}</summary>
-        <table class="s-lines"><tbody>${t.lines.map((l) => { const d = describeItem(l.item); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.weight)}</span></td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}</tbody></table>
+        <table class="s-lines"><tbody>${t.lines.map((l) => { const d = describeItem(l.item, l.perLb); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.weight)}</span></td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}</tbody></table>
         <p class="s-used owner-only" id="pricesUsed"></p></details>
       <p class="s-warn" id="priceWarn" hidden>No Price for This Metal. Menu, Set Today's Prices.</p>
     </div>`,
-    bar: `<button class="o-btn o-btn-quiet s-back owner-only" type="button" data-go="pct">Back</button><button class="o-btn o-btn-pay" type="button" id="payNow" data-act="pay-now">Pay Now</button>` };
+    bar: `<button class="o-btn o-btn-quiet s-back owner-only" type="button" data-go="${hasBatteries() ? "perlb" : "pct"}">Back</button><button class="o-btn o-btn-pay" type="button" id="payNow" data-act="pay-now">Pay Now</button>` };
 }
 function paintPay() {
   const t = priced();
@@ -418,9 +466,9 @@ function pay(method) {
   const r = {
     no: S.no || takeNo(), at: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer",
     business: c?.business || "", phone: c?.phone || "", email: c?.email || "", paidBy: method, paid: true,
-    lines: t.lines.map((l) => ({ ...describeItem(l.item), metal: l.item.metal, amount: l.pay })), total: t.pay,
+    lines: t.lines.map((l) => ({ ...describeItem(l.item, l.perLb), metal: l.item.metal, amount: l.pay })), total: t.pay,
     prices: Object.fromEntries(used.map((m) => [m, S.lock.prices[m]])), pricesAt: S.lock.at, signature: null,
-    private: { value: t.value, margin: t.margin, pct: S.pct }          // Owner View only, never printed
+    private: { value: t.value, margin: t.margin, ...(S.items.every(isByPound) ? {} : { pct: S.pct }), ...(hasBatteries() ? { keepLb: poundNow().keep } : {}) }   // Owner View only, never printed
   };
   addReceipt(r);
   if (c) book.save({ id: c.id }, orderFromReceipt(r));
@@ -515,6 +563,8 @@ document.addEventListener("click", (e) => {
   const ed = t.closest("[data-edit]"); if (ed) return openItem(+ed.dataset.edit);
   const rm = t.closest("[data-remove]"); if (rm) { S.items.splice(+rm.dataset.remove, 1); return render(); }
   const pc = t.closest("[data-pct]"); if (pc) { $("#pctOther").value = ""; return setPct(100 - +pc.dataset.pct); }
+  const lb = t.closest("[data-lb]"); if (lb) { $("#lbOther").value = ""; return setKeepLb(+lb.dataset.lb); }
+  const ls = t.closest("[data-lb-step]"); if (ls) { $("#lbOther").value = ""; return setKeepLb(poundNow().keep + +ls.dataset.lbStep); }
   const ps = t.closest("[data-pct-step]"); if (ps) { $("#pctOther").value = ""; return setPct(100 - (Math.round(keepOf(S.pct)) + +ps.dataset.pctStep)); }
   switch (act) {
     case "change-customer": if (S.ticketId) return; S.customerId = null; return go("customer");
@@ -525,8 +575,8 @@ document.addEventListener("click", (e) => {
     case "cancel-item": { const wasEditing = isEditing(); S.editing = null; return wasEditing ? go("items") : S.items.length ? go("more") : (S.customerId = null, go("customer")); }
     case "details-next": done("Described"); return go("weight");
     case "save-item": return saveItem();
-    case "to-pay": lockPrices(); done("Items Ready"); return go("pct");
-    case "to-price": done("Percent Set"); return go("pay");
+    case "to-pay": lockPrices(); done("Items Ready"); return go(firstPrice());
+    case "to-price": done(S.step === "perlb" ? "Price Set" : "Percent Set"); return go(S.step === "pct" && hasBatteries() ? "perlb" : "pay");
     case "relock": lockPrices(); paintPay(); return toast("Latest Prices");
     case "pay-now": return openSheet("paySheet");
     case "save-ticket": return saveTicket();
@@ -568,6 +618,7 @@ document.addEventListener("input", (e) => {
   }
   if (t.id === "custSearch") { S.query = t.value; return paintCustomerList(); }
   if (t.id === "itemDesc") { S.draft.description = t.value; return; }
+  if (t.id === "lbOther") { const v = parseFloat(t.value.replace("$", "")); if (v >= 0) setKeepLb(v); return; }
   if (t.id === "pctOther") { const v = parseFloat(t.value); if (v >= 0 && v < 100) setPct(100 - v); return; }
 });
 document.addEventListener("change", (e) => { if (e.target.id === "itemTbd") { S.draft.tbd = e.target.checked; $("#detailsNext").disabled = !detailsOk(); $("#needPurity").hidden = detailsOk(); } });
