@@ -583,6 +583,7 @@ Jason asked for the sale to feel like a tutorial Dennis never notices: one quest
   - A customer picked from the list who has a ticket at the lab gets **Lab Ticket Waiting**: Open Ticket (the main card) or New Sale.
 - **What Metal?** Five big tiles (Gold, Silver, Platinum, Palladium, Coins), each with a small drawn coin of that metal. No Next button: the tap is the answer.
   - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **Not Sure**. Not Sure marks the item To Be Determined.
+  - **Silver Oxide Battery (30% Silver)** is on Silver Purity. It names itself, so it skips What Is It? and goes straight to **Weight**. The 30% is an estimate (the same one the Buy Desk uses), set once as `BATTERY_FINE` in `src/owner/metals.mjs`; the tile, the payout and the receipt ("About 30% Silver") follow it. For a lot with a known percent he taps Other, and for one going to the lab the last tile.
   - Coins go to **Which Coin?**, then straight to **How Many?** (a coin names itself, so there is no description page).
 - **What Is It?** One Description box and the To Be Determined box (already ticked after Not Sure). Next.
 - **Weight** on the calculator pad, and **Done**. In Owner View, one line under the pad reads "Market $X".

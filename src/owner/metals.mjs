@@ -20,6 +20,11 @@ export const METALS = [
 ];
 export const metalById = (id) => METALS.find((m) => m.id === id) || null;
 
+// How much of a silver oxide battery's weight is silver. An estimate, the same one the Buy Desk uses (src/desk/pricing.mjs):
+// it varies by maker and size. Change this one number and the tile, the payout and the receipt all follow.
+export const BATTERY_FINE = 0.30;
+const batteryPct = `${Math.round(BATTERY_FINE * 1000) / 10}%`;
+
 // Purity types, in the order Dennis sees them. The fraction is the share of pure metal.
 export const PURITIES = [
   { id: "au24", metal: "gold", label: "24K Gold", fine: 0.999 },
@@ -31,6 +36,8 @@ export const PURITIES = [
   { id: "ag925", metal: "silver", label: "Sterling .925", fine: 0.925 },
   { id: "ag900", metal: "silver", label: "Coin Silver .900", fine: 0.900 },
   { id: "ag800", metal: "silver", label: "Silver .800", fine: 0.800 },
+  // names: the item names itself, so its tile (the text shown on the purity page) skips What Is It? and goes to Weight.
+  { id: "agbattery", metal: "silver", label: `About ${batteryPct} Silver`, fine: BATTERY_FINE, tile: `Silver Oxide Battery (${batteryPct} Silver)`, names: "Silver Oxide Battery" },
   { id: "pt950", metal: "platinum", label: "Platinum .950", fine: 0.950 },
   { id: "pt999", metal: "platinum", label: "Platinum .999", fine: 0.999 },
   { id: "pd950", metal: "palladium", label: "Palladium .950", fine: 0.950 },

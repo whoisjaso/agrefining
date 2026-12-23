@@ -258,6 +258,19 @@ test("receipt and assay emails share the banner and keep payment language separa
   }
 });
 
+test("silver oxide batteries: priced as an estimated share of silver, and named on every record", async () => {
+  const { purityById, PURITIES, BATTERY_FINE, marketValue, priceTicket, describeItem } = await import("../src/owner/metals.mjs");
+  const { MATERIALS } = await import("../src/desk/pricing.mjs");
+  assert.equal(BATTERY_FINE, MATERIALS.find((m) => m.id === "batteries").purity, "the sale and the Buy Desk use the same estimate");
+  assert.deepEqual(PURITIES.filter((p) => p.names).map((p) => p.id), ["agbattery"]);
+  assert.equal(purityById("agbattery").tile, "Silver Oxide Battery (30% Silver)");
+  const item = JSON.parse(JSON.stringify({ metal: "silver", purity: "agbattery", description: "Silver Oxide Battery", amount: "10", unit: "ozt" }));
+  assert.equal(marketValue(item, { silver: 40 }), 120);
+  const t = priceTicket([item], { silver: 40 }, 70);
+  assert.equal(t.pay, 84); assert.equal(t.ready, true);
+  assert.deepEqual(describeItem(item), { title: "Silver Oxide Battery", purity: "About 30% Silver", weight: "10 Troy Ounces" });
+});
+
 test("customer list PDF: every customer on it, more pages when the book is long, no margins", async () => {
   const { buildCustomerListPdf } = await import("../src/owner/pdf.mjs");
   const rows = Array.from({ length: 60 }, (_, i) => ({ name: `Sample Customer ${i + 1}`, business: i % 3 ? "" : "Sample Dental Laboratory And Restoration Studio Of Southeast Houston", phone: "(713) 555-0101", email: i % 2 ? "" : `averyveryverylongsampleaddress${i}@sampledentallaboratory.example.com`, visits: i, last: i ? "Dec 21, 2026" : "", paid: "$1,250.00" }));

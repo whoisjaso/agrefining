@@ -5,7 +5,7 @@
 // big We Pay number and Pay Now with Cash, Check, Wire or Other; the receipt with a customer signature (print, PDF,
 // email); the assay ticket that No saves straight away when anything is To Be Determined; and a returning customer with
 // a waiting ticket offered that ticket first. Feeds are mocked; /api/owner runs for real with a one-time code made up for this run.
-// Run after `npm run build`:  node tests/owner-browser.mjs [--shots <dir>] [--only phone|ipad|ipad-wide|desktop]
+// Run after `npm run build`:  node tests/owner-browser.mjs [--shots <dir>] [--only phone|ipad|ipad-wide|desktop] [--battery]
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
@@ -578,6 +578,55 @@ async function firstSaleItem() {
   await context.close();
 }
 
+// A silver oxide battery names itself: Silver Purity goes straight to Weight, and the payout, receipt, PDF and book all follow.
+async function batterySale(label, viewport, isMobile) {
+  const { context, page, errors, emails } = await open(viewport, isMobile);
+  const tag = (n) => `battery-${label}-${n}`, h1 = () => text(page, "#saleHost h1");
+  await signIn(page);
+  await page.evaluate(async () => { const { book } = await import("/owner/data.js"); const c = book.save({ first: "Sample", last: "Jeweler", business: "Sample Watch Repair", phone: "7135550144", email: "seller@example.com" }); location.hash = "#/customer/" + c.id; });
+  await page.click("[data-start-sale]");
+  await page.click('[data-metal="silver"]');
+  assert.equal(await h1(), "Silver Purity");
+  assert.deepEqual((await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim()))).slice(0, 6), ["Fine Silver .999", "Sterling .925", "Coin Silver .900", "Silver .800", "Silver Oxide Battery (30% Silver)", "Other"]);
+  await settle(page);                                              // the screen slides in; measure it at rest
+  await barInView(page, `${label} battery purity`); await easy(page, `${label} battery purity`, "[data-screen-panel=sale]"); await shot(page, tag("1-purity"));
+  await page.click('[data-purity="agbattery"]');
+  assert.equal(await h1(), "Weight", "a battery skips What Is It?");
+  await page.click(".s-back"); assert.equal(await h1(), "Silver Purity", "Back returns to the purities");
+  // changing his mind leaves no battery name behind
+  await page.click('[data-purity="ag925"]'); assert.equal(await h1(), "What Is It?"); assert.equal(await page.evaluate(() => window.__ag.S.draft.description), "");
+  await page.click(".s-back"); await page.click('[data-purity="agbattery"]');
+  await keys(page, "500");
+  const market = cents(500 / G * 0.30 * 40);
+  assert.equal(await text(page, "#itemPreview"), `Market ${usd(market)}`);
+  await barInView(page, `${label} battery weight`); await shot(page, tag("2-weight"));
+  await page.click("#saveItem"); await page.click("#seeItems");
+  assert.match(await text(page, ".s-item"), /Silver Oxide Battery About 30% Silver 500 Grams/); await shot(page, tag("3-items"));
+  // edit keeps the weight and stays one item
+  await page.click('[data-edit="0"]'); await page.click('[data-purity="agbattery"]'); assert.equal(await shown(page, "#itemWeight [data-val]"), "500");
+  await page.click("#saveItem"); assert.equal(await page.locator(".s-item").count(), 1);
+  await page.click("#toPay"); await page.click('[data-pct="30"]'); await shot(page, tag("4-percent"));
+  const pays = usd(cents(market * 0.7));
+  assert.equal(await text(page, "#theyOut"), pays); await page.click("#toPrice");
+  assert.equal(await text(page, "#payOut"), pays); await shot(page, tag("5-we-pay"));
+  await page.click("#payNow"); await page.click('#payBy [data-p="Check"]'); await page.waitForSelector("#paidAmt");
+  assert.equal(await text(page, "#paidAmt"), pays);
+  await page.click("#printBtn"); await page.waitForFunction(() => window.__printed === 1);
+  const printed = await text(page, "#printHost");
+  for (const s of ["Silver Oxide Battery", "About 30% Silver", "500 Grams", pays, "Silver $40.00/oz", "Paid in Full"]) assert.ok(printed.includes(s), `battery receipt has "${s}"`);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#pdfBtn")]);
+  const bytes = (await import("node:fs")).readFileSync(await download.path()), pdf = bytes.toString("latin1");
+  for (const s of ["(Silver Oxide Battery)", "(About 30% Silver)", "(500 Grams)", `(${pays})`]) assert.ok(pdf.includes(s), `battery PDF has ${s}`);
+  if (shots) writeFileSync(join(shots, `battery-${label}-receipt.pdf`), bytes);
+  await page.click("#emailBtn"); await page.click("#emailSend"); await page.waitForSelector("#emailSheet", { state: "hidden" }); assert.equal(emails.length, 1);
+  const rec = (await store(page, "agcalc:history"))[0], order = (await store(page, "agowner:customers"))[0].orders[0];
+  assert.deepEqual({ ...rec.lines[0] }, { title: "Silver Oxide Battery", purity: "About 30% Silver", weight: "500 Grams", metal: "silver", amount: cents(market * 0.7) });
+  assert.match(JSON.stringify(order), /Silver Oxide Battery/); assert.equal(order.total_cents, Math.round(cents(market * 0.7) * 100));
+  await page.click("#nextCustomer"); assert.deepEqual(errors, []);
+  await context.close();
+  console.log(`${label} battery sale: ok`);
+}
+
 const RUNS = [["phone", { width: 390, height: 844 }, true], ["ipad", { width: 834, height: 1194 }, false], ["ipad-wide", { width: 1194, height: 834 }, false], ["desktop", { width: 1440, height: 900 }, false]];
 try {
   if (process.argv.includes("--blogs")) {
@@ -585,7 +634,9 @@ try {
       if (["phone","ipad"].includes(label)) await blogRun(label,vp,m);
     }
   } else {
-    await firstSaleItem();
+    if (!process.argv.includes("--battery")) await firstSaleItem();
+    for (const [label, vp, m] of RUNS) if (!only || only === label) await batterySale(label, vp, m);
+    if (!process.argv.includes("--battery"))
     for (const [label, vp, m] of RUNS) if (!only || only === label) await run(label, vp, m);
   }
   console.log("OWNER_BROWSER_OK");

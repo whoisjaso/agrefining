@@ -5,7 +5,7 @@
    ticket waiting is offered that ticket first. The payout is market value ($/oz x weight x purity) x his percent.
    A progress bar runs across the top, the main button sits in a bar at the bottom so it is never below the fold,
    and every finished step answers with a short buzz (where the device has one) and a gold check. */
-import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, priceTicket, describeItem, money, perOz, clampPct, fineOf, toGrams, unitById } from "./metals.mjs";
+import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, purityById, priceTicket, describeItem, money, perOz, clampPct, fineOf, toGrams, unitById } from "./metals.mjs";
 import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
 import { typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
 import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
@@ -189,7 +189,7 @@ function purityPage() {
   const d = S.draft;
   const custom = !d.tbd && d.purity?.startsWith("silver:") ? d.purity.slice(7) : "";
   return { body: `${who()}<h1>${esc(metalLabel(d.tab))} Purity</h1>
-    <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.label)}</span></button>`).join("")}
+    <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big${p.tile ? " s-big-wide" : ""}" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.tile || p.label)}</span></button>`).join("")}
       ${d.tab === "silver" ? `<button class="s-big" type="button" data-purity="other" aria-controls="customSilver" aria-pressed="${!!custom}">Other</button>` : ""}
       <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>Not Sure</span></button></div>
     ${d.tab === "silver" ? `<form id="customSilver" ${custom ? "" : "hidden"}>
@@ -248,7 +248,7 @@ function weightPage() {
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
-    </div>`, bar: `${back(coin ? "coin" : "details")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
+    </div>`, bar: `${back(coin ? "coin" : namesItself(d.purity) ? "purity" : "details")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
 }
 function paintWeight() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd;
@@ -296,6 +296,8 @@ document.addEventListener("submit", (e) => {
   const purity = silverPurity($("#silverFine").value);
   if (purity) pickPurity(purity);
 });
+// A silver oxide battery names itself, like a coin does: no description page, straight to Weight.
+const namesItself = (id) => purityById(id)?.names || "";
 function pickPurity(id) {
   if (id === "other") {
     $$("#purityTiles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.purity === id)));
@@ -303,10 +305,11 @@ function pickPurity(id) {
     $("#silverFine").focus();
     return;
   }
-  const d = S.draft;
+  const d = S.draft, name = namesItself(id);
+  if (name || namesItself(d.purity)) Object.assign(d, { description: name, preset: undefined });   // never leave one item's name on another
   if (id === "tbd") { d.purity = null; d.tbd = true; done("To Be Determined"); }
   else { d.purity = id; d.tbd = false; done("Purity Set"); }
-  go("details");
+  go(name ? "weight" : "details");
 }
 function pickCoin(id) {
   const d = S.draft, was = d.coin;
