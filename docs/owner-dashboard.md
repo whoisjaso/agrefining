@@ -583,7 +583,7 @@ Jason asked for the sale to feel like a tutorial Dennis never notices: one quest
   - A customer picked from the list who has a ticket at the lab gets **Lab Ticket Waiting**: Open Ticket (the main card) or New Sale.
 - **What Metal?** Five big tiles (Gold, Silver, Platinum, Palladium, Coins), each with a small drawn coin of that metal. No Next button: the tap is the answer.
   - A metal goes to **Gold Purity** (or Silver, Platinum, Palladium): the purities plus **Not Sure**. Not Sure marks the item To Be Determined.
-  - **Silver Oxide Battery** has its own tile on What Metal?, because it is an everyday purchase and he should not have to work out which metal it is. It goes straight to Weight. The same item, shown as **Silver Oxide Battery (30% Silver)**, is also on Silver Purity. It names itself, so it skips What Is It? and goes straight to **Weight**. The 30% is an estimate (the same one the Buy Desk uses), set once as `BATTERY_FINE` in `src/owner/metals.mjs`; the tile, the payout and the receipt ("About 30% Silver") follow it. For a lot with a known percent he taps Other, and for one going to the lab the last tile.
+  - **Silver Oxide Battery** has its own tile on What Metal?, because it is an everyday purchase and he should not have to work out which metal it is. It goes straight to Weight. The same item, shown as **Silver Oxide Battery (30%)**, is also on Silver Purity. It names itself, so it skips What Is It? and goes straight to **Weight**. The 30% is an estimate (the same one the Buy Desk uses), set once as `BATTERY_FINE` in `src/owner/metals.mjs`; the tile, the payout and the receipt ("About 30% Silver") follow it. For a lot with a known percent he taps Other, and for one going to the lab the last tile.
   - Coins go to **Which Coin?**, then straight to **How Many?** (a coin names itself, so there is no description page).
 - **What Is It?** One Description box and the To Be Determined box (already ticked after Not Sure). Next.
 - **Weight** on the calculator pad, and **Done**. In Owner View, one line under the pad reads "Market $X".
@@ -603,7 +603,7 @@ Jason said the screens looked busy, then asked for two polish tweaks.
 - **One quiet header on the sale.** The navy Owner View band, the boxed Home and Menu buttons and the wordmark are gone from sale pages. The header is Home on the left and Hide Numbers (with an eye icon) on the right. A thin gold rule along the top marks Owner View.
 - **Progress is a hairline** under the header across the full width. The stage names and "Step 2 of 4" are kept for screen readers only.
 - **The check mark** shows in the empty middle of the header, so it never covers content. On phones it is the check alone.
-- **Centered pages.** On the iPad and wider, each page sits in the middle of the screen, and the tiles grow.
+- **Centered pages.** On the iPad and wider, each page sits in the middle of the screen, and the tiles grow. (Since Dec 23 the headings start at one fixed height instead, so nothing jumps from page to page; only We Pay and Paid are centered.)
 - **Units** are one segmented control: Grams, Dwt, Troy Oz, Pounds.
 - **Price page.** The $/oz line moved inside the folded "3 Items". Email and PDF on the Paid page sit side by side as quiet buttons.
 - **Weight readout.** There is real space between the Weight label and the number. The unit is larger and sits on the right edge, level with the number.

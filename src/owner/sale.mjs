@@ -245,7 +245,7 @@ function weightPage() {
     <div class="s-calc">
       <div class="s-displays">
         ${coin ? `<button class="s-display" type="button" data-pad="count" id="coinCount"><span>Coins</span><b class="num" data-val></b><em>${esc(coin.label)}</em></button>` : ""}
-        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>${esc(namesItself(d.purity) ? `${namesItself(d.purity)} (${Math.round(purityById(d.purity).fine * 1000) / 10}%)` : "Weight")}</span><b class="num" data-val></b><em id="weightUnit"></em></button>
+        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>${esc(purityById(d.purity)?.tile || "Weight")}</span><b class="num" data-val></b><em id="weightUnit"></em></button>
       </div>
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
@@ -314,7 +314,7 @@ function pickPurity(id, from = "purity") {
   const d = S.draft, name = namesItself(id); d.from = from;   // where Back on Weight returns to
   if (name || namesItself(d.purity)) Object.assign(d, { description: name, preset: undefined });   // never leave one item's name on another
   if (id === "tbd") { d.purity = null; d.tbd = true; done("To Be Determined"); }
-  else { d.purity = id; d.tbd = false; done("Purity Set"); }
+  else { d.purity = id; d.tbd = false; done(name ? "Battery Set" : "Purity Set"); }
   go(name ? "weight" : "details");
 }
 function pickCoin(id) {
@@ -335,10 +335,10 @@ function saveItem() {
 function morePage() {
   const n = S.items.length;
   return { body: `${who()}<h1>Another Item?</h1>
-    <div class="s-yesno"><button class="s-choice s-choice-main" type="button" id="moreYes" data-act="add-item"><span class="s-choice-title">Yes</span></button>
+    <div class="s-yesno"><button class="s-choice" type="button" id="moreYes" data-act="add-item"><span class="s-choice-title">Yes</span></button>
       <button class="s-choice" type="button" id="moreNo" data-act="no-more"><span class="s-choice-title">No</span></button></div>
     <p class="s-quiet"><button class="o-link" type="button" id="seeItems" data-go="items">See ${plural(n, "Item")}</button></p>`,
-    bar: S.ticketId ? "" : backAct("change-customer", "Customer") };
+    bar: S.ticketId ? "" : backAct("change-customer", "Change Customer") };
 }
 function itemsPage() {
   const tbd = anyTbd(), n = S.items.length;

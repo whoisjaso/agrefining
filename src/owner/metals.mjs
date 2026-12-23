@@ -37,7 +37,7 @@ export const PURITIES = [
   { id: "ag900", metal: "silver", label: "Coin Silver .900", fine: 0.900 },
   { id: "ag800", metal: "silver", label: "Silver .800", fine: 0.800 },
   // names: the item names itself, so its tile (the text shown on the purity page) skips What Is It? and goes to Weight.
-  { id: "agbattery", metal: "silver", label: `About ${batteryPct} Silver`, fine: BATTERY_FINE, tile: `Silver Oxide Battery (${batteryPct} Silver)`, names: "Silver Oxide Battery" },
+  { id: "agbattery", metal: "silver", label: `About ${batteryPct} Silver`, fine: BATTERY_FINE, tile: `Silver Oxide Battery (${batteryPct})`, names: "Silver Oxide Battery" },
   { id: "pt950", metal: "platinum", label: "Platinum .950", fine: 0.950 },
   { id: "pt999", metal: "platinum", label: "Platinum .999", fine: 0.999 },
   { id: "pd950", metal: "palladium", label: "Palladium .950", fine: 0.950 },
