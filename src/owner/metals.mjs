@@ -3,6 +3,9 @@
 // The payout is that market value times the percentage Dennis sets on the last screen before paying.
 // Pure functions only, so Node tests can check the math.
 
+import { priceBatteries } from "../desk/pricing.mjs";
+export { BATTERY_KEEP, batteryPrice } from "../desk/pricing.mjs";
+
 export const GRAMS_PER_OZT = 31.1034768;
 export const UNITS = [
   { id: "g", label: "Grams", short: "g", grams: 1 },
@@ -19,12 +22,6 @@ export const METALS = [
   { id: "palladium", label: "Palladium", symbol: "XPD" }
 ];
 export const metalById = (id) => METALS.find((m) => m.id === id) || null;
-
-// Silver oxide batteries are bought by the pound, the way the trade does it: today's silver price per troy ounce is read as
-// dollars per pound, he keeps a flat amount of every pound, and the customer gets the rest. At $40.00/oz a pound is $40.00:
-// he keeps $10.00 and pays $30.00. This is where the amount he keeps starts; he can change it on each sale.
-export const BATTERY_KEEP = 10;
-export const GRAMS_PER_LB = 453.59237;
 
 // Purity types, in the order Dennis sees them. The fraction is the share of pure metal.
 export const PURITIES = [
@@ -92,7 +89,7 @@ export function fineOunces(item) {
 
 // Market value of one item at the given spot prices ($ per troy ounce, keyed by metal id).
 export function marketValue(item, spot) {
-  if (isByPound(item)) return roundCents(pounds(item) * roundCents(spot?.silver));
+  if (isByPound(item)) return priceBatteries(item.amount, unitById(item.unit).id, spot?.silver).value;
   const f = fineOf(item); if (!f) return 0;
   const price = Number(spot?.[f.metal]) || 0;
   return roundCents(fineOunces(item) * price);
@@ -100,20 +97,15 @@ export function marketValue(item, spot) {
 
 export const clampPct = (p) => Math.min(100, Math.max(1, Math.round((Number(p) || 0) * 10) / 10));
 
-// One pound of batteries, in dollars: the price, what he keeps (own is his amount for this sale) and what the customer gets.
-// He can never keep more than the whole price, so a low silver price pays nothing rather than less than nothing.
+// Silver oxide batteries are priced by the pound with the Buy Desk's own rule (src/desk/pricing.mjs), so the two pages always agree.
+// BATTERY_KEEP is where the amount he keeps starts; he can change it on each sale.
 export const isByPound = (item) => !item.tbd && !item.coin && !!purityById(item.purity)?.byPound;
-const pounds = (item) => toGrams(item.amount, item.unit) / GRAMS_PER_LB;
-export function batteryPrice(silver, own = null) {
-  const price = Math.max(0, roundCents(silver)), keep = Math.min(price, Math.max(0, roundCents(own ?? BATTERY_KEEP)));
-  return { price, keep, pays: roundCents(price - keep) };
-}
 
 // The whole ticket. Batteries pay by the pound. Every other line pays its market value times its percentage (one percentage for the ticket unless a line has its own).
 export function priceTicket(items, spot, pct, keepLb = null) {
   const lines = items.map((item) => {
     const value = marketValue(item, spot);
-    if (isByPound(item)) { const perLb = batteryPrice(spot?.silver, keepLb).pays; return { item, value, perLb, pay: roundCents(pounds(item) * perLb) }; }
+    if (isByPound(item)) { const lot = priceBatteries(item.amount, unitById(item.unit).id, spot?.silver, keepLb); return { item, value, perLb: lot.pays, pay: lot.pay }; }
     const linePct = clampPct(item.pct ?? pct);
     return { item, value, pct: linePct, pay: roundCents(value * linePct / 100) };
   });
