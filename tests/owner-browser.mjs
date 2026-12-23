@@ -1,6 +1,6 @@
 // End-to-end run of the owner dashboard (/owner): sign in, Home (the time-of-day greeting, one quiet price card, two
 // large cards, no price ticker), and the sale as one question to a page where the answers pick the path: Who Is Selling,
-// Name, Details, What Metal (Coins go to Which Coin and skip the description), its purity (Not Sure marks it To Be
+// Name, Details, What Metal (Coins go to Which Coin and skip the description), its purity (or To Be
 // Determined), What Is It, Weight on a calculator pad, Another Item? (Yes goes round, No goes on), You Keep (his percent), then one
 // big We Pay number and Pay Now with Cash, Check, Wire or Other; the receipt with a customer signature (print, PDF,
 // email); the assay ticket that No saves straight away when anything is To Be Determined; and a returning customer with
@@ -193,7 +193,7 @@ async function run(label, viewport, isMobile) {
   // 3. Each item, one question to a page. What Metal is a set of big tiles that move on by themselves.
   await page.waitForSelector("[data-metal]");
   assert.equal(await text(page, "#saleHost h1"), "What Metal?"); assert.equal((await progress(page)).stage, "Item");
-  assert.deepEqual(await page.$$eval("[data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins"]);
+  assert.deepEqual(await page.$$eval("[data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps"]);
   assert.equal(await page.locator(".s-bar .o-btn-primary").count(), 0, "no Next button: the tap is the answer");
   await barInView(page, `${label} metal`); await easy(page, `${label} metal`, "[data-screen-panel=sale]");
   await shot(page, tag("04-metal"));
@@ -235,7 +235,7 @@ async function run(label, viewport, isMobile) {
   }
   await page.click('[data-metal="gold"]');
   assert.equal(await text(page, "#saleHost h1"), "Gold Purity");
-  assert.deepEqual(await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim())), ["24K Gold", "22K Gold", "18K Gold", "14K Gold", "10K Gold", "Not Sure"]);
+  assert.deepEqual(await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim())), ["24K Gold", "22K Gold", "18K Gold", "14K Gold", "10K Gold", "To Be Determined"]);
   await easy(page, `${label} purity`, "[data-screen-panel=sale]");
   await shot(page, tag("05-purity"));
   await page.click('[data-purity="au14"]');
@@ -364,10 +364,10 @@ async function run(label, viewport, isMobile) {
   await page.click("#nextCustomer");
   assert.equal(await text(page, "#saleHost h1"), "Who Is Selling?");
 
-  // 7. Not Sure: the item is To Be Determined, and No More Items saves the lab ticket instead of paying.
+  // 7. To Be Determined: the item waits on the assay, and No More Items saves the lab ticket instead of paying.
   await page.fill("#custSearch", "dental"); await page.click("#custList [data-pick]");
   await page.click('[data-metal="gold"]'); await page.click('[data-purity="tbd"]');
-  assert.equal(await page.isChecked("#itemTbd"), true, "Not Sure: the item is To Be Determined");
+  assert.equal(await page.isChecked("#itemTbd"), true, "the To Be Determined tile ticks the box");
   await page.uncheck("#itemTbd"); assert.equal(await page.isDisabled("#detailsNext"), true, "no purity and no To Be Determined: it waits");
   await page.check("#itemTbd"); await page.click('[data-preset="Other"]'); await page.fill("#itemDesc", "Dental Scrap"); await page.click("#detailsNext");
   await page.click("#itemWeight"); await keys(page, "42.5"); await page.click("#saveItem"); await page.waitForSelector("#moreNo");
@@ -410,10 +410,42 @@ async function run(label, viewport, isMobile) {
   const [file] = await Promise.all([page.waitForEvent("download"), page.evaluate(() => { const real = window.open; window.open = () => null; document.querySelector("#listPdf").click(); window.open = real; })]);
   assert.match(file.suggestedFilename(), /^AG-Refining-Customers-\d{4}-\d\d-\d\d\.pdf$/);
 
+  // 8b. Jeweler Sweeps: straight to Weight, a lab ticket, then the lab's percents price it.
+  await page.click("#homeBtn"); await page.click("#homeSale"); await page.click("#custList [data-pick]");
+  assert.deepEqual(await page.$$eval(".s-big-tiles [data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps"]);
+  await easy(page, `${label} what metal`, "[data-screen-panel=sale]");
+  await shot(page, tag("17-what-metal"));
+  await page.click('[data-metal="sweeps"]');
+  assert.equal(await text(page, "#saleHost h1"), "Weight", "sweeps skip purity and description");
+  await page.click(".s-back"); assert.equal(await text(page, "#saleHost h1"), "What Metal?");
+  await page.click('[data-metal="sweeps"]'); await keys(page, "500"); await page.click("#saveItem");
+  await page.click("#moreNo"); await page.waitForSelector("text=Saved for Lab");
+  const swept = (await store(page, "agowner:tickets"))[0];
+  assert.equal(swept.items[0].metal, "sweeps"); assert.equal(swept.items[0].tbd, true);
+  await page.click("#doneBtn"); await page.click("#homeSale"); await page.click("#custList [data-pick]");
+  await page.click(".s-choices [data-ticket]"); await page.waitForSelector(".s-items");
+  assert.match(await text(page, ".s-item"), /Jeweler Sweeps To Be Determined 500 Grams Lab Result/);
+  await page.click(".s-item [data-edit]"); assert.equal(await text(page, "#saleHost h1"), "Lab Result");
+  assert.equal(await page.isDisabled("#assayNext"), true);
+  await page.fill("#assay-gold", "101"); assert.equal(await page.isDisabled("#assayNext"), true, "over 100 percent waits");
+  await page.fill("#assay-gold", "4.2"); await page.fill("#assay-silver", "10");
+  await easy(page, `${label} lab result`, "[data-screen-panel=sale]"); await barInView(page, `${label} lab result`);
+  await shot(page, tag("18-lab-result"));
+  await page.click("#assayNext"); assert.equal(await shown(page, "#itemWeight [data-val]"), "500"); await page.click("#saveItem");
+  assert.match(await text(page, ".s-item"), /Gold 4\.2%, Silver 10%/);
+  await page.click("#toPay"); await page.fill("#pctOther", "20"); await page.click("#toPrice");
+  const lock = await page.evaluate(() => window.__ag.S.lock.prices);
+  assert.equal(await text(page, "#payOut"), usd(cents(cents(500 / G * (0.042 * lock.gold + 0.1 * lock.silver)) * 0.8)));
+  await page.click("#payNow"); await page.click('#payBy [data-p="Check"]'); await page.waitForSelector("#paidAmt");
+  const sweptReceipt = await page.evaluate(() => window.__ag.S.paid);
+  assert.equal(sweptReceipt.lines[0].title, "Jeweler Sweeps"); assert.deepEqual(Object.keys(sweptReceipt.prices).sort(), ["gold", "silver"]);
+  assert.deepEqual(await store(page, "agowner:tickets"), []);
+  await page.click("#nextCustomer"); await page.click("#homeBtn"); await page.click("#homeCustomers"); await page.waitForSelector("#customerList a");
+
   // 9. Customer page, and the edit sheet with First Name and Last Name.
   await page.click("#customerList a"); await page.waitForSelector("#customerDetail h1");
   const det = await text(page, "#customerDetail");
-  for (const s of ["Sample Seller", "Sample Dental Lab", "(713) 555-0144", "2 Visits", "Receipt 1001", "Receipt 1002"]) assert.ok(det.includes(s), `customer page has "${s}"`);
+  for (const s of ["Sample Seller", "Sample Dental Lab", "(713) 555-0144", "3 Visits", "Receipt 1001", "Receipt 1002", "Receipt 1003"]) assert.ok(det.includes(s), `customer page has "${s}"`);
   await page.click("[data-edit-customer]");
   assert.equal(await page.inputValue("#eFirst"), "Sample"); assert.equal(await page.inputValue("#eLast"), "Seller");
   await page.click("#editSheet [data-close]");

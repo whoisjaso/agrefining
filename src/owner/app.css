@@ -230,6 +230,8 @@ body[data-view="customer"] .s-progress{display:none}
 .s-big[data-tone="platinum"] i{background:radial-gradient(circle at 35% 30%,#f1f3f4,#a9b1b7 60%,#6f777d)}
 .s-big[data-tone="palladium"] i{background:radial-gradient(circle at 35% 30%,#eeeae4,#b2aba1 60%,#7b746b)}
 .s-big[data-tone="coins"] i{background:radial-gradient(circle at 35% 30%,#fbfbfb,#bfc5cc 55%,#8d949c);outline:3px double #8d949c;outline-offset:-7px}
+.s-big[data-tone="sweeps"] i{background:conic-gradient(from 40deg,#c99a3c,#bfc5cc,#b2aba1,#8d949c,#c99a3c)}
+.s-assay{display:grid;gap:0 1.25rem;grid-template-columns:1fr 1fr}.s-assay .o-input{min-width:0;width:100%}
 #customSilver{margin:1.25rem auto 0;max-width:32rem}#silverFine{min-width:0}
 .s-big-unsure{background:transparent;border-style:dashed;border-color:var(--line-strong);box-shadow:none;color:var(--gold-deep)}
 .s-choices{display:grid;gap:.9rem}
