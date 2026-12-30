@@ -133,13 +133,14 @@ async function run(label, viewport, isMobile) {
   // 1. Home: a time-of-day greeting, one quiet price card in $/oz, and two large cards. No price ticker anywhere.
   assert.match(await text(page, "#homeTitle"), /^Good (Morning|Afternoon|Evening), Dennis$/);
   assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers", "Leads", "Questions"], "Home includes Questions and Leads");
-  assert.equal(await page.locator(".o-home-cards svg").count(), 2, "each card has its own icon");
+  assert.ok(await page.$eval("#homeSale img", async img => { await img.decode(); return img.naturalWidth > 0; }), "the sale image loads");
   assert.equal(await page.locator("text=My Money").count(), 0, "no money tab");
   await page.waitForFunction(() => /\$40\.00\/oz/.test(document.querySelector("#spotSilver").textContent));
   assert.equal(await text(page, "#spotGold"), "$3,600.00/oz");
   assert.equal(await page.locator("#priceBar, .o-prices, .o-price").count(), 0, "no gold, silver, platinum and palladium bar on /owner");
   const cards = await page.$$eval(".o-home-card", (c) => c.map((x) => x.getBoundingClientRect().height));
-  assert.ok(cards.slice(0, 2).every((h) => h >= 190) && cards[2] >= 110, `the cards are large (${cards})`);
+  assert.ok(cards[0] >= 120 && cards.every(h => h >= 96), `large home choices (${cards})`);
+  assert.ok(await page.$eval(".o-home-cards", el => el.getBoundingClientRect().bottom <= innerHeight), "all four choices fit");
   await easy(page, `${label} home`);
   await shot(page, tag("01-home"));
 
@@ -164,7 +165,7 @@ async function run(label, viewport, isMobile) {
   await shot(page, tag("03-name"));
   await page.click("#nameNext");
   // Is this a business? Yes goes to Business Name; No (checked below) goes straight to Phone and Email.
-  assert.equal(await text(page, "#saleHost h1"), "Is This a Business?");
+  assert.equal(await text(page, "#saleHost h1"), "Is This A Business?");
   const yesNo = await page.$$eval("[data-biz]", (b) => b.map((x) => x.getBoundingClientRect().height));
   assert.ok(yesNo.every((h) => h >= 150), `Yes and No are very big (${yesNo})`);
   await easy(page, `${label} business`, "[data-screen-panel=sale]");
@@ -371,7 +372,7 @@ async function run(label, viewport, isMobile) {
   await page.uncheck("#itemTbd"); assert.equal(await page.isDisabled("#detailsNext"), true, "no purity and no To Be Determined: it waits");
   await page.check("#itemTbd"); await page.click('[data-preset="Other"]'); await page.fill("#itemDesc", "Dental Scrap"); await page.click("#detailsNext");
   await page.click("#itemWeight"); await keys(page, "42.5"); await page.click("#saveItem"); await page.waitForSelector("#moreNo");
-  await page.click("#moreNo"); await page.waitForSelector("text=Saved for Lab");
+  await page.click("#moreNo"); await page.waitForSelector("text=Saved For Lab");
   assert.equal(await page.locator("#pctOut").count(), 0, "nothing to price yet");
   assert.match(await text(page, ".s-done-sub"), /Ticket 1002/);
   await page.click("#printBtn"); await page.waitForFunction(() => window.__printed === 2);
@@ -419,7 +420,7 @@ async function run(label, viewport, isMobile) {
   assert.equal(await text(page, "#saleHost h1"), "Weight", "sweeps skip purity and description");
   await page.click(".s-back"); assert.equal(await text(page, "#saleHost h1"), "What Metal?");
   await page.click('[data-metal="sweeps"]'); await keys(page, "500"); await page.click("#saveItem");
-  await page.click("#moreNo"); await page.waitForSelector("text=Saved for Lab");
+  await page.click("#moreNo"); await page.waitForSelector("text=Saved For Lab");
   const swept = (await store(page, "agowner:tickets"))[0];
   assert.equal(swept.items[0].metal, "sweeps"); assert.equal(swept.items[0].tbd, true);
   await page.click("#doneBtn"); await page.click("#homeSale"); await page.click("#custList [data-pick]");
@@ -610,6 +611,99 @@ async function firstSaleItem() {
   await context.close();
 }
 
+async function savedCustomerAndDentalLab() {
+  const { page, context, errors, emails } = await open({ width: 390, height: 844 }, true);
+  await signIn(page);
+  const address = "josé@example.com";
+  await page.evaluate(async email => {
+    const { book } = await import("/owner/data.js");
+    book.save({ first: "Sample", last: "Seller", phone: "7135550181", email });
+  }, address);
+  await page.click("#homeSale");
+  await page.click("#newCustomer");
+  await page.fill("#cFirst", "Sample");
+  await page.fill("#cLast", "Seller");
+  await page.click("#nameNext");
+  await page.click("#bizNo");
+  await page.fill("#cPhone", "7135550181");
+  await page.click("#custNext");
+  assert.ok(await page.isVisible("#dentalToggle"), "an existing email skips the hold");
+  assert.equal((await store(page, "agowner:customers"))[0].email, address);
+  for (const [metal, purity] of [["silver", "ag925"], ["platinum", "pt950"]]) {
+    await page.click("#dentalToggle");
+    await page.click(`[data-dental="${metal}"]`);
+    assert.ok(await page.isVisible("[data-purity=tbd]"));
+    await page.click(`[data-purity="${purity}"]`);
+    await keys(page, "10");
+    await page.click("#saveItem");
+    await page.click("#moreYes");
+  }
+  await page.click("#dentalToggle");
+  await page.click("[data-dental=mixed]");
+  await page.click("[data-go=metal]");
+  await page.click("#dentalToggle");
+  await page.click("[data-dental=mixed]");
+  await keys(page, "10");
+  assert.equal(await text(page, "#itemPreview"), "");
+  await page.click("#saveItem");
+  await page.click("#moreNo");
+  const ticket = (await store(page, "agowner:tickets"))[0];
+  assert.deepEqual(ticket.items.map(i => [i.description, i.metal, i.purity, i.tbd]), [
+    ["Dental Silver", "silver", "ag925", false], ["Dental Platinum", "platinum", "pt950", false],
+    ["Dental Mixed", "sweeps", null, true]
+  ]);
+  await page.click("#doneBtn");
+  await page.click("#homeSale");
+  await page.click("#custList [data-pick]");
+  await page.click(".s-choices [data-ticket]");
+  await page.click('[data-edit="2"]');
+  assert.ok(await page.isDisabled("#assayNext"));
+  await page.fill("#assay-gold", "5");
+  await page.fill("#assay-palladium", "10");
+  await page.click("#assayNext");
+  await page.click("#saveItem");
+  await page.click("#toPay");
+  await page.click("#toPrice");
+  const price = v => cents(cents(10 / G * v) * .7);
+  assert.equal(await text(page, "#payOut"), usd(cents(price(40 * .925) + price(1200 * .95) + price(3600 * .05 + 900 * .10))));
+  await page.click("#payNow");
+  await page.click("[data-p=Cash]");
+  assert.deepEqual(await page.evaluate(() => window.__ag.S.paid.lines.map(l => l.title)), ["Dental Silver", "Dental Platinum", "Dental Mixed"]);
+  await page.click("#nextCustomer");
+  await page.click("#homeBtn");
+  await page.click("#homeCustomers");
+  await page.click("#customerList a");
+  await page.click("[data-edit-customer]");
+  await page.fill("#eLast", "Updated");
+  await page.click("#editSave");
+  const people = await store(page, "agowner:customers");
+  assert.equal(people.length, 1);
+  assert.equal(people[0].email, address);
+  assert.equal(people[0].last, "Updated");
+  // Tickets written before the dropdown used "Dental" for palladium.
+  await page.click("[data-start-sale]");
+  await page.waitForSelector("#dentalToggle");
+  await page.evaluate(() => {
+    const { S, render } = window.__ag;
+    S.items = ["Dental", "Dental Gold"].map((description, index) => ({
+      metal: index ? "gold" : "palladium", description, amount: "3", unit: "g", tbd: true
+    }));
+    S.step = "items";
+    render();
+  });
+  for (const [index, purity, title] of [[0, "pd950", "Dental Palladium"], [1, "au14", "Dental Gold"]]) {
+    await page.click(`[data-edit="${index}"]`);
+    assert.equal(await text(page, "#saleHost h1"), title + " Purity");
+    await page.click(`[data-purity="${purity}"]`);
+    assert.equal(await text(page, "#saleHost h1"), title);
+    assert.equal(await shown(page, "#itemWeight [data-val]"), "3");
+    await page.click("#saveItem");
+  }
+  assert.equal(emails.length, 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function dentalSale(label, viewport, mobile) {
   const { context, page, emails, errors } = await open(viewport, mobile);
   const proof = arg("--dental-shots");
@@ -639,6 +733,18 @@ async function dentalSale(label, viewport, mobile) {
   await page.click("#addEmail");
   assert.equal(await page.evaluate(() => document.activeElement.id), "cEmail");
   assert.equal(await page.inputValue("#cPhone"), "(713) 555-0168");
+  if (label !== "desktop") {
+    // Simulate the portion left above the software keyboard, including a short landscape viewport.
+    const height = mobile ? 495 : viewport.width === 834 ? 716 : 455;
+    await page.setViewportSize({ width: viewport.width, height });
+    await page.focus("#cEmail");
+    await page.waitForFunction(() => {
+      const field = document.querySelector("#cEmail").getBoundingClientRect();
+      const bar = document.querySelector(".s-bar").getBoundingClientRect();
+      return field.bottom <= bar.top && field.top >= document.querySelector("#header").getBoundingClientRect().bottom && bar.bottom <= innerHeight;
+    });
+    await page.setViewportSize(viewport);
+  }
   await page.fill("#cEmail", "john@bad..domain");
   assert.ok(await page.isDisabled("#custNext"));
   await page.fill("#cEmail", "");
@@ -667,6 +773,11 @@ async function dentalSale(label, viewport, mobile) {
   await page.click("#dentalToggle");
   assert.equal(await page.getAttribute("#dentalToggle", "aria-expanded"), "true");
   await capture("dental-open");
+  assert.deepEqual(await page.locator("[data-dental]").allTextContents(), ["Gold", "Silver", "Platinum", "Palladium", "Mixed"]);
+  await page.waitForFunction(() => {
+    const mixed = document.querySelector("[data-dental=mixed]").getBoundingClientRect();
+    return mixed.bottom <= document.querySelector(".s-bar").getBoundingClientRect().top && mixed.height >= 56;
+  });
   await page.click("#dentalToggle");
   assert.ok(await page.$eval("#dentalChoices", el => el.inert));
   await page.click("#dentalToggle");
@@ -708,6 +819,7 @@ try {
       if (["phone","ipad"].includes(label)) await blogRun(label,vp,m);
     }
   } else {
+    if (!only || only === "phone") await savedCustomerAndDentalLab();
     for (const [label, vp, m] of RUNS) if (!only || only === label) await dentalSale(label, vp, m);
     if (!process.argv.includes("--dental-only")) await firstSaleItem();
     for (const [label, vp, m] of RUNS) if (!process.argv.includes("--dental-only") && (!only || only === label)) await run(label, vp, m);

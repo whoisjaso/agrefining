@@ -88,7 +88,7 @@ function paintProgress() {
   bar.setAttribute("aria-valuenow", String(Math.round(fill)));
   const stage = STAGES.findIndex(([, p]) => p.includes(S.step));
   $$("#progress li").forEach((li, i) => { li.dataset.now = String(i === stage); li.dataset.done = String(i < stage); });
-  $("#progressText").textContent = S.step === "paid" ? "Paid" : S.step === "saved" ? "Saved for Lab" : `Step ${stage + 1} of 4`;
+  $("#progressText").textContent = S.step === "paid" ? "Paid" : S.step === "saved" ? "Saved For Lab" : `Step ${stage + 1} of 4`;
 }
 const go = (step) => { S.step = step; render(); window.scrollTo(0, 0); const h1 = host().querySelector("h1"); if (h1 && !matchMedia("(pointer: coarse)").matches) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } };
 const back = (to) => `<button class="o-btn o-btn-quiet s-back" type="button" data-go="${to}">Back</button>`;
@@ -112,7 +112,7 @@ export const ticketRow = (t) => { const c = book.get(t.customerId);
 function paintCustomerList() {
   const list = $("#custList"); if (!list) return;
   const rows = book.search(S.query).slice(0, S.query ? 30 : 6);
-  list.innerHTML = rows.length ? rows.map((c) => `<li class="o-row-wrap"><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span></button>${deleteButton(c)}</li>`).join("")
+  list.innerHTML = rows.length ? rows.map((c) => `<li class="o-row-wrap"><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${[esc(c.business || ""), c.phone ? `<span class="phone">${esc(formatPhone(c.phone))}</span>` : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></span></button>${deleteButton(c)}</li>`).join("")
     : book.all().length ? `<li class="o-empty">No Match</li>` : "";
 }
 // A returning customer with a ticket at the lab: offer that ticket first, a new sale second.
@@ -139,7 +139,7 @@ function namePage() {
 // Is this a business? Two big answers; Yes asks for the business name, No goes straight to phone and email.
 function bizPage() {
   const f = S.form;
-  return { body: `<h1>Is This a Business?</h1>
+  return { body: `<h1>Is This A Business?</h1>
     <div class="s-yesno"><button class="s-choice ${f.isBiz === true ? "s-choice-main" : ""}" type="button" id="bizYes" data-biz="yes" aria-pressed="${f.isBiz === true}"><span class="s-choice-title">Yes</span></button>
       <button class="s-choice ${f.isBiz === false ? "s-choice-main" : ""}" type="button" id="bizNo" data-biz="no" aria-pressed="${f.isBiz === false}"><span class="s-choice-title">No</span></button></div>`,
     bar: back("cname") };
@@ -172,7 +172,7 @@ const matchNote = (m) => `<div class="s-match"><span>In Your Book: <b>${esc(full
 function saveNewCustomer(confirmed = false) {
   const f = S.form;
   if (nameMissing(f) || contactMissing(f) || (f.isBiz && !f.business.trim())) return;
-  if (!f.email.trim() && !confirmed) {
+  if (!f.email.trim() && !confirmed && !book.byPhone(f.phone)?.email?.trim()) {
     return confirmHold($("#noEmail"), () => saveNewCustomer(true), () => $("#cEmail")?.focus());
   }
   const c = book.save({ first: f.first.trim(), last: f.last.trim(), business: f.isBiz ? f.business.trim() : "", phone: normalizePhone(f.phone), email: f.email.trim() || undefined });
@@ -189,16 +189,25 @@ function pickCustomer(id) {
 /* ---------------- 2. Each item: What Metal, then its purity (or its coin), What Is It, Weight ---------------- */
 const metalLabel = (id) => (id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
 // Use the existing metal purities. A dental description alone never determines fineness.
-const dental = { gold: "Dental Gold", palladium: "Dental Palladium" };
-const dentalLabel = d => dental[d.tab] && (d.description === dental[d.tab] ||
-  (d.tab === "palladium" && d.description === "Dental")) ? dental[d.tab] : "";
+const dental = { gold: "Gold", silver: "Silver", platinum: "Platinum", palladium: "Palladium", mixed: "Mixed" };
+const pieces = { gold: "gold-ring", silver: "silver-flatware", platinum: "platinum-bar", palladium: "palladium-spool", dental: "gold-crown" };
+function dentalLabel(d) {
+  const id = d.tab === "sweeps" ? "mixed" : d.tab;
+  if (!dental[id]) return "";
+  const name = "Dental " + dental[id];
+  return d.description === name || (id === "palladium" && d.description === "Dental") ? name : "";
+}
 function metalPage() {
-  const d = S.draft;
+  const d = S.draft, selected = dentalLabel(d);
+  const picture = id => pieces[id] ? `<img alt="" src="/owner/pieces/${pieces[id]}-still.webp">` : "";
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && !dentalLabel(d) && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>
-    <button type="button" class="s-big" id="dentalToggle" aria-controls="dentalChoices" aria-expanded="false">${dentalLabel(d) || "Dental"}</button>
-    <div id="dentalChoices" inert><div>${Object.entries(dental).map(([id, label]) =>
-      `<button class="o-btn o-btn-secondary" type="button" data-dental="${id}" aria-pressed="${dentalLabel(d) === label}">${label}</button>`).join("")}</div></div>`,
+    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map(m => m.id), "coins", "sweeps"].map(id =>
+      `<button class="s-big" type="button" data-metal="${id}" aria-pressed="${isEditing() && !selected && d.tab === id}">${picture(id)}<span>${metalLabel(id)}</span></button>`).join("")}</div>
+    <div class="s-dental">
+      <button type="button" id="dentalToggle" aria-controls="dentalChoices" aria-expanded="false">${picture("dental")}${selected || "Dental"}</button>
+      <div id="dentalChoices" inert><div role="group" aria-label="Dental">${Object.entries(dental).map(([id, label]) =>
+        `<button type="button" data-dental="${id}" aria-pressed="${selected === "Dental " + label}">${label}</button>`).join("")}</div></div>
+    </div>`,
     bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
 function purityPage() {
@@ -265,6 +274,8 @@ function pickPreset(label) {
 const detailsOk = () => { const d = S.draft; return d.tbd || (d.tab === "coins" ? !!d.coin : !!d.purity); };
 function weightPage() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd ? coinById(d.coin) : null;
+  const previous = d.tab === "sweeps" ? (S.ticketId && isEditing() ? "assay" : "metal")
+    : dentalLabel(d) ? "purity" : coin ? "coin" : "details";
   return { body: `${who()}<h1>${coin ? "How Many?" : dentalLabel(d) || "Weight"}</h1>
     <div class="s-calc">
       <div class="s-displays">
@@ -274,12 +285,18 @@ function weightPage() {
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
-    </div>`, bar: `${back(dentalLabel(d) ? "purity" : coin ? "coin" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
+    </div>`, bar: `${back(previous)}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
 }
 function paintWeight() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd;
   if (!coin && d.pad === "count") d.pad = "amount";
-  $$("[data-pad]").forEach((b) => { const v = b.dataset.pad === "count" ? d.count : d.amount; b.querySelector("[data-val]").textContent = v || "0"; b.classList.toggle("is-active", b.dataset.pad === d.pad); });
+  $$("[data-pad]").forEach((b) => {
+    const value = (b.dataset.pad === "count" ? d.count : d.amount) || "0";
+    const number = b.querySelector("[data-val]");
+    number.textContent = value;
+    number.style.setProperty("--digits", Math.max(1, value.length));
+    b.classList.toggle("is-active", b.dataset.pad === d.pad);
+  });
   $("#weightUnit").textContent = unitById(d.unit).label;
   $$("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === d.unit)));
   const item = draftItem(), parts = partsOf(item), priced = parts.length > 0 && parts.every((p) => spotFor(p.metal) > 0);
@@ -312,14 +329,14 @@ function openItem(index = -1) {
   go("metal");
 }
 function pickMetal(id, asDental = false) {
-  if (id === "sweeps") {                                          // mixed metal: nothing to pick, weigh it for the lab
-    Object.assign(S.draft, { tab: id, purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: "Jeweler Sweeps", pad: "amount" });
+  if (id === "sweeps" || id === "mixed") {                                          // mixed metal: nothing to pick, weigh it for the lab
+    Object.assign(S.draft, { tab: "sweeps", purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: asDental ? "Dental Mixed" : "Jeweler Sweeps", pad: "amount" });
     done("To Be Determined"); return go("weight");
   }
-  if (id !== "coins") m3d.preload(id, presetsFor(id));
+  if (!asDental && id !== "coins") m3d.preload(id, presetsFor(id));
   const d = S.draft;
   if (d.tab !== id || !!dentalLabel(d) !== asDental) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, assay: null, preset: undefined, description: "" });
-  if (asDental) d.description = dental[id];
+  if (asDental) d.description = "Dental " + dental[id];
   go(id === "coins" ? "coin" : "purity");
 }
 document.addEventListener("submit", (e) => {
@@ -369,7 +386,7 @@ function itemsPage() {
     return `<li class="s-item ${it.tbd ? "is-tbd" : ""}"><div class="s-item-text"><b>${esc(d.title)}</b><span>${esc(d.purity)}</span><span>${esc(d.weight)}</span></div>
       <div class="s-item-acts"><button class="o-btn ${it.tbd && S.ticketId ? "o-btn-primary" : "o-btn-secondary"}" type="button" data-edit="${i}">${it.tbd && S.ticketId ? (it.metal === "sweeps" ? "Lab Result" : "Set Purity") : "Edit"}</button><button class="o-link" type="button" data-remove="${i}">Remove</button></div></li>`; }).join("");
   const primary = !n ? `<button class="o-btn o-btn-primary" type="button" id="addItem" data-act="add-item">Add an Item</button>`
-    : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save for Lab</button>`
+    : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save For Lab</button>`
     : `<button class="o-btn o-btn-primary" type="button" id="toPay" data-act="to-pay">Next</button>`;
   return { body: `${who()}<h1>${S.ticketId ? `Ticket ${esc(S.no)}` : plural(n, "Item")}</h1>
     ${n ? `<ul class="s-items">${rows}</ul>` : `<p class="o-empty">No Items Yet</p>`}
@@ -468,14 +485,14 @@ function saveTicket() {
     updatedAt: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer", items: S.items.map((i) => ({ ...i })), signature: old?.signature || null, signedAt: old?.signedAt || null };
   tickets.save(t);
   S.ticketId = t.id; S.no = no; S.saved = ticketRecord(t); go("saved");
-  done("Saved for Lab", [10, 40, 10]);
+  done("Saved For Lab", [10, 40, 10]);
 }
 export function ticketRecord(t) { const c = book.get(t.customerId);
   return { ticket: true, ticketId: t.id, no: t.no, at: t.at, customerId: t.customerId, customer: c ? fullName(c) : t.customer, business: c?.business || "", phone: c?.phone || "", email: c?.email || "",
     lines: t.items.map((i) => ({ ...describeItem(i), metal: i.metal, amount: 0 })), total: 0, signature: t.signature || null, signedAt: t.signedAt || null }; }
 function savedPage() {
   const r = S.saved, firstDone = S.printed || S.emailed;
-  return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved for Lab</h1>
+  return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved For Lab</h1>
     <p class="s-done-sub">Ticket ${esc(r.no)}</p></div>
     ${signPad()}
     <div class="s-done-row"><button class="o-btn o-btn-secondary" type="button" id="emailBtn" data-act="email">Email</button>
@@ -527,7 +544,17 @@ document.addEventListener("click", (e) => {
   if (toggle) {
     const open = toggle.getAttribute("aria-expanded") !== "true";
     toggle.setAttribute("aria-expanded", String(open));
-    $("#dentalChoices").inert = !open;
+    const panel = $("#dentalChoices");
+    panel.inert = !open;
+    if (open) {
+      const reveal = () => {
+        const bottom = $(".s-bar")?.getBoundingClientRect().top ?? innerHeight;
+        const delta = panel.getBoundingClientRect().bottom + 12 - bottom;
+        if (!panel.inert && delta > 0) window.scrollBy({ top: delta, behavior: quiet() ? "instant" : "smooth" });
+      };
+      if (quiet()) reveal();
+      else panel.addEventListener("transitionend", reveal, { once: true });
+    }
     return;
   }
   const choice = t.closest("[data-dental]");

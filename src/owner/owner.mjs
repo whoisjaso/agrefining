@@ -137,7 +137,7 @@ function paintCustomers() {
   $("#listOut").hidden = !all.length;
   $("#customerList").innerHTML = !all.length ? `<li class="o-empty">No Customers Yet</li>` : !rows.length ? `<li class="o-empty">No Match</li>`
     : rows.map((c) => { const o = lastOrder(c);
-      return `<li class="o-row-wrap"><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span>
+      return `<li class="o-row-wrap"><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${[esc(c.business || ""), c.phone ? `<span class="phone">${esc(formatPhone(c.phone))}</span>` : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></span>
         <span class="o-row-side"><b class="num">${cents(totalCents(c))}</b><small>${o ? `Last Visit ${esc(shortDay(o.sold_at))}` : "No Sales Yet"}</small></span></a>${deleteButton(c)}</li>`; }).join("");
 }
 $("#search").addEventListener("input", (e) => { query = e.target.value; paintCustomers(); });
@@ -202,7 +202,7 @@ function openEdit(id) {
     <label class="o-label" for="eLast">Last Name</label><input class="o-input" id="eLast" value="${esc(c?.last || "")}" autocapitalize="words" autocomplete="off">
     <label class="o-label" for="eBiz">Business Name <em>(If Any)</em></label><input class="o-input" id="eBiz" value="${esc(c?.business || "")}" autocapitalize="words" autocomplete="off">
     <label class="o-label" for="ePhone">Phone</label><input class="o-input" id="ePhone" type="tel" inputmode="tel" value="${esc(c?.phone ? formatPhone(c.phone) : "")}" placeholder="(713) 555-0100" autocomplete="off">
-    <label class="o-label" for="eEmail">Email (Optional)</label><input class="o-input" id="eEmail" type="email" inputmode="email" value="${esc(c?.email || "")}" autocapitalize="off" autocomplete="off">
+    <label class="o-label" for="eEmail">Email (Optional)</label><input class="o-input" id="eEmail" type="text" inputmode="email" value="${esc(c?.email || "")}" autocapitalize="off" autocomplete="off">
     <p class="o-error" id="editError" role="alert" hidden></p>
     <div class="o-actions"><button class="o-btn o-btn-secondary" type="button" data-close>Cancel</button><button class="o-btn o-btn-primary" type="submit" id="editSave">Save</button></div>`;
   openSheet("editSheet"); setTimeout(() => { const a = document.activeElement; if (!a || !a.matches("input")) $("#eFirst").focus(); }, 40);
@@ -213,8 +213,9 @@ $("#editForm").addEventListener("submit", (e) => {
   const first = $("#eFirst").value.trim(), last = $("#eLast").value.trim(), phone = $("#ePhone").value, err = $("#editError");
   if (!first) { err.textContent = "Type a First Name"; err.hidden = false; return; }
   if (phone && !normalizePhone(phone)) { err.textContent = "Phone Needs 10 Digits"; err.hidden = false; return; }
-  if ($("#eEmail").value.trim() && !emailOk($("#eEmail").value)) { err.textContent = "Check Their Email"; err.hidden = false; return; }
-  const c = book.save({ id: editing || undefined, first, last, business: $("#eBiz").value.trim(), phone: normalizePhone(phone), email: $("#eEmail").value.trim() });
+  const email = $("#eEmail").value.trim();
+  if (email && email !== book.get(editing)?.email && !emailOk(email)) { err.textContent = "Check Their Email"; err.hidden = false; return; }
+  const c = book.save({ id: editing || undefined, first, last, business: $("#eBiz").value.trim(), phone: normalizePhone(phone), email });
   closeSheets(); sale.done("Customer Saved", [10, 40, 10]);
   if (location.hash === `#/customer/${encodeURIComponent(c.id)}`) paintCustomer(c.id); else location.hash = `#/customer/${encodeURIComponent(c.id)}`;
 });
@@ -275,3 +276,24 @@ addEventListener("hashchange", () => closeSheets());
 /* ---------------- go ---------------- */
 (async () => { const s = await checkSession(); if (s === "ok") start(); else showLock(s); })();
 window.__owner = { book, tickets, route, openEdit, showRecord, paintPrices };
+
+// On iPad the keyboard shrinks the visual viewport but leaves fixed buttons below it.
+const viewport = window.visualViewport;
+function fitKeyboard() {
+  const field = document.activeElement;
+  const editingField = field?.matches("input, textarea");
+  const inset = viewport && viewport.scale === 1 && editingField
+    ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
+  document.documentElement.style.setProperty("--keyboard", inset + "px");
+  document.documentElement.toggleAttribute("data-keyboard", editingField && (inset > 0 || innerHeight <= 600));
+  if (!editingField || (!inset && innerHeight > 600)) return;
+  const rect = field.getBoundingClientRect();
+  const top = viewport?.offsetTop || 0;
+  const bottom = top + (viewport?.height || innerHeight);
+  if (rect.bottom > bottom - 110 || rect.top < top + 85) {
+    field.scrollIntoView({ block: "center", behavior: "instant" });
+  }
+}
+viewport?.addEventListener("resize", fitKeyboard);
+document.addEventListener("focusin", fitKeyboard);
+document.addEventListener("focusout", () => requestAnimationFrame(fitKeyboard));
