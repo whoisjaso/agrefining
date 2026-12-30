@@ -2,7 +2,7 @@ import { openQuestions } from "./questions.mjs";
 /* AG Refining owner dashboard: sign in, the price bar, Home, Customers, Receipts and Menu.
    The sale itself lives in sale.mjs, loaded only after the server accepts the owner code. */
 import { book, tickets, history, receiptByNo, nextNo, setNextNo, opts, setOpt } from "./data.mjs";
-import { normalizePhone, formatPhone, typePhone, splitName, fullName, totalCents, lastOrder, canThank } from "./book.mjs";
+import { emailOk, normalizePhone, formatPhone, typePhone, splitName, fullName, totalCents, lastOrder, canThank } from "./book.mjs";
 import { METALS, money, perOz } from "./metals.mjs";
 import { loadPrices, onPrices, liveInfo, spotFor, isManual, setManual, priceStatus, marketClosed } from "./prices.mjs";
 import { receiptHTML, fDate } from "./receipt.mjs";
@@ -202,7 +202,7 @@ function openEdit(id) {
     <label class="o-label" for="eLast">Last Name</label><input class="o-input" id="eLast" value="${esc(c?.last || "")}" autocapitalize="words" autocomplete="off">
     <label class="o-label" for="eBiz">Business Name <em>(If Any)</em></label><input class="o-input" id="eBiz" value="${esc(c?.business || "")}" autocapitalize="words" autocomplete="off">
     <label class="o-label" for="ePhone">Phone</label><input class="o-input" id="ePhone" type="tel" inputmode="tel" value="${esc(c?.phone ? formatPhone(c.phone) : "")}" placeholder="(713) 555-0100" autocomplete="off">
-    <label class="o-label" for="eEmail">Email</label><input class="o-input" id="eEmail" type="email" inputmode="email" value="${esc(c?.email || "")}" autocapitalize="off" autocomplete="off">
+    <label class="o-label" for="eEmail">Email (Optional)</label><input class="o-input" id="eEmail" type="email" inputmode="email" value="${esc(c?.email || "")}" autocapitalize="off" autocomplete="off">
     <p class="o-error" id="editError" role="alert" hidden></p>
     <div class="o-actions"><button class="o-btn o-btn-secondary" type="button" data-close>Cancel</button><button class="o-btn o-btn-primary" type="submit" id="editSave">Save</button></div>`;
   openSheet("editSheet"); setTimeout(() => { const a = document.activeElement; if (!a || !a.matches("input")) $("#eFirst").focus(); }, 40);
@@ -213,6 +213,7 @@ $("#editForm").addEventListener("submit", (e) => {
   const first = $("#eFirst").value.trim(), last = $("#eLast").value.trim(), phone = $("#ePhone").value, err = $("#editError");
   if (!first) { err.textContent = "Type a First Name"; err.hidden = false; return; }
   if (phone && !normalizePhone(phone)) { err.textContent = "Phone Needs 10 Digits"; err.hidden = false; return; }
+  if ($("#eEmail").value.trim() && !emailOk($("#eEmail").value)) { err.textContent = "Check Their Email"; err.hidden = false; return; }
   const c = book.save({ id: editing || undefined, first, last, business: $("#eBiz").value.trim(), phone: normalizePhone(phone), email: $("#eEmail").value.trim() });
   closeSheets(); sale.done("Customer Saved", [10, 40, 10]);
   if (location.hash === `#/customer/${encodeURIComponent(c.id)}`) paintCustomer(c.id); else location.hash = `#/customer/${encodeURIComponent(c.id)}`;

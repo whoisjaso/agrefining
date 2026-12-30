@@ -420,3 +420,24 @@ body[data-view="customer"] .s-progress{display:none}
 .m3d-obj .m3d-sheet{height:600%;width:800%}
 @media (min-width:700px){.m3d{height:15rem}}
 @media (min-width:1024px){.s-details{align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:2rem}.m3d{height:18rem}}
+
+/* Keep all six metal tiles and the dental choices within reach. */
+[data-page="metal"] .s-big{min-height:clamp(4.4rem,9.5dvh,6.6rem);padding:.65rem clamp(.65rem,2vw,1.5rem)}
+[data-page="metal"] .s-big i{height:1.55rem;width:1.55rem}
+#dentalToggle{width:100%;margin-top:.75rem;justify-content:space-between;padding-inline:1.4rem}
+#dentalToggle::after{content:"";width:.6rem;height:.6rem;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+#dentalToggle[aria-expanded="true"]::after{transform:rotate(225deg)}
+#dentalChoices{display:grid;grid-template-rows:1fr;transition:grid-template-rows .24s var(--ease)}
+#dentalChoices[inert]{grid-template-rows:0fr}
+#dentalChoices>div{overflow:hidden;display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+#dentalChoices button{margin-top:.6rem;padding-inline:.5rem}
+#dentalChoices [aria-pressed="true"]{background:var(--navy);color:white}
+#noEmail{margin:auto;border:0;border-radius:22px;padding:clamp(1.3rem,4vw,2.4rem);width:min(31rem,92vw);background:var(--paper);color:var(--navy);text-align:center}
+#noEmail::backdrop{background:rgba(10,31,51,.4)}
+#noEmail h2{overflow-wrap:anywhere;font-size:clamp(1.85rem,4vw,2.25rem);line-height:1.12}
+#noEmail p{margin:.85rem auto 1.5rem;max-width:29ch;font-size:1.15rem}
+#addEmail{margin-top:.75rem}
+#holdConfirm{position:relative;overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#holdConfirm span{position:relative;pointer-events:none}
+#holdConfirm::before{content:"";position:absolute;inset:0;background:#416b94;transform:scaleX(0);transform-origin:left}
+#holdConfirm.holding::before{transform:scaleX(1);transition:transform 1s linear}

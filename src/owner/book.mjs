@@ -1,3 +1,5 @@
+export const emailOk = value => /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(value.trim());
+
 // My Customers: the owner's customer book.
 // This build keeps the book on the owner's own device (localStorage). The record shapes follow the
 // planned Cloudflare D1 schema (customers, orders, order_items, review_requests) so the move to D1 is a copy.

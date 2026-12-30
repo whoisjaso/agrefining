@@ -286,3 +286,16 @@ test("Jeweler Sweeps wait on the lab, then every metal in the assay is priced", 
   assert.equal(describeItem(back).purity, "Gold 4.5%, Silver 20%");
   for (const bad of [null, {}, { gold: "0" }, { gold: "60", silver: "41" }, { gold: "-1" }, { gold: "4.2x" }]) assert.equal(cleanAssay(bad), null);
 });
+
+test("blank emails stay separate and a phone match preserves an existing address", () => {
+  const book = createBook(memory());
+  const a = book.save({ first: "Sample", phone: "7135550101", email: "" });
+  const b = book.save({ first: "Sample", phone: "7135550102", email: "" });
+  assert.notEqual(a.id, b.id);
+  assert.equal(book.search("5550102")[0].id, b.id);
+  assert.equal(mailtoHref(b), "");
+  book.save({ id: a.id, email: "sample@example.com" });
+  assert.equal(book.save({ phone: a.phone, email: undefined }).email, "sample@example.com");
+  assert.equal(book.save({ id: a.id, email: "" }).email, "");
+  assert.equal(book.all().length, 2);
+});
