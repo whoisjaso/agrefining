@@ -190,7 +190,6 @@ function pickCustomer(id) {
 const metalLabel = (id) => (id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
 // Use the existing metal purities. A dental description alone never determines fineness.
 const dental = { gold: "Gold", silver: "Silver", platinum: "Platinum", palladium: "Palladium", mixed: "Mixed" };
-const pieces = { gold: "gold-ring", silver: "silver-flatware", platinum: "platinum-bar", palladium: "palladium-spool", dental: "gold-crown" };
 function dentalLabel(d) {
   const id = d.tab === "sweeps" ? "mixed" : d.tab;
   if (!dental[id]) return "";
@@ -199,7 +198,7 @@ function dentalLabel(d) {
 }
 function metalPage() {
   const d = S.draft, selected = dentalLabel(d);
-  const picture = id => pieces[id] ? `<img alt="" src="/owner/pieces/${pieces[id]}-still.webp">` : "";
+  const picture = id => `<img alt="" width="480" height="480" src="/owner/materials/${id}.webp">`;
   return { body: `${who()}<h1>What Metal?</h1>
     <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map(m => m.id), "coins", "sweeps"].map(id =>
       `<button class="s-big" type="button" data-metal="${id}" aria-pressed="${isEditing() && !selected && d.tab === id}">${picture(id)}<span>${metalLabel(id)}</span></button>`).join("")}</div>
@@ -295,6 +294,7 @@ function paintWeight() {
     const number = b.querySelector("[data-val]");
     number.textContent = value;
     number.style.setProperty("--digits", Math.max(1, value.length));
+    b.classList.toggle("is-long", value.length > 6);
     b.classList.toggle("is-active", b.dataset.pad === d.pad);
   });
   $("#weightUnit").textContent = unitById(d.unit).label;
@@ -417,7 +417,7 @@ function pctPage() {
 }
 function paintPct() {
   const t = priced();
-  $("#theyOut").textContent = money(t.pay); $("#pctPayOut").textContent = money(t.pay); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
+  $("#theyOut").textContent = money(t.pay); showAmount($("#pctPayOut"), money(t.pay)); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
   $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === keepOf(S.pct))));
 }
 function setPct(p) { S.pct = clampPct(p); setOpt("pct", S.pct); if (S.step === "pct") paintPct(); if (S.step === "pay") paintPay(); }
@@ -435,9 +435,13 @@ function payPage() {
     </div>`,
     bar: `<button class="o-btn o-btn-quiet s-back owner-only" type="button" data-go="pct">Back</button><button class="o-btn o-btn-pay" type="button" id="payNow" data-act="pay-now">Pay Now</button>` };
 }
+function showAmount(el, amount) {
+  el.textContent = amount;
+  el.style.setProperty("--digits", amount.length);
+}
 function paintPay() {
   const t = priced();
-  $("#payOut").textContent = money(t.pay);
+  showAmount($("#payOut"), money(t.pay));
   $$("[data-line-pay]").forEach((el, i) => { el.textContent = money(t.lines[i].pay); });
   const missing = metalsUsed().filter((m) => !(S.lock.prices[m] > 0));
   $("#priceWarn").hidden = !missing.length;
@@ -549,10 +553,13 @@ document.addEventListener("click", (e) => {
     if (open) {
       const reveal = () => {
         const bottom = $(".s-bar")?.getBoundingClientRect().top ?? innerHeight;
-        const delta = panel.getBoundingClientRect().bottom + 12 - bottom;
+        // Leave a little space around the entire tray on a phone. On very
+        // short screens keep the heading visible and let the choices scroll.
+        const top = toggle.getBoundingClientRect().top - $("#progress").getBoundingClientRect().bottom;
+        const delta = Math.min(top - 12, panel.getBoundingClientRect().bottom + 16 - bottom);
         if (!panel.inert && delta > 0) window.scrollBy({ top: delta, behavior: quiet() ? "instant" : "smooth" });
       };
-      if (quiet()) reveal();
+      if (quiet() || !panel.getAnimations().length) reveal();
       else panel.addEventListener("transitionend", reveal, { once: true });
     }
     return;

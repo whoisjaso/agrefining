@@ -5,7 +5,7 @@
 // big We Pay number and Pay Now with Cash, Check, Wire or Other; the receipt with a customer signature (print, PDF,
 // email); the assay ticket that No saves straight away when anything is To Be Determined; and a returning customer with
 // a waiting ticket offered that ticket first. Feeds are mocked; /api/owner runs for real with a one-time code made up for this run.
-// Run after `npm run build`:  node tests/owner-browser.mjs [--shots <dir>] [--only phone|ipad|ipad-wide|desktop]
+// Run after `npm run build`:  node tests/owner-browser.mjs [--shots <dir>] [--only phone|small-phone|ipad|ipad-wide|desktop]
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
@@ -97,7 +97,32 @@ async function easy(page, what, scope = "body") {
 }
 const text = (page, sel) => page.innerText(sel).then((t) => t.replace(/\s+/g, " ").trim());
 const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
-// The main button of every sale page sits in the bar at the bottom: in view, never below the fold.
+async function phoneRows(page, selector) {
+  if (page.viewportSize().width >= 700) return;
+  // Measure after the page entrance and tray expansion have settled.
+  await page.locator(".s-page").evaluate(el => Promise.all(
+    el.getAnimations({ subtree: true }).filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))
+  ));
+  const problems = await page.$$eval(selector, rows => {
+    let previous;
+    const issues = [];
+    for (const row of rows) {
+      const r = row.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(row.querySelector("span") || row);
+      const style = getComputedStyle(row);
+      if (r.left < 20 || r.right > innerWidth - 20 || r.height < 64 ||
+          parseFloat(style.fontSize) < 18 || (previous && r.top - previous.bottom < 12) ||
+          range.getBoundingClientRect().height > (parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.4) + 6) {
+        issues.push(row.textContent.trim());
+      }
+      previous = r;
+    }
+    return issues;
+  });
+  assert.deepEqual(problems, [], "phone choices have space and single-line labels");
+}
+// The bottom action remains reachable while the choices scroll.
 async function barInView(page, what) {
   const r = await page.evaluate(() => { const b = document.querySelector(".s-bar"); if (!b) return null; const btns = [...b.querySelectorAll(".o-btn")].map((x) => x.getBoundingClientRect());
     return { bottom: Math.max(...btns.map((x) => x.bottom)), top: Math.min(...btns.map((x) => x.top)), vh: innerHeight }; });
@@ -133,14 +158,19 @@ async function run(label, viewport, isMobile) {
   // 1. Home: a time-of-day greeting, one quiet price card in $/oz, and two large cards. No price ticker anywhere.
   assert.match(await text(page, "#homeTitle"), /^Good (Morning|Afternoon|Evening), Dennis$/);
   assert.deepEqual(await page.$$eval(".o-home-cards .o-home-title", (a) => a.map((x) => x.textContent.trim())), ["Start a Sale", "Customers", "Leads", "Questions"], "Home includes Questions and Leads");
-  assert.ok(await page.$eval("#homeSale img", async img => { await img.decode(); return img.naturalWidth > 0; }), "the sale image loads");
+  assert.equal(await page.locator("#homeSale img").count(), 0, "no old chain on Start a Sale");
+  if (isMobile) assert.ok(await page.$eval(".o-wordmark", el => {
+    const r = el.getBoundingClientRect();
+    return Math.abs((r.left + r.right - innerWidth) / 2) < 1;
+  }), "centered wordmark");
   assert.equal(await page.locator("text=My Money").count(), 0, "no money tab");
   await page.waitForFunction(() => /\$40\.00\/oz/.test(document.querySelector("#spotSilver").textContent));
   assert.equal(await text(page, "#spotGold"), "$3,600.00/oz");
   assert.equal(await page.locator("#priceBar, .o-prices, .o-price").count(), 0, "no gold, silver, platinum and palladium bar on /owner");
   const cards = await page.$$eval(".o-home-card", (c) => c.map((x) => x.getBoundingClientRect().height));
   assert.ok(cards[0] >= 120 && cards.every(h => h >= 96), `large home choices (${cards})`);
-  assert.ok(await page.$eval(".o-home-cards", el => el.getBoundingClientRect().bottom <= innerHeight), "all four choices fit");
+  if (viewport.height >= 760) assert.ok(await page.$eval(".o-home-cards", el => el.getBoundingClientRect().bottom <= innerHeight), "all four choices fit");
+  else assert.ok(await page.$eval("#homeSale", el => el.getBoundingClientRect().bottom <= innerHeight), "Start a Sale fits above the fold");
   await easy(page, `${label} home`);
   await shot(page, tag("01-home"));
 
@@ -197,6 +227,10 @@ async function run(label, viewport, isMobile) {
   assert.deepEqual(await page.$$eval("[data-metal]", (b) => b.map((x) => x.textContent.trim())), ["Gold", "Silver", "Platinum", "Palladium", "Coins", "Jeweler Sweeps"]);
   assert.equal(await page.locator(".s-bar .o-btn-primary").count(), 0, "no Next button: the tap is the answer");
   await barInView(page, `${label} metal`); await easy(page, `${label} metal`, "[data-screen-panel=sale]");
+  await page.waitForFunction(() => [...document.querySelectorAll("[data-metal] img, #dentalToggle img")].every(img => img.naturalWidth));
+  assert.deepEqual(await page.$$eval("[data-metal] img, #dentalToggle img", imgs => imgs.map(img => img.getAttribute("src"))),
+    ["gold","silver","platinum","palladium","coins","sweeps","dental"].map(id => "/owner/materials/" + id + ".webp"));
+  await phoneRows(page, "[data-metal]");
   await shot(page, tag("04-metal"));
   if (label === "ipad-wide") {
     const pieces = {
@@ -234,20 +268,26 @@ async function run(label, viewport, isMobile) {
     }
     await page.emulateMedia({ reducedMotion: "no-preference" });
   }
+  await page.click('[data-metal="coins"]');
+  await phoneRows(page, "[data-coin]");
+  await page.click('[data-go="metal"]');
   await page.click('[data-metal="gold"]');
   assert.equal(await text(page, "#saleHost h1"), "Gold Purity");
   assert.deepEqual(await page.$$eval("#purityTiles [data-purity]", (b) => b.map((x) => x.textContent.trim())), ["24K Gold", "22K Gold", "18K Gold", "14K Gold", "10K Gold", "To Be Determined"]);
   await easy(page, `${label} purity`, "[data-screen-panel=sale]");
+  await phoneRows(page, "[data-purity]");
   await shot(page, tag("05-purity"));
   await page.click('[data-purity="au14"]');
   assert.equal(await text(page, "#saleHost h1"), "What Is It?");
   assert.equal(await page.isChecked("#itemTbd"), false, "a purity picked: not To Be Determined");
   assert.deepEqual(await page.$$eval("[data-preset]", (b) => b.map((x) => x.textContent.trim())), ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Scrap Lot", "Other"]);
   assert.equal(await page.isVisible("#itemDesc"), false, "no blank box first");
+  await phoneRows(page, "[data-preset]");
   await page.click('[data-preset="Chain / Bracelet"]');
   assert.equal(await page.getAttribute(".m3d", "data-form"), "chain");
   // the metal piece turns under a drag
   await page.waitForSelector(".m3d-sheet");
+  await page.locator(".m3d").scrollIntoViewIfNeeded();
   const m3 = await page.locator(".m3d").boundingBox();
   await page.waitForTimeout(200);
   const before3d = await page.$eval(".m3d-sheet", (o) => o.style.transform);
@@ -342,6 +382,7 @@ async function run(label, viewport, isMobile) {
   assert.match(await text(page, ".s-done-sub"), /Receipt 1001 · Wire/);
   await page.waitForFunction(() => document.querySelector("#doneMark").textContent.includes("Sale Complete"));
   assert.equal(await page.locator("#thankBtn").count(), 0, "thank-you texts are off");
+  await page.locator("#sigPad").scrollIntoViewIfNeeded();
   const pad = await page.locator("#sigPad").boundingBox();
   await page.mouse.move(pad.x + 30, pad.y + 60); await page.mouse.down(); await page.mouse.move(pad.x + 90, pad.y + 30, { steps: 6 }); await page.mouse.move(pad.x + 160, pad.y + 80, { steps: 6 }); await page.mouse.up();
   const rec = (await store(page, "agcalc:history"))[0];
@@ -400,7 +441,7 @@ async function run(label, viewport, isMobile) {
   assert.deepEqual(await store(page, "agowner:tickets"), []);
   await page.click("#nextCustomer");
   await page.click("#homeBtn"); await page.click("#homeCustomers"); await page.waitForSelector("#customerList a");
-  assert.match(await text(page, "#customerList"), /Sample Seller.*Sample Dental Lab · \(713\) 555-0144/);
+  assert.match(await text(page, "#customerList"), /Sample Seller.*Sample Dental Lab \(713\) 555-0144/);
   await easy(page, `${label} customers`, "[data-screen-panel=customers]");
   // The list opens as a PDF in its own tab, and says so before the tap.
   assert.equal(await text(page, "#listPdf"), "Open Customer List (PDF)"); assert.equal(await text(page, "#listPdfNote"), "Opens a PDF you can save or print.");
@@ -768,6 +809,7 @@ async function dentalSale(label, viewport, mobile) {
   const saved = await store(page, "agowner:customers");
   assert.equal(saved.length, 1);
   assert.equal(saved[0].email, "");
+  assert.ok(await page.isVisible("#dentalToggle"), "releasing the hold must not pick the metal underneath");
   assert.equal(await page.getAttribute("#dentalToggle", "aria-expanded"), "false");
   await capture("dental-closed", 1800);
   await page.click("#dentalToggle");
@@ -776,8 +818,11 @@ async function dentalSale(label, viewport, mobile) {
   assert.deepEqual(await page.locator("[data-dental]").allTextContents(), ["Gold", "Silver", "Platinum", "Palladium", "Mixed"]);
   await page.waitForFunction(() => {
     const mixed = document.querySelector("[data-dental=mixed]").getBoundingClientRect();
-    return mixed.bottom <= document.querySelector(".s-bar").getBoundingClientRect().top && mixed.height >= 56;
+    const toggle = document.querySelector("#dentalToggle").getBoundingClientRect();
+    return mixed.bottom <= document.querySelector(".s-bar").getBoundingClientRect().top && mixed.height >= 64 &&
+      toggle.top >= document.querySelector("#header").getBoundingClientRect().bottom;
   });
+  await phoneRows(page, "[data-dental]");
   await page.click("#dentalToggle");
   assert.ok(await page.$eval("#dentalChoices", el => el.inert));
   await page.click("#dentalToggle");
@@ -812,7 +857,7 @@ async function dentalSale(label, viewport, mobile) {
   await context.close();
 }
 
-const RUNS = [["phone", { width: 390, height: 844 }, true], ["ipad", { width: 834, height: 1194 }, false], ["ipad-wide", { width: 1194, height: 834 }, false], ["desktop", { width: 1440, height: 900 }, false]];
+const RUNS = [["phone", { width: 390, height: 844 }, true], ["small-phone", { width: 375, height: 667 }, true], ["ipad", { width: 834, height: 1194 }, false], ["ipad-wide", { width: 1194, height: 834 }, false], ["desktop", { width: 1440, height: 900 }, false]];
 try {
   if (process.argv.includes("--blogs")) {
     for (const [label, vp, m] of RUNS) if (!only || only === label) {

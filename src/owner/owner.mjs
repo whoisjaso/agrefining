@@ -137,7 +137,7 @@ function paintCustomers() {
   $("#listOut").hidden = !all.length;
   $("#customerList").innerHTML = !all.length ? `<li class="o-empty">No Customers Yet</li>` : !rows.length ? `<li class="o-empty">No Match</li>`
     : rows.map((c) => { const o = lastOrder(c);
-      return `<li class="o-row-wrap"><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${[esc(c.business || ""), c.phone ? `<span class="phone">${esc(formatPhone(c.phone))}</span>` : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></span>
+      return `<li class="o-row-wrap"><a class="o-row" href="#/customer/${encodeURIComponent(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${[esc(c.business || ""), c.phone ? `<span class="phone">${esc(formatPhone(c.phone))}</span>` : ""].filter(Boolean).join("") || "&nbsp;"}</small></span>
         <span class="o-row-side"><b class="num">${cents(totalCents(c))}</b><small>${o ? `Last Visit ${esc(shortDay(o.sold_at))}` : "No Sales Yet"}</small></span></a>${deleteButton(c)}</li>`; }).join("");
 }
 $("#search").addEventListener("input", (e) => { query = e.target.value; paintCustomers(); });

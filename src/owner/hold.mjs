@@ -26,6 +26,9 @@ export function confirmHold(dialog, confirm, cancel) {
       else reset();
     }, 1000);
   }
+  // A completed hold removes this dialog before the finger lifts. Suppress
+  // the compatibility click so it cannot pick a metal underneath the finger.
+  button.addEventListener("touchstart", e => e.preventDefault(), { ...options, passive: false });
   button.oncontextmenu = e => e.preventDefault();
   button.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0 || active !== null) return;
