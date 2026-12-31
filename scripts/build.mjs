@@ -95,8 +95,17 @@ const hoursLine = business.hoursLine;
 // Add each official profile URL here once it is claimed and matches the NAP
 // exactly (Google Maps CID link, Bing Places, Apple Maps, Yelp, Facebook, BBB).
 // AG_SAME_AS (comma-separated URLs, set in Vercel) adds profiles without a code change.
+// Checked Dec 31, 2026: the Google Maps listing shows AG Refining, 9125 Airport Blvd Ste B-1,
+// Houston, TX 77061, (281) 898-2719; the BBB profile shows the same name, address and phone.
+const verifiedProfiles = [
+  "https://www.google.com/maps?cid=13242244359668008342",
+  "https://www.bbb.org/us/tx/houston/profile/silver-buyers/ag-refining-0915-90080236"
+];
 const sameAsProfiles = [
-  ...(process.env.AG_SAME_AS || "").split(",").map((url) => url.trim()).filter((url) => /^https:\/\//.test(url))
+  ...new Set([
+    ...verifiedProfiles,
+    ...(process.env.AG_SAME_AS || "").split(",").map((url) => url.trim()).filter((url) => /^https:\/\//.test(url))
+  ])
 ];
 // Google's "ask for reviews" link from the Business Profile. When set, the build
 // publishes /review (noindex, not in the sitemap) for counter QR cards and texts.
@@ -1013,6 +1022,14 @@ const allServicePages = [...materialPages, ...industryPages, ...locationPages];
 // written beside each page, so schema, llms.txt and the head all carry the same words.
 for (const page of [...allServicePages, ...areaPages, ...guides, ...pendingPages]) Object.assign(page, metadata[page.path] || {});
 allServicePages.forEach(withMaterialImage);
+// Visible link labels (Related Pages lists and the Site Index) keep the wording that was on the
+// page before its search title was retuned, so a title change for search results stays invisible.
+const visibleLinkLabels = {
+  "gold-buyer-houston": "Sell Gold Jewelry & Scrap Gold in Houston",
+  "dental-scrap-buyer-houston": "Dental Scrap Buyer Houston",
+  "houston-silver-buyer": "Sell Gold and Silver in Houston, Texas"
+};
+for (const page of [...allServicePages, ...pendingPages]) if (visibleLinkLabels[page.path]) page.linkLabel = visibleLinkLabels[page.path];
 const allServicePagesByPath = new Map(allServicePages.map((page) => [page.path, page]));
 
 const materialTaxonomyItems = [
@@ -2956,7 +2973,7 @@ function relatedLinks(paths) {
     const guide = guides.find((g) => g.path === path);
     const area = areaPages.find((g) => g.path === path);
     const pending = pendingPages.find((g) => g.path === path);
-    const label = service ? service.title.split(" | ")[0] : guide ? guide.heading : area ? area.heading : pending ? pending.heading : path === "how-it-works" ? "How It Works" : path === "contact" ? "Contact" : path === "accepted-materials" ? "Everything We Buy" : path;
+    const label = service ? (service.linkLabel || service.title.split(" | ")[0]) : guide ? guide.heading : area ? area.heading : pending ? pending.heading : path === "how-it-works" ? "How It Works" : path === "contact" ? "Contact" : path === "accepted-materials" ? "Everything We Buy" : path;
     return `<li><a href="/${path}">${label}</a></li>`;
   }).join("");
 }
@@ -3087,7 +3104,7 @@ const guidePaths = ["blogs", "guides", ...guides.map((g) => g.path), ...builtPen
 // crawlers, answer engines, and people can reach any page in one hop.
 const siteIndexGroups = [
   ["Core pages", "Start here.", [["Home", "/"], ["Materials We Buy", "/accepted-materials"], ["Industries We Serve", "/industries"], ["Service Areas", "/service-areas"], ["How It Works", "/how-it-works"], ["Our Story", "/about"], ["FAQ", "/faq"], ["Contact and Pickup", "/contact"], ["Español", "/espanol"], ["Privacy", "/privacy"]]],
-  ["Material pages", "Each page explains what we buy and how pickup works.", [...builtPendingPages.filter((p) => metalPagePaths.includes(p.path)).map((p) => [p.title.split(" | ")[0], `/${p.path}`]), ...materialPages.map((page) => [page.title.split(" | ")[0], `/${page.path}`])]],
+  ["Material pages", "Each page explains what we buy and how pickup works.", [...builtPendingPages.filter((p) => metalPagePaths.includes(p.path)).map((p) => [p.linkLabel || p.title.split(" | ")[0], `/${p.path}`]), ...materialPages.map((page) => [page.linkLabel || page.title.split(" | ")[0], `/${page.path}`])]],
   ["Industry pages", "Service by the kind of business you run.", industryPages.map((page) => [page.heading, `/${page.path}`])],
   ["Service area pages", "Pickup routes across the Houston Metro Area.", [...locationPages.map((page) => [`${page.city} gold and silver buyer`, `/${page.path}`]), ...areaPages.map((page) => [`${page.city} gold and silver buyer`, `/${page.path}`])]],
   ["Guides", "Sourced answers for sellers and businesses.", [["BLOGS", "/blogs"], ["All Guides", "/guides"], ...guides.map((g) => [g.heading, `/${g.path}`]), ...builtPendingPages.filter((p) => !metalPagePaths.includes(p.path)).map((p) => [p.heading, `/${p.path}`])]],

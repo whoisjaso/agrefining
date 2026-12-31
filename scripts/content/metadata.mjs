@@ -14,8 +14,12 @@ export const metadata = {
     description: "Sell gold, silver, and platinum in Houston near Hobby Airport. AG Refining weighs it in front of you and prices it at the live market. Call (281) 898-2719."
   },
   "gold-buyer-houston": {
-    title: "Sell Gold Jewelry & Scrap Gold in Houston | AG Refining",
+    title: "Gold Buyer in Houston Near Hobby Airport | AG Refining",
     description: "AG Refining buys gold jewelry, coins, charms, and scrap near Hobby Airport in Houston. We weigh it in front of you and pay on the live market price."
+  },
+  "dental-scrap-buyer-houston": {
+    title: "Dental Gold Buyer Houston | Sell Dental Scrap | AG Refining",
+    description: "Sell dental gold and dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content."
   },
   "silver-flatware-buyer-houston": {
     title: "Sell Sterling Silver & Flatware in Houston | AG Refining"
@@ -65,7 +69,7 @@ export const metadata = {
     description: "Sell industrial silver scrap in Houston with AG Refining. Ask about free pickup, on-site weighing, and honest pricing based on confirmed silver content."
   },
   "houston-silver-buyer": {
-    title: "Sell Gold and Silver in Houston, Texas | AG Refining",
+    title: "Silver Buyer in Houston | Sell Gold and Silver | AG Refining",
     description: "Houston gold and silver buyer near Hobby Airport. Sell gold jewelry, coins, scrap silver, sterling, and platinum with on-site weighing and clear offers."
   },
   "silver-buyer-pearland": {

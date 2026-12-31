@@ -231,8 +231,8 @@ const seoPages = [
   },
   {
     path: "dental-scrap-buyer-houston",
-    title: "Dental Scrap Buyer Houston | Sell Dental Scrap | AG Refining",
-    description: "Sell dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content.",
+    title: "Dental Gold Buyer Houston | Sell Dental Scrap | AG Refining",
+    description: "Sell dental gold and dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content.",
     h1: "Sell Your Dental Scrap With Confidence."
   },
   {
