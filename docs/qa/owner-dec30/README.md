@@ -1,4 +1,4 @@
-# Owner Sale Review, Round 4
+# Owner Sale Review, Round 5
 
 [Draft PR #59](https://github.com/whoisjaso/agrefining/pull/59) covers the private counter from Home to Paid, including the lab and customer book. These local Chromium captures use a fictional seller, fixed test prices and a mock receipt endpoint. No email was sent.
 
@@ -19,6 +19,8 @@
 | Hold To Confirm | [View](phone-mid-hold.png) | [View](small-phone-mid-hold.png) | [View](ipad-mid-hold.png) | [View](ipad-wide-mid-hold.png) |
 | What Metal | [View](phone-dental-closed.png) / [Full](phone-dental-closed-full.png) | [View](small-phone-dental-closed.png) / [Full](small-phone-dental-closed-full.png) | [View](ipad-dental-closed.png) | [View](ipad-wide-dental-closed.png) |
 | Dental Open | [View](phone-dental-open.png) / [Full](phone-dental-open-full.png) | [View](small-phone-dental-open.png) / [Full](small-phone-dental-open-full.png) | [View](ipad-dental-open.png) | [View](ipad-wide-dental-open.png) / [Full](ipad-wide-dental-open-full.png) |
+| Battery Weight | [View](phone-battery-weight.png) | [View](small-phone-battery-weight.png) | [View](ipad-battery-weight.png) | [View](ipad-wide-battery-weight.png) |
+| Battery You Keep | [View](phone-battery-keep.png) | [View](small-phone-battery-keep.png) | [View](ipad-battery-keep.png) | [View](ipad-wide-battery-keep.png) |
 | Dental Picked | [View](phone-dental-picked.png) | [View](small-phone-dental-picked.png) | [View](ipad-dental-picked.png) | [View](ipad-wide-dental-picked.png) |
 | Coins | [View](phone-06-coins.png) / [Full](phone-06-coins-full.png) | [View](small-phone-06-coins.png) / [Full](small-phone-06-coins-full.png) | [View](ipad-06-coins.png) | [View](ipad-wide-06-coins.png) / [Full](ipad-wide-06-coins-full.png) |
 | Coin Count | [View](phone-07-coin-count.png) | [View](small-phone-07-coin-count.png) | [View](ipad-07-coin-count.png) | [View](ipad-wide-07-coin-count.png) |
@@ -44,6 +46,14 @@
 | Waiting | [View](phone-25-waiting.png) | [View](small-phone-25-waiting.png) / [Full](small-phone-25-waiting-full.png) | [View](ipad-25-waiting.png) | [View](ipad-wide-25-waiting.png) |
 | Lab Review | [View](phone-26-lab-review.png) | [View](small-phone-26-lab-review.png) / [Full](small-phone-26-lab-review-full.png) | [View](ipad-26-lab-review.png) | [View](ipad-wide-26-lab-review.png) |
 | Lab Result | [View](phone-27-lab-result.png) | [View](small-phone-27-lab-result.png) / [Full](small-phone-27-lab-result-full.png) | [View](ipad-27-lab-result.png) | [View](ipad-wide-27-lab-result.png) |
+
+## Round 5 checks
+
+Silver Oxide Battery sits between Coins and Jeweler Sweeps. The supplied battery photograph uses the same 480 × 480 WebP format and white background as the other seven photos. On a phone, use the full What Metal view to see all eight choices.
+
+Both the battery shortcut and Silver Purity open Weight in pounds. Back returns to the screen that opened Weight. Dental Silver keeps the silver purity options without a battery shortcut. Dental Mixed and Jeweler Sweeps still go to the lab.
+
+The battery captures use a test silver price of $40 per troy ounce and the default $10 per pound retained by the shop. A 2.5 lb sale pays $75. Changing the amount retained on the owner screen affects only that sale. The Buy Desk remembers its own setting.
 
 ## Round 4 checks
 

@@ -258,6 +258,32 @@ test("receipt and assay emails share the banner and keep payment language separa
   }
 });
 
+test("silver oxide batteries: bought by the pound at the silver price, less what he keeps", async () => {
+  const { purityById, PURITIES, BATTERY_KEEP, batteryPrice, marketValue, priceTicket, describeItem } = await import("../src/owner/metals.mjs");
+  assert.equal(BATTERY_KEEP, 10);
+  assert.deepEqual(PURITIES.filter((p) => p.byPound).map((p) => p.id), ["agbattery"], "no other metal is priced by the pound");
+  assert.equal(purityById("agbattery").names, "Silver Oxide Battery");
+  const lot = (amount, unit) => JSON.parse(JSON.stringify({ metal: "silver", purity: "agbattery", description: "Silver Oxide Battery", amount, unit }));
+  const pay = (item, silver, keep) => { const t = priceTicket([item], { silver }, 70, keep); assert.equal(t.margin, Math.round((t.value - t.pay) * 100) / 100); return t; };
+  // the worked example at $40/oz: a pound is $40, he keeps $10, they get $30
+  let t = pay(lot("1", "lb"), 40); assert.deepEqual([t.value, t.pay, t.margin, t.ready], [40, 30, 10, true]);
+  t = pay(lot("250", "g"), 40); assert.deepEqual([t.value, t.pay, t.margin], [22.05, 16.53, 5.52]);
+  assert.equal(pay(lot("453.59237", "g"), 40).pay, 30, "grams and pounds agree"); assert.equal(marketValue(lot("2", "lb"), { silver: 40 }), 80);
+  // the $10 is flat, whatever silver does, and a low price never pays less than nothing
+  for (const [silver, pays] of [[75.5, 65.5], [40.37, 30.37], [20, 10], [10.01, 0.01], [10, 0], [8.4, 0], [0.5, 0], [0, 0]]) { const r = pay(lot("1", "lb"), silver); assert.equal(r.pay, pays, `silver ${silver}`); assert.ok(r.pay >= 0 && r.margin >= 0); }
+  assert.equal(pay(lot("1", "lb"), undefined).pay, 0, "no silver price, no payout");
+  // his own amount for one sale, held between nothing and the whole price
+  assert.equal(pay(lot("1", "lb"), 40, 15).pay, 25); assert.equal(pay(lot("1", "lb"), 40, 0).pay, 40);
+  assert.deepEqual(batteryPrice(40, 99), { price: 40, keep: 40, pays: 0 }); assert.deepEqual(batteryPrice(40, -5), { price: 40, keep: 0, pays: 40 });
+  // the percent he keeps on metal never touches a battery, and a battery never touches metal
+  const sterling = { metal: "silver", purity: "ag925", amount: "10", unit: "ozt" };
+  assert.equal(priceTicket([lot("1", "lb")], { silver: 40 }, 25).pay, 30);
+  const mixed = priceTicket([sterling, lot("2", "lb")], { silver: 40 }, 70);
+  assert.deepEqual(mixed.lines.map((l) => l.pay), [259, 60]); assert.equal(mixed.pay, 319); assert.equal(priceTicket([sterling], { silver: 40 }, 70).pay, 259);
+  assert.deepEqual(describeItem(lot("2", "lb"), 30), { title: "Silver Oxide Battery", purity: "Silver Oxide", weight: "2 Pounds at $30.00/lb" });
+  assert.equal(describeItem(lot("2", "lb")).weight, "2 Pounds");
+});
+
 test("customer list PDF: every customer on it, more pages when the book is long, no margins", async () => {
   const { buildCustomerListPdf } = await import("../src/owner/pdf.mjs");
   const rows = Array.from({ length: 60 }, (_, i) => ({ name: `Sample Customer ${i + 1}`, business: i % 3 ? "" : "Sample Dental Laboratory And Restoration Studio Of Southeast Houston", phone: "(713) 555-0101", email: i % 2 ? "" : `averyveryverylongsampleaddress${i}@sampledentallaboratory.example.com`, visits: i, last: i ? "Dec 21, 2026" : "", paid: "$1,250.00" }));

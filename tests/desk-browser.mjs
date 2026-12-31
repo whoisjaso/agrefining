@@ -349,6 +349,66 @@ const money = (n) => new Intl.NumberFormat("en-US", { style: "currency", currenc
   console.log("desk scenario 3 (phone width): ok");
 }
 
+// ---------- Scenario 4: silver-oxide batteries by the pound ----------
+{
+  spot = 40;
+  const { context, page, errors } = await desk({ width: 1180, height: 820 });
+  // A battery percentage saved before the pound price must not change what a pound pays.
+  await page.evaluate(() => localStorage.setItem("agdesk:settings", JSON.stringify({ payout: { batteries: 0.9 } })));
+  await page.reload();
+  await pin(page, "1357"); await page.click("[data-pin='ok']");
+  await pin(page, "1357"); await page.click("[data-pin='ok']");
+  await page.waitForFunction(() => document.querySelector("[data-live-chip]").dataset.state === "live");
+  await page.click("[data-material='batteries']");
+  await tapKeys(page, "1");
+  await settle(page, 600);
+  assert.equal(await text(page, "[data-item-offer]"), "$30.00");
+  await shot(page, "15-batteries-one-pound");
+  await page.click("[data-unit='g']");
+  await page.click("[data-amount-pad] [data-key='del']");
+  await tapKeys(page, "250");
+  await settle(page, 600);
+  assert.equal(await text(page, "[data-item-offer]"), "$16.53");
+  await shot(page, "16-batteries-250-grams");
+  await page.click("[data-action='save-item']");
+  await settle(page);
+  const hold = await page.locator("[data-private-hold]").boundingBox();
+  await page.mouse.move(hold.x + 20, hold.y + 10); await page.mouse.down();
+  assert.equal(await text(page, "[data-p-market]"), "$22.05");
+  assert.match(await text(page, "[data-p-spread]"), /^\$5\.52/);
+  await page.mouse.up();
+  // He can change what he keeps, it is remembered, and the default comes back.
+  await page.click("[data-open='settings']");
+  assert.equal(await text(page, "[data-keep] output"), "$10/lb");
+  await page.locator("[data-keep]").scrollIntoViewIfNeeded();
+  await shot(page, "17-batteries-you-keep");
+  for (let i = 0; i < 12; i += 1) await page.click("[data-keep] [data-step='-1']");
+  assert.equal(await text(page, "[data-keep] output"), "$0/lb", "never below nothing");
+  for (let i = 0; i < 5; i += 1) await page.click("[data-keep] [data-step='1']");
+  await page.click("[data-panel='settings'] [data-action='close-panel']");
+  await settle(page);
+  assert.equal(await text(page, "[data-lot-total]"), "$19.29");
+  await page.reload();
+  await settle(page);
+  assert.equal(await text(page, "[data-lot-total]"), "$19.29", "his amount is remembered");
+  await page.click("[data-open='settings']");
+  await page.click("[data-action='reset-rates']");
+  assert.equal(await text(page, "[data-keep] output"), "$10/lb");
+  await page.click("[data-panel='settings'] [data-action='close-panel']");
+  await settle(page);
+  assert.equal(await text(page, "[data-lot-total]"), "$16.53");
+  // The client sees the weight and the total, never the pound price or what he keeps.
+  await page.click(".lot-actions [data-action='present']");
+  await settle(page, 2300);
+  const presented = await text(page, ".screen-present");
+  assert.match(presented, /250 grams · Silver-oxide/);
+  assert.ok(!/\/lb|keep|\$40|\$10|\$5\.52|\$22\.05/i.test(presented), "presentation leaked a private battery number");
+  await shot(page, "18-batteries-client-view");
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log("desk scenario 4 (batteries by the pound): ok");
+}
+
 await browser.close();
 server.close();
 console.log("DESK_BROWSER_OK");

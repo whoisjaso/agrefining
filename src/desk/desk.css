@@ -311,6 +311,8 @@ legend { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; text-trans
 .stepper label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .stepper button { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--paper-strong); color: var(--navy); font-size: 1.3rem; font-weight: 600; }
 .stepper output { min-width: 54px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--navy); }
+.stepper-wide { grid-column: 2 / -1; justify-self: end; }
+.stepper-wide output { min-width: 72px; }
 .history { list-style: none; margin: 0; padding: 0; }
 .history li button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; text-align: left; padding: 16px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; }
 .history b { color: var(--navy); font-weight: 650; }
