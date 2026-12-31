@@ -39,9 +39,11 @@ Default offer and return rates, as a share of the fine-silver market value:
 | Silver solder | 70% | 90% | 56% to 6% by grade |
 | Laboratory silver | 65% | 88% | Silver nitrate 63.5%, chloride 75.3%, sludge est. 50% |
 | Dental scrap | 60% | 85% | Estimated 20% to 35% |
-| Watch batteries | 55% | 85% | Estimated 20% to 30% |
+| Mixed watch batteries | 55% | 85% | Estimated 20% |
 | X-ray film | 50% | 80% | Estimated 0.6% to 2% of film weight |
 | Silver-plated | 45% | 75% | Estimated 1.5% to 3% |
+
+**Silver-oxide watch batteries go by the pound.** The silver price per ounce is read as dollars per pound. You keep $10 of each pound and the seller gets the rest: with silver at $40, one pound pays $30.00 and 250 grams pays $16.53. Change what you keep in Settings, next to **You keep**. The offer never goes below $0.
 
 Estimated materials are flagged "(est.)" on the desk. Adjust the rates to match what your refinery actually settles at.
 

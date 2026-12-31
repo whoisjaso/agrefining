@@ -1,6 +1,6 @@
 // AG Refining Buy Desk: counter app for buying silver in front of a client.
 import {
-  COINS, DEFAULT_SETTINGS, MATERIALS, UNIT_LABELS,
+  BATTERY_KEEP, COINS, DEFAULT_SETTINGS, MATERIALS, UNIT_LABELS,
   coinById, describeItem, formatMoney, formatNumber, materialById, priceItem, priceLot, receiptNumber
 } from "./pricing.mjs";
 import { agreementFingerprint, buildReceiptPdf, logoPng, renderReceiptHtml } from "./receipt.mjs";
@@ -45,6 +45,7 @@ function loadSettings() {
     payout: { ...DEFAULT_SETTINGS.payout, ...(saved.payout || {}) },
     recovery: { ...DEFAULT_SETTINGS.recovery, ...(saved.recovery || {}) },
     rounding: saved.rounding === "dollar" ? "dollar" : "cents",
+    batteryKeep: Number.isFinite(saved.batteryKeep) && saved.batteryKeep >= 0 ? saved.batteryKeep : null,
     manualSpot: Number(saved.manualSpot) > 0 ? Number(saved.manualSpot) : null
   };
 }
@@ -809,11 +810,18 @@ function closePanels() {
   $$("[data-panel]").forEach((p) => { p.hidden = true; });
 }
 
+const batteryKeep = () => state.settings.batteryKeep ?? BATTERY_KEEP;
+const keepLabel = () => `${formatMoney(batteryKeep(), { cents: false })}/lb`;
+
 function renderSettings() {
   const s = state.settings;
-  $("[data-rates]").innerHTML = MATERIALS.map((m) => `
+  $("[data-rates]").innerHTML = MATERIALS.map((m) => `${m.byPound ? `
     <div class="rate">
-      <b>${m.name}</b>
+      <b>Silver-oxide batteries</b>
+      <div class="stepper stepper-wide" data-keep><label>You keep</label><button type="button" data-step="-1" aria-label="Keep less per pound">−</button><output>${keepLabel()}</output><button type="button" data-step="1" aria-label="Keep more per pound">+</button></div>
+    </div>` : ""}
+    <div class="rate">
+      <b>${m.byPound ? "Mixed batteries" : m.name}</b>
       <div class="stepper" data-rate="payout" data-id="${m.id}"><label>Offer</label><button type="button" data-step="-1" aria-label="Lower ${m.name} offer">−</button><output>${Math.round(s.payout[m.id] * 100)}%</output><button type="button" data-step="1" aria-label="Raise ${m.name} offer">+</button></div>
       <div class="stepper" data-rate="recovery" data-id="${m.id}"><label>Return</label><button type="button" data-step="-1" aria-label="Lower ${m.name} return">−</button><output>${Math.round(s.recovery[m.id] * 100)}%</output><button type="button" data-step="1" aria-label="Raise ${m.name} return">+</button></div>
     </div>`).join("");
@@ -910,6 +918,13 @@ function bind() {
       return renderLot();
     }
     const stepper = target.closest(".stepper");
+    if (stepper && target.dataset.step && "keep" in stepper.dataset) {
+      const next = Math.max(0, batteryKeep() + Number(target.dataset.step));
+      state.settings.batteryKeep = next === BATTERY_KEEP ? null : next;
+      saveSettings();
+      $("output", stepper).textContent = keepLabel();
+      return renderLot();
+    }
     if (stepper && target.dataset.step) {
       const table = state.settings[stepper.dataset.rate];
       const next = Math.round(table[stepper.dataset.id] * 100) + Number(target.dataset.step);
@@ -951,6 +966,7 @@ function bind() {
       case "reset-rates":
         state.settings.payout = { ...DEFAULT_SETTINGS.payout };
         state.settings.recovery = { ...DEFAULT_SETTINGS.recovery };
+        state.settings.batteryKeep = null;
         saveSettings();
         renderSettings();
         renderLot();

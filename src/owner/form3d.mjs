@@ -26,7 +26,6 @@ export function markup(metal, label) {
   const name = metal[0].toUpperCase() + metal.slice(1);
   const title = label === "Dental Gold" ? label : `${name} ${label}`;
   return `<div class="m3d" data-form="${models[label]}" role="img" aria-label="${title}. Drag to turn." tabindex="0">
-    <div class="m3d-floor"></div>
     <div class="m3d-obj"><img alt="" draggable="false" src="${asset(metal, label)}-still.webp"></div>
   </div>`;
 }
@@ -37,23 +36,10 @@ export function animate(el) {
   const obj = el.querySelector(".m3d-obj");
   const sheet = new Image();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let position = 0, velocity = 0, lastX = null, touched = false, ready = false;
-  let timer, raf;
+  let position = 0, lastX = null;
   function paint() {
     const frame = ((Math.round(position) % 48) + 48) % 48;
     sheet.style.transform = `translate(${-(frame % 8) * 100 / 8}%, ${-Math.floor(frame / 8) * 100 / 6}%)`;
-  }
-  function stop() {
-    touched = true;
-    clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    velocity = 0;
-  }
-  function idle() {
-    if (touched || reduced.matches || !el.isConnected || !el.getClientRects().length) return;
-    position++;
-    paint();
-    timer = setTimeout(idle, 380);
   }
   function load() {
     if (sheet.src) return;
@@ -64,13 +50,10 @@ export function animate(el) {
       if (!el.isConnected) return;
       paint();
       obj.replaceChildren(sheet);
-      ready = true;
-      if (!touched) timer = setTimeout(idle, 900);
     }).catch(() => {}); // Keep the matching still if the sheet is unavailable.
   }
   if (!reduced.matches) load();
   el.addEventListener("pointerdown", (e) => {
-    stop();
     load();
     lastX = e.clientX;
     el.setPointerCapture?.(e.pointerId);
@@ -80,29 +63,19 @@ export function animate(el) {
     if (lastX === null) return;
     const delta = (e.clientX - lastX) / 7;
     position += delta;
-    velocity = Math.max(-1, Math.min(1, delta));
     lastX = e.clientX;
     paint();
   });
-  function coast() {
-    if (!el.isConnected || !el.getClientRects().length || reduced.matches || Math.abs(velocity) < .04) return;
-    position += velocity;
-    velocity *= .88;
-    paint();
-    raf = requestAnimationFrame(coast);
-  }
   function end() {
     if (lastX === null) return;
     lastX = null;
     el.classList.remove("is-drag");
-    if (ready) coast();
   }
   for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(event, end);
   el.addEventListener("keydown", (e) => {
     const step = { ArrowLeft: -2, ArrowRight: 2, ArrowUp: 1, ArrowDown: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
-    stop();
     load();
     position += step;
     paint();

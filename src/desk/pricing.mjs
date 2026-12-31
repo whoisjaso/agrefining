@@ -19,6 +19,11 @@ export const UNIT_LABELS = Object.freeze({
   kg: "kilograms"
 });
 
+// Silver oxide batteries are bought by the pound, the way the trade does it: today's silver price per troy ounce is read as
+// dollars per pound, Dennis keeps a flat amount of every pound, and the customer gets the rest. At $40.00/oz a pound is
+// $40.00: he keeps $10.00 and pays $30.00. The Buy Desk and the owner sale (/owner) both take the amount and the math from here.
+export const BATTERY_KEEP = 10;
+
 // Fine silver per piece for U.S. coinage (troy ounces of pure silver).
 export const COINS = Object.freeze([
   { id: "dime90", label: "Dime (1964 and earlier)", short: "90% dimes", fine: 0.07234, face: 0.1 },
@@ -86,8 +91,9 @@ export const MATERIALS = Object.freeze([
   {
     id: "batteries", name: "Watch batteries", note: "Silver-oxide button cells",
     image: "/assets/material-watch-batteries-real-1280.webp", mode: "weight", unit: "lb",
-    purities: [[0.3, "Silver-oxide (est.)"], [0.2, "Mixed cells (est.)"]],
-    purity: 0.3, payout: 0.55, recovery: 0.85, estimate: true
+    // Silver-oxide cells are priced by the pound (priceBatteries). The purity, payout and recovery below price mixed cells only.
+    purities: [[0.3, "Silver-oxide"], [0.2, "Mixed cells (est.)"]],
+    purity: 0.3, byPound: 0.3, payout: 0.55, recovery: 0.85, estimate: true
   },
   {
     id: "xray", name: "X-ray film", note: "Medical and industrial film",
@@ -106,7 +112,8 @@ export const MATERIALS = Object.freeze([
 export const DEFAULT_SETTINGS = Object.freeze({
   payout: Object.freeze(Object.fromEntries(MATERIALS.map((m) => [m.id, m.payout]))),
   recovery: Object.freeze(Object.fromEntries(MATERIALS.map((m) => [m.id, m.recovery]))),
-  rounding: "cents" // "cents" | "dollar"
+  rounding: "cents", // "cents" | "dollar"
+  batteryKeep: null // dollars kept per pound of silver-oxide batteries; null follows BATTERY_KEEP
 });
 
 export function materialById(id) {
@@ -149,10 +156,41 @@ function share(table, materialId, fallback) {
   return Number.isFinite(value) && value >= 0 && value <= 1.5 ? value : fallback;
 }
 
+// One pound of silver-oxide batteries, in dollars: the price, what Dennis keeps (own is an amount he set) and what the customer gets.
+// He can never keep more than the whole price, so a low silver price pays nothing rather than less than nothing.
+export function batteryPrice(silver, own = null) {
+  const price = roundCents(finite(silver)), keep = Math.min(price, roundCents(finite(own ?? BATTERY_KEEP)));
+  return { price, keep, pays: roundCents(price - keep) };
+}
+
+// A weight of silver-oxide batteries: what it is worth and what the customer is paid.
+export function priceBatteries(amount, unit, silver, own = null) {
+  const perLb = batteryPrice(silver, own), pounds = toTroyOunces(amount, unit) / TROY_OZ_PER.lb;
+  return { ...perLb, value: roundCents(pounds * perLb.price), pay: roundCents(pounds * perLb.pays) };
+}
+
+export function isByPound(item) {
+  const byPound = materialById(item.material)?.byPound;
+  return byPound != null && item.purity === byPound;
+}
+
 // Price one line. `spot` is USD per troy ounce of fine silver.
 export function priceItem(item, spot, settings = DEFAULT_SETTINGS) {
   const material = materialById(item.material);
   if (!material) throw new RangeError(`Unknown material: ${item.material}`);
+  if (isByPound(item)) {
+    const lot = priceBatteries(item.amount, item.unit, spot, settings.batteryKeep);
+    const offer = settings.rounding === "dollar" ? Math.floor(lot.pay) : lot.pay;
+    return {
+      fine: 0, // bought by the pound, so no silver content is assumed
+      marketValue: lot.value,
+      payoutRate: lot.price > 0 ? lot.pays / lot.price : 0,
+      recoveryRate: 1,
+      offer,
+      expectedReturn: lot.value,
+      spread: roundCents(lot.value - offer)
+    };
+  }
   const fine = fineOunces(item);
   const marketValue = fine * finite(spot);
   const payoutRate = item.payoutOverride != null

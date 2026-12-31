@@ -5,7 +5,7 @@ import { receiptHTML } from "./receipt.mjs";
 import { buildReceiptPdf } from "./pdf.mjs";
 import { opts, book } from "./data.mjs";
 import { money } from "./metals.mjs";
-import { typePhone, normalizePhone, smsHref, thankState } from "./book.mjs";
+import { emailOk, typePhone, normalizePhone, smsHref, thankState } from "./book.mjs";
 
 const $ = (s) => document.querySelector(s);
 export const toast = (msg) => { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 2600); };
@@ -45,7 +45,7 @@ let emailing = null;
 export function emailRecord(r, onSent) {
   emailing = { r, onSent };
   $("#emailTitle").textContent = r.ticket ? "Email Ticket" : "Email Receipt";
-  $("#emailTo").value = r.email || "";
+  $("#emailTo").value = r.email || book.get(r.customerId)?.email || "";
   $("#emailError").hidden = true; $("#emailSend").disabled = false; $("#emailSend").textContent = "Send Email";
   openSheet("emailSheet");
   if (!r.email) setTimeout(() => $("#emailTo").focus(), 60);
@@ -53,6 +53,7 @@ export function emailRecord(r, onSent) {
 $("#emailForm").addEventListener("submit", async (e) => {
   e.preventDefault(); if (!emailing) return;
   const { r, onSent } = emailing, to = $("#emailTo").value.trim(), err = $("#emailError"), btn = $("#emailSend");
+  if (!emailOk(to)) { err.textContent = "Check Their Email"; err.hidden = false; return; }
   err.hidden = true; btn.disabled = true; btn.textContent = "Sending";
   let res = null, msg = "";
   try {

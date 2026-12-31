@@ -5,9 +5,10 @@
    ticket waiting is offered that ticket first. The payout is market value ($/oz x weight x purity) x his percent.
    A progress bar runs across the top, the main button sits in a bar at the bottom so it is never below the fold,
    and every finished step answers with a short buzz (where the device has one) and a gold check. */
-import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, priceTicket, describeItem, money, perOz, clampPct, partsOf, cleanAssay, toGrams, unitById } from "./metals.mjs";
+import { silverPurity, METALS, PURITIES, COINS, UNITS, metalById, coinById, purityById, isByPound, batteryPrice, priceTicket, describeItem, money, perOz, clampPct, partsOf, cleanAssay, toGrams, unitById } from "./metals.mjs";
 import { book, tickets, takeNo, addReceipt, updateReceipt, opts, setOpt } from "./data.mjs";
-import { typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
+import { confirmHold } from "./hold.mjs";
+import { emailOk, typePhone, normalizePhone, formatPhone, fullName, orderFromReceipt } from "./book.mjs";
 import { spotAll, spotFor, isManual, onPrices } from "./prices.mjs";
 import { deleteButton } from "./remove.mjs";
 import * as m3d from "./form3d.mjs";
@@ -25,12 +26,12 @@ const blankDraft = (tab = "silver") => ({ tab, purity: null, coin: null, count: 
 // Every page of the sale, in order. The answers pick the path: a metal goes to its purities, Coins go to the coins and
 // skip the description, Jeweler Sweeps go straight to Weight and always wait on the lab, No More Items goes to the percentage (or straight to
 // the lab ticket when anything waits on the assay), and a customer with a waiting lab ticket is offered that ticket.
-const PAGES = ["customer", "cname", "cbiz", "cbizname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "pay", "paid"];
+const PAGES = ["customer", "cname", "cbiz", "cbizname", "ccontact", "metal", "purity", "details", "weight", "more", "pct", "perlb", "pay", "paid"];
 const ALIAS = { waiting: "customer", coin: "purity", assay: "purity", items: "more", saved: "paid" };
-const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "assay", "details", "weight", "more", "items"]], ["Percent", ["pct"]], ["Pay", ["pay", "paid", "saved"]]];
+const STAGES = [["Customer", ["customer", "cname", "cbiz", "cbizname", "ccontact", "waiting"]], ["Item", ["metal", "purity", "coin", "assay", "details", "weight", "more", "items"]], ["Percent", ["pct", "perlb"]], ["Pay", ["pay", "paid", "saved"]]];
 
 const fresh = () => ({ step: "customer", customerId: null, form: blankForm(), query: "", items: [], editing: null, draft: blankDraft(),
-  pct: opts().pct, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
+  pct: opts().pct, keepLb: null, lock: null, ticketId: null, no: null, paid: null, saved: null, printed: false, emailed: false });
 export const S = fresh();
 
 export const inProgress = () => !!S.customerId && !S.paid && !S.saved;
@@ -60,24 +61,40 @@ export function start({ customerId = null, ticketId = null } = {}) {
 
 const customer = () => (S.customerId ? book.get(S.customerId) : null);
 const anyTbd = () => S.items.some((i) => i.tbd);
-const priced = () => priceTicket(S.items, S.lock?.prices || spotAll(), S.pct);
+const priced = () => priceTicket(S.items, S.lock?.prices || spotAll(), S.pct, S.keepLb);
 const metalsUsed = () => [...new Set(S.items.flatMap((i) => partsOf(i).map((p) => p.metal)))];
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /* ---------------- paint ---------------- */
+// Ignore the bottom clearance reserved for the fixed actions. A list or an
+// expanded tray can change height without a scroll or a window resize.
+function updateScrollCue() {
+  const bar = $("#saleHost .s-bar");
+  if (!bar || !bar.offsetHeight) return;
+  const page = bar.previousElementSibling;
+  const end = page.getBoundingClientRect().bottom - parseFloat(getComputedStyle(page).paddingBottom);
+  bar.classList.toggle("has-more", end > bar.getBoundingClientRect().top + 1);
+}
+window.addEventListener("scroll", updateScrollCue, { passive: true });
+window.addEventListener("resize", updateScrollCue);
+const saleSize = new ResizeObserver(updateScrollCue);
+saleSize.observe(host());
+
 export function render() {
   const h = host(); if (!h) return;
   document.body.dataset.step = S.step;
   paintProgress();
   const page = { customer: customerPage, waiting: waitingPage, cname: namePage, cbiz: bizPage, cbizname: bizNamePage, ccontact: contactPage, metal: metalPage, purity: purityPage, coin: coinPage, assay: assayPage,
-    details: detailsPage, weight: weightPage, more: morePage, items: itemsPage, pct: pctPage, pay: payPage, paid: paidPage, saved: savedPage }[S.step]();
+    details: detailsPage, weight: weightPage, more: morePage, items: itemsPage, pct: pctPage, perlb: perLbPage, pay: payPage, paid: paidPage, saved: savedPage }[S.step]();
   h.innerHTML = `<section class="s-page" data-page="${S.step}">${page.body}</section>${page.bar ? `<div class="s-bar${page.ownerBar ? " owner-only" : ""}"><div class="s-bar-in">${page.bar}</div></div>` : ""}`;
   if (S.step === "customer") paintCustomerList();
   if (S.step === "weight") paintWeight();
   if (S.step === "details") m3d.animate($("#m3dHost .m3d"));
   if (S.step === "pct") paintPct();
+  if (S.step === "perlb") paintPerLb();
   if (S.step === "pay") paintPay();
   if (S.step === "paid" || S.step === "saved") initPad();
+  updateScrollCue();
 }
 function paintProgress() {
   const page = ALIAS[S.step] || S.step, at = Math.max(0, PAGES.indexOf(page));
@@ -87,7 +104,7 @@ function paintProgress() {
   bar.setAttribute("aria-valuenow", String(Math.round(fill)));
   const stage = STAGES.findIndex(([, p]) => p.includes(S.step));
   $$("#progress li").forEach((li, i) => { li.dataset.now = String(i === stage); li.dataset.done = String(i < stage); });
-  $("#progressText").textContent = S.step === "paid" ? "Paid" : S.step === "saved" ? "Saved for Lab" : `Step ${stage + 1} of 4`;
+  $("#progressText").textContent = S.step === "paid" ? "Paid" : S.step === "saved" ? "Saved For Lab" : `Step ${stage + 1} of 4`;
 }
 const go = (step) => { S.step = step; render(); window.scrollTo(0, 0); const h1 = host().querySelector("h1"); if (h1 && !matchMedia("(pointer: coarse)").matches) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } };
 const back = (to) => `<button class="o-btn o-btn-quiet s-back" type="button" data-go="${to}">Back</button>`;
@@ -111,7 +128,7 @@ export const ticketRow = (t) => { const c = book.get(t.customerId);
 function paintCustomerList() {
   const list = $("#custList"); if (!list) return;
   const rows = book.search(S.query).slice(0, S.query ? 30 : 6);
-  list.innerHTML = rows.length ? rows.map((c) => `<li class="o-row-wrap"><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${esc([c.business, c.phone ? formatPhone(c.phone) : ""].filter(Boolean).join(" · ")) || "&nbsp;"}</small></span></button>${deleteButton(c)}</li>`).join("")
+  list.innerHTML = rows.length ? rows.map((c) => `<li class="o-row-wrap"><button class="o-row" type="button" data-pick="${esc(c.id)}"><span class="o-row-main"><b>${esc(fullName(c))}</b><small>${[esc(c.business || ""), c.phone ? `<span class="phone">${esc(formatPhone(c.phone))}</span>` : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></span></button>${deleteButton(c)}</li>`).join("")
     : book.all().length ? `<li class="o-empty">No Match</li>` : "";
 }
 // A returning customer with a ticket at the lab: offer that ticket first, a new sale second.
@@ -123,9 +140,8 @@ function waitingPage() {
     bar: backAct("change-customer") };
 }
 // Every customer page waits for its answers: Next stays off, and one quiet line says what is still missing.
-const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim());
 const nameMissing = (f) => !f.first.trim() ? "Add Their First Name" : !f.last.trim() ? "Add Their Last Name" : "";
-const contactMissing = (f) => !normalizePhone(f.phone) ? "Add Their Phone" : !emailOk(f.email) ? "Add Their Email" : "";
+const contactMissing = (f) => !normalizePhone(f.phone) ? "Add Their Phone" : f.email.trim() && !emailOk(f.email) ? "Check Their Email" : "";
 const nudge = (id, text) => `<p class="s-nudge" id="${id}" aria-live="polite">${esc(text)}</p>`;
 function namePage() {
   const f = S.form, miss = nameMissing(f);
@@ -139,7 +155,7 @@ function namePage() {
 // Is this a business? Two big answers; Yes asks for the business name, No goes straight to phone and email.
 function bizPage() {
   const f = S.form;
-  return { body: `<h1>Is This a Business?</h1>
+  return { body: `<h1>Is This A Business?</h1>
     <div class="s-yesno"><button class="s-choice ${f.isBiz === true ? "s-choice-main" : ""}" type="button" id="bizYes" data-biz="yes" aria-pressed="${f.isBiz === true}"><span class="s-choice-title">Yes</span></button>
       <button class="s-choice ${f.isBiz === false ? "s-choice-main" : ""}" type="button" id="bizNo" data-biz="no" aria-pressed="${f.isBiz === false}"><span class="s-choice-title">No</span></button></div>`,
     bar: back("cname") };
@@ -158,15 +174,24 @@ function contactPage() {
     <form class="s-card" id="contactForm" autocomplete="off" novalidate>
       <label class="o-label" for="cPhone">Phone</label><input class="o-input o-input-lg" id="cPhone" data-f="phone" type="tel" inputmode="tel" value="${esc(f.phone)}" placeholder="(713) 555-0100" autocomplete="off" required>
       <div id="cMatch">${match ? matchNote(match) : ""}</div>
-      <label class="o-label" for="cEmail">Email</label><input class="o-input o-input-lg" id="cEmail" data-f="email" type="email" inputmode="email" value="${esc(f.email)}" autocapitalize="off" autocomplete="off" required>
+      <label class="o-label" for="cEmail">Email (Optional)</label><input class="o-input o-input-lg" id="cEmail" data-f="email" type="email" inputmode="email" value="${esc(f.email)}" autocapitalize="off" autocomplete="off">
       ${nudge("contactNudge", miss)}
-    </form>`, bar: `${back(f.isBiz ? "cbizname" : "cbiz")}<button class="o-btn o-btn-primary" type="submit" form="contactForm" id="custNext" ${miss ? "disabled" : ""}>Next</button>` };
+    </form>
+    <dialog id="noEmail" aria-labelledby="noEmailTitle" aria-describedby="noEmailQuestion">
+      <h2 id="noEmailTitle">No Email For ${esc(f.first.trim())} ${esc(f.last.trim())}</h2>
+      <p id="noEmailQuestion">Are you sure you want to continue without an email?</p>
+      <button class="o-btn o-btn-primary o-wide" type="button" id="holdConfirm" autofocus><span>Hold To Confirm</span></button>
+      <button class="o-btn o-btn-secondary o-wide" type="button" id="addEmail">Add Email</button>
+    </dialog>`, bar: `${back(f.isBiz ? "cbizname" : "cbiz")}<button class="o-btn o-btn-primary" type="submit" form="contactForm" id="custNext" ${miss ? "disabled" : ""}>Next</button>` };
 }
 const matchNote = (m) => `<div class="s-match"><span>In Your Book: <b>${esc(fullName(m))}</b></span><button class="o-btn o-btn-secondary" type="button" data-pick="${esc(m.id)}">Use ${esc(m.first || "Them")}</button></div>`;
-function saveNewCustomer() {
+function saveNewCustomer(confirmed = false) {
   const f = S.form;
   if (nameMissing(f) || contactMissing(f) || (f.isBiz && !f.business.trim())) return;
-  const c = book.save({ first: f.first.trim(), last: f.last.trim(), business: f.isBiz ? f.business.trim() : "", phone: normalizePhone(f.phone), email: f.email.trim() });
+  if (!f.email.trim() && !confirmed && !book.byPhone(f.phone)?.email?.trim()) {
+    return confirmHold($("#noEmail"), () => saveNewCustomer(true), () => $("#cEmail")?.focus());
+  }
+  const c = book.save({ first: f.first.trim(), last: f.last.trim(), business: f.isBiz ? f.business.trim() : "", phone: normalizePhone(f.phone), email: f.email.trim() || undefined });
   S.customerId = c.id; S.form = blankForm();
   done("Customer Saved", [10, 40, 10]); openItem(-1);
 }
@@ -178,18 +203,39 @@ function pickCustomer(id) {
 }
 
 /* ---------------- 2. Each item: What Metal, then its purity (or its coin), What Is It, Weight ---------------- */
-const metalLabel = (id) => (id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
+const BATTERY = "agbattery";
+const metalLabel = (id) => (id === "battery" ? purityById(BATTERY).names : id === "coins" ? "Coins" : id === "sweeps" ? "Jeweler Sweeps" : metalById(id)?.label || "");
+const tileOf = (d) => (d.purity === BATTERY ? "battery" : d.tab);
+// Use the existing metal purities. A dental description alone never determines fineness.
+const dental = { gold: "Gold", silver: "Silver", platinum: "Platinum", palladium: "Palladium", mixed: "Mixed" };
+function dentalLabel(d) {
+  const id = d.tab === "sweeps" ? "mixed" : d.tab;
+  if (!dental[id]) return "";
+  const name = "Dental " + dental[id];
+  return d.description === name || (id === "palladium" && d.description === "Dental") ? name : "";
+}
 function metalPage() {
-  const d = S.draft;
+  const d = S.draft, selected = dentalLabel(d);
+  const picture = id => `<img alt="" width="480" height="480" src="/owner/materials/${id}.webp">`;
+  const tile = id => `<button class="s-big" type="button" data-metal="${id}" aria-pressed="${isEditing() && !selected && tileOf(d) === id}">${picture(id === "battery" ? "batteries" : id)}<span>${metalLabel(id)}</span></button>`;
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map((m) => m.id), "coins", "sweeps"].map((id) => `<button class="s-big" type="button" data-metal="${id}" data-tone="${id}" aria-pressed="${isEditing() && d.tab === id}"><i aria-hidden="true"></i><span>${metalLabel(id)}</span></button>`).join("")}</div>`,
+    <div class="s-big-tiles" role="group" id="metalTiles" aria-label="Metal">
+      ${METALS.map(m => tile(m.id)).join("")}
+      <div class="s-dental">
+        <button type="button" id="dentalToggle" aria-controls="dentalChoices" aria-expanded="false">${picture("dental")}${selected || "Dental"}</button>
+        <div id="dentalChoices" inert><div role="group" aria-label="Dental">${Object.entries(dental).map(([id, label]) =>
+          `<button type="button" data-dental="${id}" aria-pressed="${selected === "Dental " + label}">${label}</button>`).join("")}</div></div>
+      </div>
+      ${tile("coins")}${tile("battery")}${tile("sweeps")}
+    </div>`,
     bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
 function purityPage() {
   const d = S.draft;
+  const dentalName = dentalLabel(d);
   const custom = !d.tbd && d.purity?.startsWith("silver:") ? d.purity.slice(7) : "";
-  return { body: `${who()}<h1>${esc(metalLabel(d.tab))} Purity</h1>
-    <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab).map((p) => `<button class="s-big" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.label)}</span></button>`).join("")}
+  return { body: `${who()}<h1>${esc(dentalName || metalLabel(d.tab))} Purity</h1>
+    <div class="s-big-tiles" id="purityTiles">${PURITIES.filter((p) => p.metal === d.tab && !(dentalName && p.byPound)).map((p) => `<button class="s-big" type="button" data-purity="${p.id}" aria-pressed="${!d.tbd && d.purity === p.id}"><span>${esc(p.names || p.label)}</span></button>`).join("")}
       ${d.tab === "silver" ? `<button class="s-big" type="button" data-purity="other" aria-controls="customSilver" aria-pressed="${!!custom}">Other</button>` : ""}
       <button class="s-big s-big-unsure" type="button" data-purity="tbd" aria-pressed="${d.tbd}"><span>To Be Determined</span></button></div>
     ${d.tab === "silver" ? `<form id="customSilver" ${custom ? "" : "hidden"}>
@@ -217,10 +263,10 @@ function assayPage() {
 const assayMissing = (a) => cleanAssay(a) ? "" : Object.values(a).some((v) => String(v).trim()) ? "Check the Percents" : "Add the Lab's Percents";
 // What is it? Tappable answers that already say what the piece is, tailored to the metal, and Other for anything else.
 const PRESETS = {
-  gold: ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Dental Gold", "Scrap Lot"],
+  gold: ["Ring", "Chain / Bracelet", "Earrings / Pendant", "Scrap Lot"],
   silver: ["Sterling Flatware", "Jewelry", "Bullion / Bar", "Industrial / Solder", "Scrap Lot"],
   platinum: ["Jewelry", "Bullion / Bar", "Industrial", "Scrap Lot"],
-  palladium: ["Jewelry", "Bullion / Bar", "Dental", "Industrial", "Scrap Lot"]
+  palladium: ["Jewelry", "Bullion / Bar", "Industrial", "Scrap Lot"]
 };
 const presetsFor = (metal) => PRESETS[metal] || PRESETS.silver;
 function detailsPage() {
@@ -249,26 +295,38 @@ function pickPreset(label) {
 const detailsOk = () => { const d = S.draft; return d.tbd || (d.tab === "coins" ? !!d.coin : !!d.purity); };
 function weightPage() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd ? coinById(d.coin) : null;
-  return { body: `${who()}<h1>${coin ? "How Many?" : "Weight"}</h1>
+  const previous = d.tab === "sweeps" ? (S.ticketId && isEditing() ? "assay" : "metal")
+    : namesItself(d.purity) ? d.from || "purity"
+    : dentalLabel(d) ? "purity" : coin ? "coin" : "details";
+  return { body: `${who()}<h1>${coin ? "How Many?" : dentalLabel(d) || "Weight"}</h1>
     <div class="s-calc">
       <div class="s-displays">
         ${coin ? `<button class="s-display" type="button" data-pad="count" id="coinCount"><span>Coins</span><b class="num" data-val></b><em>${esc(coin.label)}</em></button>` : ""}
-        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>Weight</span><b class="num" data-val></b><em id="weightUnit"></em></button>
+        <button class="s-display" type="button" data-pad="amount" id="itemWeight"><span>${esc(namesItself(d.purity) || "Weight")}</span><b class="num" data-val></b><em id="weightUnit"></em></button>
       </div>
       <div class="s-units" role="group" aria-label="Unit">${UNITS.map((u) => `<button type="button" data-unit="${u.id}" aria-pressed="${d.unit === u.id}" aria-label="${u.label}">${UNIT_SHORT[u.id] || u.label}</button>`).join("")}</div>
       <div class="s-pad" id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => `<button type="button" data-k="${k}"${k === "back" ? ' aria-label="Delete"' : ""}>${k === "back" ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 12h22v24H18L8 24z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 19l10 10M34 19L24 29" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' : k}</button>`).join("")}</div>
       <p class="s-preview owner-only" id="itemPreview"></p>
-    </div>`, bar: `${back(coin ? "coin" : d.tab !== "sweeps" ? "details" : S.ticketId && isEditing() ? "assay" : "metal")}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
+    </div>`, bar: `${back(previous)}<button class="o-btn o-btn-primary" type="button" id="saveItem" data-act="save-item">Done</button>` };
 }
+const weightNote = (item) => { const l = priceTicket([item], spotAll(), 100).lines[0];
+  return isByPound(item) ? `${money(l.perLb)} a Pound, Pays ${money(l.pay)}` : `Market ${money(l.value)}`; };
 function paintWeight() {
   const d = S.draft, coin = d.tab === "coins" && d.coin && !d.tbd;
   if (!coin && d.pad === "count") d.pad = "amount";
-  $$("[data-pad]").forEach((b) => { const v = b.dataset.pad === "count" ? d.count : d.amount; b.querySelector("[data-val]").textContent = v || "0"; b.classList.toggle("is-active", b.dataset.pad === d.pad); });
+  $$("[data-pad]").forEach((b) => {
+    const value = (b.dataset.pad === "count" ? d.count : d.amount) || "0";
+    const number = b.querySelector("[data-val]");
+    number.textContent = value;
+    number.style.setProperty("--digits", Math.max(1, value.length));
+    b.classList.toggle("is-long", value.length > 6);
+    b.classList.toggle("is-active", b.dataset.pad === d.pad);
+  });
   $("#weightUnit").textContent = unitById(d.unit).label;
   $$("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.unit === d.unit)));
   const item = draftItem(), parts = partsOf(item), priced = parts.length > 0 && parts.every((p) => spotFor(p.metal) > 0);
   $("#saveItem").disabled = !itemValid(item);
-  $("#itemPreview").textContent = priced && toGrams(item.amount, item.unit) > 0 ? `Market ${money(priceTicket([item], spotAll(), 100).value)}` : "";
+  $("#itemPreview").textContent = priced && toGrams(item.amount, item.unit) > 0 ? weightNote(item) : "";
 }
 function typeKey(k) {
   const d = S.draft, field = d.pad === "count" ? "count" : "amount"; let v = String(d[field] || "");
@@ -295,14 +353,20 @@ function openItem(index = -1) {
   S.draft = blankDraft(S.items.length ? S.items[S.items.length - 1].metal : "silver");
   go("metal");
 }
-function pickMetal(id) {
-  if (id === "sweeps") {                                          // mixed metal: nothing to pick, weigh it for the lab
-    Object.assign(S.draft, { tab: id, purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: "Jeweler Sweeps", pad: "amount" });
+function pickMetal(id, asDental = false) {
+  const d = S.draft;
+  if (id !== "battery" && namesItself(d.purity) && !d.amount) d.unit = "g";
+  if (id === "sweeps" || id === "mixed") {                                          // mixed metal: nothing to pick, weigh it for the lab
+    Object.assign(S.draft, { tab: "sweeps", purity: null, coin: null, count: "", tbd: true, assay: null, preset: undefined, description: asDental ? "Dental Mixed" : "Jeweler Sweeps", pad: "amount" });
     done("To Be Determined"); return go("weight");
   }
-  if (id !== "coins") m3d.preload(id, presetsFor(id));
-  const d = S.draft;
-  if (d.tab !== id) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, assay: null, preset: undefined, description: "" });
+  if (id === "battery") {                                         // his everyday purchase: one tap here, then the weight
+    Object.assign(d, { tab: "silver", coin: null, count: "", assay: null, pad: "amount" });
+    return pickPurity(BATTERY, "metal");
+  }
+  if (!asDental && id !== "coins") m3d.preload(id, presetsFor(id));
+  if (d.tab !== id || !!dentalLabel(d) !== asDental) Object.assign(d, { tab: id, purity: null, coin: null, count: "", tbd: false, assay: null, preset: undefined, description: "" });
+  if (asDental) d.description = "Dental " + dental[id];
   go(id === "coins" ? "coin" : "purity");
 }
 document.addEventListener("submit", (e) => {
@@ -311,17 +375,21 @@ document.addEventListener("submit", (e) => {
   const purity = silverPurity($("#silverFine").value);
   if (purity) pickPurity(purity);
 });
-function pickPurity(id) {
+// A silver oxide battery names itself, like a coin does: no description page, straight to Weight.
+const namesItself = (id) => purityById(id)?.names || "";
+function pickPurity(id, from = "purity") {
   if (id === "other") {
     $$("#purityTiles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.purity === id)));
     $("#customSilver").hidden = false;
     $("#silverFine").focus();
     return;
   }
-  const d = S.draft;
+  const d = S.draft, name = namesItself(id); d.from = from;   // where Back on Weight returns to
+  if (name || namesItself(d.purity)) Object.assign(d, { description: name, preset: undefined });   // never leave one item's name on another
+  if (!d.amount && (name || namesItself(d.purity))) d.unit = purityById(id)?.byPound ? "lb" : "g";   // batteries start in pounds
   if (id === "tbd") { d.purity = null; d.tbd = true; done("To Be Determined"); }
-  else { d.purity = id; d.tbd = false; done("Purity Set"); }
-  go("details");
+  else { d.purity = id; d.tbd = false; done(name ? "Battery Set" : "Purity Set"); }
+  go(name || dentalLabel(d) ? "weight" : "details");
 }
 function pickCoin(id) {
   const d = S.draft, was = d.coin;
@@ -352,7 +420,7 @@ function itemsPage() {
     return `<li class="s-item ${it.tbd ? "is-tbd" : ""}"><div class="s-item-text"><b>${esc(d.title)}</b><span>${esc(d.purity)}</span><span>${esc(d.weight)}</span></div>
       <div class="s-item-acts"><button class="o-btn ${it.tbd && S.ticketId ? "o-btn-primary" : "o-btn-secondary"}" type="button" data-edit="${i}">${it.tbd && S.ticketId ? (it.metal === "sweeps" ? "Lab Result" : "Set Purity") : "Edit"}</button><button class="o-link" type="button" data-remove="${i}">Remove</button></div></li>`; }).join("");
   const primary = !n ? `<button class="o-btn o-btn-primary" type="button" id="addItem" data-act="add-item">Add an Item</button>`
-    : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save for Lab</button>`
+    : tbd ? `<button class="o-btn o-btn-primary" type="button" id="saveTicket" data-act="save-ticket">Save For Lab</button>`
     : `<button class="o-btn o-btn-primary" type="button" id="toPay" data-act="to-pay">Next</button>`;
   return { body: `${who()}<h1>${S.ticketId ? `Ticket ${esc(S.no)}` : plural(n, "Item")}</h1>
     ${n ? `<ul class="s-items">${rows}</ul>` : `<p class="o-empty">No Items Yet</p>`}
@@ -362,7 +430,7 @@ function itemsPage() {
 }
 function noMore() {
   if (anyTbd()) return saveTicket();                             // anything waiting on the lab: save the ticket, pay later
-  lockPrices(); done("Items Ready"); go("pct");
+  lockPrices(); done("Items Ready"); go(firstPrice());
 }
 
 /* ---------------- 4. His percentage (Owner View only) ---------------- */
@@ -381,12 +449,46 @@ function pctPage() {
     ownerBar: true,
     bar: `${backAct("back-items")}<button class="o-btn o-btn-primary" type="button" id="toPrice" data-act="to-price">Next</button>` };
 }
+// The two sums under the number: only the items this page prices, so they always agree with it. The customer's view shows the whole ticket.
+function paintSums(byPound) {
+  const t = priced(), mine = t.lines.filter((l) => isByPound(l.item) === byPound);
+  const value = mine.reduce((a, l) => a + l.value, 0), pay = mine.reduce((a, l) => a + l.pay, 0);
+  $("#theyOut").textContent = money(pay); $("#marginOut").textContent = money(value - pay); showAmount($("#pctPayOut"), money(t.pay));
+}
 function paintPct() {
-  const t = priced();
-  $("#theyOut").textContent = money(t.pay); $("#pctPayOut").textContent = money(t.pay); $("#marginOut").textContent = money(t.margin); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
+  paintSums(false); $("#pctOut").textContent = `${keepOf(S.pct)}%`;
   $$("[data-pct]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.pct === keepOf(S.pct))));
 }
 function setPct(p) { S.pct = clampPct(p); setOpt("pct", S.pct); if (S.step === "pct") paintPct(); if (S.step === "pay") paintPay(); }
+
+// Batteries: the same page in dollars a pound. It opens at the usual amount on every sale; a change is for this sale only.
+const hasBatteries = () => S.items.some(isByPound);
+const firstPrice = () => (S.items.every(isByPound) ? "perlb" : "pct");
+const poundNow = () => batteryPrice((S.lock?.prices || spotAll()).silver, S.keepLb);
+const KEEP_LB_CHIPS = [5, 10, 15];
+function perLbPage() {
+  return { body: `${who()}<div class="owner-only"><h1>You Keep</h1>
+      <div class="s-pct">
+        <div class="s-pct-row"><button class="o-btn o-btn-secondary s-step-btn" type="button" data-lb-step="-1" aria-label="Keep One Dollar Less a Pound">&minus;</button>
+          <output class="num s-pct-big" id="lbOut" aria-live="polite"></output>
+          <button class="o-btn o-btn-secondary s-step-btn" type="button" data-lb-step="1" aria-label="Keep One Dollar More a Pound">+</button></div>
+        <p class="s-lb-note num" id="lbSum"></p>
+        <div class="s-chips" role="group" aria-label="Dollars You Keep a Pound">${KEEP_LB_CHIPS.map((v) => `<button type="button" data-lb="${v}">$${v}</button>`).join("")}</div>
+        <input class="o-input s-pct-other" id="lbOther" inputmode="decimal" placeholder="Other $" aria-label="Other Dollars You Keep a Pound" autocomplete="off">
+        <div class="s-pct-sums"><div><span>They Get Paid</span><b class="num" id="theyOut"></b></div><div class="s-keep"><span>You Keep</span><b class="num" id="marginOut"></b></div></div>
+      </div></div>
+    <div class="customer-only s-price"><p class="s-price-label">We Pay</p><b class="num s-price-big" id="pctPayOut"></b></div>`,
+    ownerBar: true,
+    bar: `${S.items.every(isByPound) ? backAct("back-items") : back("pct")}<button class="o-btn o-btn-primary" type="button" id="toPrice" data-act="to-price">Next</button>` };
+}
+function paintPerLb() {
+  const p = poundNow();
+  paintSums(true);
+  $("#lbOut").textContent = money(p.keep);
+  $("#lbSum").innerHTML = `${money(p.price)} a Pound, <b>They Get ${money(p.pays)}</b>`;
+  $$("[data-lb]").forEach((b) => { b.disabled = +b.dataset.lb > p.price; b.setAttribute("aria-pressed", String(+b.dataset.lb === p.keep)); });
+}
+function setKeepLb(v) { S.keepLb = v; S.keepLb = poundNow().keep; if (S.step === "perlb") paintPerLb(); }
 
 /* ---------------- 5. The price: one big number and one button ---------------- */
 function payPage() {
@@ -395,15 +497,19 @@ function payPage() {
       <p class="s-price-label">We Pay</p>
       <b class="num s-price-big" id="payOut">${money(t.pay)}</b>
       <details class="s-price-items"><summary>${plural(S.items.length, "Item")}</summary>
-        <table class="s-lines"><tbody>${t.lines.map((l) => { const d = describeItem(l.item); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.weight)}</span></td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}</tbody></table>
+        <table class="s-lines"><tbody>${t.lines.map((l) => { const d = describeItem(l.item, l.perLb); return `<tr><td><b>${esc(d.title)}</b><span>${esc(d.weight)}</span></td><td class="num" data-line-pay>${money(l.pay)}</td></tr>`; }).join("")}</tbody></table>
         <p class="s-used owner-only" id="pricesUsed"></p></details>
       <p class="s-warn" id="priceWarn" hidden>No Price for This Metal. Menu, Set Today's Prices.</p>
     </div>`,
-    bar: `<button class="o-btn o-btn-quiet s-back owner-only" type="button" data-go="pct">Back</button><button class="o-btn o-btn-pay" type="button" id="payNow" data-act="pay-now">Pay Now</button>` };
+    bar: `<button class="o-btn o-btn-quiet s-back owner-only" type="button" data-go="${hasBatteries() ? "perlb" : "pct"}">Back</button><button class="o-btn o-btn-pay" type="button" id="payNow" data-act="pay-now">Pay Now</button>` };
+}
+function showAmount(el, amount) {
+  el.textContent = amount;
+  el.style.setProperty("--digits", amount.length);
 }
 function paintPay() {
   const t = priced();
-  $("#payOut").textContent = money(t.pay);
+  showAmount($("#payOut"), money(t.pay));
   $$("[data-line-pay]").forEach((el, i) => { el.textContent = money(t.lines[i].pay); });
   const missing = metalsUsed().filter((m) => !(S.lock.prices[m] > 0));
   $("#priceWarn").hidden = !missing.length;
@@ -418,9 +524,9 @@ function pay(method) {
   const r = {
     no: S.no || takeNo(), at: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer",
     business: c?.business || "", phone: c?.phone || "", email: c?.email || "", paidBy: method, paid: true,
-    lines: t.lines.map((l) => ({ ...describeItem(l.item), metal: l.item.metal, amount: l.pay })), total: t.pay,
+    lines: t.lines.map((l) => ({ ...describeItem(l.item, l.perLb), metal: l.item.metal, amount: l.pay })), total: t.pay,
     prices: Object.fromEntries(used.map((m) => [m, S.lock.prices[m]])), pricesAt: S.lock.at, signature: null,
-    private: { value: t.value, margin: t.margin, pct: S.pct }          // Owner View only, never printed
+    private: { value: t.value, margin: t.margin, ...(S.items.every(isByPound) ? {} : { pct: S.pct }), ...(hasBatteries() ? { keepLb: poundNow().keep } : {}) }   // Owner View only, never printed
   };
   addReceipt(r);
   if (c) book.save({ id: c.id }, orderFromReceipt(r));
@@ -451,14 +557,14 @@ function saveTicket() {
     updatedAt: new Date().toISOString(), customerId: c?.id || null, customer: c ? fullName(c) : "Customer", items: S.items.map((i) => ({ ...i })), signature: old?.signature || null, signedAt: old?.signedAt || null };
   tickets.save(t);
   S.ticketId = t.id; S.no = no; S.saved = ticketRecord(t); go("saved");
-  done("Saved for Lab", [10, 40, 10]);
+  done("Saved For Lab", [10, 40, 10]);
 }
 export function ticketRecord(t) { const c = book.get(t.customerId);
   return { ticket: true, ticketId: t.id, no: t.no, at: t.at, customerId: t.customerId, customer: c ? fullName(c) : t.customer, business: c?.business || "", phone: c?.phone || "", email: c?.email || "",
     lines: t.items.map((i) => ({ ...describeItem(i), metal: i.metal, amount: 0 })), total: 0, signature: t.signature || null, signedAt: t.signedAt || null }; }
 function savedPage() {
   const r = S.saved, firstDone = S.printed || S.emailed;
-  return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved for Lab</h1>
+  return { body: `<div class="s-done">${CHECK.replace("#1f5d3a", "#102a43")}<h1>Saved For Lab</h1>
     <p class="s-done-sub">Ticket ${esc(r.no)}</p></div>
     ${signPad()}
     <div class="s-done-row"><button class="o-btn o-btn-secondary" type="button" id="emailBtn" data-act="email">Email</button>
@@ -506,6 +612,28 @@ document.addEventListener("click", (e) => {
   const tk = t.closest("[data-ticket]"); if (tk) return start({ ticketId: tk.dataset.ticket });
   const ps0 = t.closest("[data-preset]"); if (ps0) return pickPreset(ps0.dataset.preset);
   const bz = t.closest("[data-biz]"); if (bz) { S.form.isBiz = bz.dataset.biz === "yes"; if (!S.form.isBiz) S.form.business = ""; done(S.form.isBiz ? "Business" : "Person"); return go(S.form.isBiz ? "cbizname" : "ccontact"); }
+  const toggle = t.closest("#dentalToggle");
+  if (toggle) {
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    toggle.setAttribute("aria-expanded", String(open));
+    const panel = $("#dentalChoices");
+    panel.inert = !open;
+    if (open) {
+      const reveal = () => {
+        const bottom = $(".s-bar")?.getBoundingClientRect().top ?? innerHeight;
+        // On phones align the tray with the progress line, clearing the previous row.
+        const room = toggle.getBoundingClientRect().top - $("#progress").getBoundingClientRect().bottom - 10;
+        const overflow = panel.getBoundingClientRect().bottom + 16 - bottom;
+        const delta = matchMedia("(max-width:699px)").matches ? room : Math.max(0, Math.min(room, overflow));
+        if (!panel.inert && delta) window.scrollBy({ top: delta, behavior: quiet() ? "instant" : "smooth" });
+      };
+      if (quiet() || !panel.getAnimations().length) reveal();
+      else panel.addEventListener("transitionend", reveal, { once: true });
+    }
+    return;
+  }
+  const choice = t.closest("[data-dental]");
+  if (choice) return pickMetal(choice.dataset.dental, true);
   const mt = t.closest("[data-metal]"); if (mt) return pickMetal(mt.dataset.metal);
   const pur = t.closest("[data-purity]"); if (pur) return pickPurity(pur.dataset.purity);
   const coin = t.closest("[data-coin]"); if (coin) return pickCoin(coin.dataset.coin);
@@ -515,6 +643,8 @@ document.addEventListener("click", (e) => {
   const ed = t.closest("[data-edit]"); if (ed) return openItem(+ed.dataset.edit);
   const rm = t.closest("[data-remove]"); if (rm) { S.items.splice(+rm.dataset.remove, 1); return render(); }
   const pc = t.closest("[data-pct]"); if (pc) { $("#pctOther").value = ""; return setPct(100 - +pc.dataset.pct); }
+  const lb = t.closest("[data-lb]"); if (lb) { $("#lbOther").value = ""; return setKeepLb(+lb.dataset.lb); }
+  const ls = t.closest("[data-lb-step]"); if (ls) { $("#lbOther").value = ""; return setKeepLb(poundNow().keep + +ls.dataset.lbStep); }
   const ps = t.closest("[data-pct-step]"); if (ps) { $("#pctOther").value = ""; return setPct(100 - (Math.round(keepOf(S.pct)) + +ps.dataset.pctStep)); }
   switch (act) {
     case "change-customer": if (S.ticketId) return; S.customerId = null; return go("customer");
@@ -525,8 +655,8 @@ document.addEventListener("click", (e) => {
     case "cancel-item": { const wasEditing = isEditing(); S.editing = null; return wasEditing ? go("items") : S.items.length ? go("more") : (S.customerId = null, go("customer")); }
     case "details-next": done("Described"); return go("weight");
     case "save-item": return saveItem();
-    case "to-pay": lockPrices(); done("Items Ready"); return go("pct");
-    case "to-price": done("Percent Set"); return go("pay");
+    case "to-pay": lockPrices(); done("Items Ready"); return go(firstPrice());
+    case "to-price": done(S.step === "perlb" ? "Price Set" : "Percent Set"); return go(S.step === "pct" && hasBatteries() ? "perlb" : "pay");
     case "relock": lockPrices(); paintPay(); return toast("Latest Prices");
     case "pay-now": return openSheet("paySheet");
     case "save-ticket": return saveTicket();
@@ -568,6 +698,7 @@ document.addEventListener("input", (e) => {
   }
   if (t.id === "custSearch") { S.query = t.value; return paintCustomerList(); }
   if (t.id === "itemDesc") { S.draft.description = t.value; return; }
+  if (t.id === "lbOther") { const v = parseFloat(t.value.replace("$", "")); if (v >= 0) setKeepLb(v); return; }
   if (t.id === "pctOther") { const v = parseFloat(t.value); if (v >= 0 && v < 100) setPct(100 - v); return; }
 });
 document.addEventListener("change", (e) => { if (e.target.id === "itemTbd") { S.draft.tbd = e.target.checked; $("#detailsNext").disabled = !detailsOk(); $("#needPurity").hidden = detailsOk(); } });
