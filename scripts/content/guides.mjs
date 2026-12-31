@@ -1,3 +1,4 @@
+import { decemberSellerGuides } from "./seller-guides-dec31.mjs";
 // Guides (blog posts) and pending pages for agrefining.com.
 // Every fact in these posts is tied to a public source listed with the post.
 // Prices, payout percentages, and review counts are intentionally absent.
@@ -409,3 +410,5 @@ export const pendingPages = [
 // Platinum and palladium pages and the gold, platinum and palladium guides (scripts/content/metals.mjs).
 pendingPages.push(...metalPages);
 guides.push(...metalGuides);
+
+guides.push(...decemberSellerGuides);

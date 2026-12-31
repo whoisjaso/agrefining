@@ -1563,6 +1563,67 @@ function sectionSocialImage(path) {
   return defaultSocialImage;
 }
 
+// Links from buying pages to the guides published on December 31, 2026.
+const buyingPageGuides = {
+  "silver-oxide-watch-battery-recycling-houston": [
+    "guides/where-to-sell-silver-oxide-batteries-houston",
+    "guides/how-silver-oxide-batteries-are-valued"
+  ],
+  "gold-buyer-houston": [
+    "guides/where-to-sell-gold-in-houston",
+    "guides/selling-gold-and-silver-jewelry-houston"
+  ],
+  "platinum-buyer-houston": [
+    "guides/selling-platinum-and-palladium-houston"
+  ],
+  "palladium-buyer-houston": [
+    "guides/selling-platinum-and-palladium-houston"
+  ],
+  "houston-silver-buyer": [
+    "guides/where-to-sell-silver-in-houston",
+    "guides/where-to-sell-gold-in-houston"
+  ],
+  "scrap-silver-buyer-houston": [
+    "guides/where-to-sell-silver-in-houston"
+  ],
+  "sell-silver-bars-houston": [
+    "guides/where-to-sell-silver-in-houston"
+  ],
+  "sell-silver-coins-houston": [
+    "guides/selling-silver-coins-houston-questions"
+  ],
+  "scrap-silver-jewelry": [
+    "guides/selling-gold-and-silver-jewelry-houston"
+  ],
+  "silver-flatware-buyer-houston": [
+    "guides/selling-sterling-flatware-houston-questions"
+  ],
+  "sell-estate-silver-houston": [
+    "guides/selling-sterling-flatware-houston-questions",
+    "guides/selling-silver-coins-houston-questions"
+  ],
+  "dental-scrap-buyer-houston": [
+    "guides/selling-dental-gold-houston"
+  ],
+  "dental-lab-silver-recycling": [
+    "guides/selling-dental-gold-houston"
+  ],
+  "jewelry-store-silver-recycling-houston": [
+    "guides/selling-jeweler-sweeps-houston",
+    "guides/where-to-sell-silver-oxide-batteries-houston"
+  ]
+};
+function buyingGuideCards(path) {
+  const linked = buyingPageGuides[path];
+  if (!linked) return "";
+  const cards = linked.map((guidePath) => {
+    const guide = guides.find((item) => item.path === guidePath);
+    if (!guide) throw new Error("Missing guide " + guidePath);
+    return '<a class="related-card" href="/' + guide.path + '"><span>' + guide.eyebrow + '</span><h3>' + guide.heading + '</h3><p>' + xmlEscape(guide.description) + '</p><b>' + arrow + '</b></a>';
+  }).join("");
+  return '<section class="section related"><div class="shell"><div class="section-title-row"><div><p class="eyebrow">Seller Guides</p><h2>Read Before You Sell.</h2></div></div><div class="related-grid editorial-index">' + cards + '</div></div></section>\n    ';
+}
+
 function document({
   title,
   description,
@@ -1582,6 +1643,11 @@ function document({
   dateModified = ""
 }) {
   ({ title, description } = { title, description, ...(metadata[path || "/"] || {}) });
+  if (buyingPageGuides[path] && !["gold-buyer-houston", "platinum-buyer-houston", "palladium-buyer-houston", "sell-estate-silver-houston"].includes(path)) {
+    const at = content.indexOf('<section class="conversion-band');
+    if (at < 0) throw new Error("No place for related guides on " + path);
+    content = content.slice(0, at) + buyingGuideCards(path) + content.slice(at);
+  }
   const headTitle = xmlEscape(title);
   const headDescription = xmlEscape(description);
   const locale = lang === "es" ? "es" : "en";
@@ -2987,7 +3053,7 @@ function renderLongform(page, crumbs) {
     ${page.sections.map(([h, body], i) => `<section id="s${i + 1}"><h2>${h}</h2>${body}</section>`).join("")}
     <section id="questions"><h2>Common Questions</h2>${faqMarkup(page.faqs)}</section>
     <section id="sources"><h2>Sources</h2><ul>${page.sources.map(([name, url]) => `<li><a href="${url}" rel="noopener">${name}</a></li>`).join("")}</ul><p>Last reviewed <time datetime="${page.reviewed || guidesPublished}">${page.reviewed || guidesPublished}</time>. ${siteName}, ${street}, ${cityLine}. ${phoneDisplay}.</p></section>
-    <section><h2>Related Pages</h2><ul>${relatedLinks(page.related)}</ul></section>
+    <section><h2>Related Pages</h2><ul>${relatedLinks([...new Set([...(buyingPageGuides[page.path] || []), ...page.related])])}</ul></section>
   </div></div></section>
   <section class="conversion-band"><div class="shell"><p class="eyebrow">Questions about what you have?</p><h2>Call before you visit.</h2><p>${hoursLine}.</p><a class="button button-inverse" href="tel:${phoneHref}">Call ${phoneDisplay} ${arrow}</a></div></section>`;
 }

@@ -34,8 +34,8 @@ test("inner pages carry one short dark hero and preload only that image", () => 
 
 test("guide, FAQ and pay-step stills are lazy with explicit sizes and a srcset", () => {
   // The four metal guides added in Phase II carry no still: there is no approved picture for them yet.
-  const withoutStill = ["guides/gold-karats-and-purity-marks", "guides/gold-spot-price-vs-purchase-offer", "guides/selling-inherited-gold-jewelry-houston", "guides/platinum-vs-palladium"];
-  assert.equal(readdirGuides().length, 14);
+  const withoutStill = ["guides/where-to-sell-silver-oxide-batteries-houston", "guides/how-silver-oxide-batteries-are-valued", "guides/where-to-sell-gold-in-houston", "guides/where-to-sell-silver-in-houston", "guides/selling-dental-gold-houston", "guides/selling-silver-coins-houston-questions", "guides/selling-gold-and-silver-jewelry-houston", "guides/selling-sterling-flatware-houston-questions", "guides/selling-platinum-and-palladium-houston", "guides/selling-jeweler-sweeps-houston", "guides/gold-karats-and-purity-marks", "guides/gold-spot-price-vs-purchase-offer", "guides/selling-inherited-gold-jewelry-houston", "guides/platinum-vs-palladium"];
+  assert.equal(readdirGuides().length, 24);
   for (const route of withoutStill) assert.doesNotMatch(page(route), /page-header-art/, `${route}: no borrowed still`);
   const guides = readdirGuides().filter((route) => !withoutStill.includes(route));
   assert.equal(guides.length, 10);

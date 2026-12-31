@@ -20,12 +20,12 @@
     "hash": "4b356a7d9c15bb21"
   },
   "dental-lab-silver-recycling": {
-    "date": "2026-12-04",
-    "hash": "9059c990c38f96eb"
+    "date": "2026-12-31",
+    "hash": "9b49b163afc676de"
   },
   "dental-scrap-buyer-houston": {
     "date": "2026-12-31",
-    "hash": "2a35e09d79e52002"
+    "hash": "f9443f2140ce48ed"
   },
   "electronics-silver-recovery": {
     "date": "2026-12-04",
@@ -41,11 +41,11 @@
   },
   "gold-buyer-houston": {
     "date": "2026-12-31",
-    "hash": "e608dae5ca65f531"
+    "hash": "da65971a48a0500f"
   },
   "guides": {
-    "date": "2026-12-12",
-    "hash": "54991d46574f492a"
+    "date": "2026-12-31",
+    "hash": "f803e2d57cb7c534"
   },
   "guides/commercial-dental-industrial-silver-houston": {
     "date": "2026-12-31",
@@ -67,6 +67,10 @@
     "date": "2026-12-12",
     "hash": "26916a6ecfef0c94"
   },
+  "guides/how-silver-oxide-batteries-are-valued": {
+    "date": "2026-12-31",
+    "hash": "088a2f8fe3e00a5e"
+  },
   "guides/id-to-sell-silver-texas": {
     "date": "2026-12-12",
     "hash": "43e5f5403deb69ff"
@@ -79,21 +83,57 @@
     "date": "2026-12-31",
     "hash": "9d47c5c5f7384655"
   },
+  "guides/selling-dental-gold-houston": {
+    "date": "2026-12-31",
+    "hash": "f5c137d4a11b882e"
+  },
+  "guides/selling-gold-and-silver-jewelry-houston": {
+    "date": "2026-12-31",
+    "hash": "7084a91f94e5c8b8"
+  },
   "guides/selling-inherited-gold-jewelry-houston": {
     "date": "2026-12-21",
     "hash": "fcffbbd8f708f427"
+  },
+  "guides/selling-jeweler-sweeps-houston": {
+    "date": "2026-12-31",
+    "hash": "b9f21274aaef24c0"
+  },
+  "guides/selling-platinum-and-palladium-houston": {
+    "date": "2026-12-31",
+    "hash": "f786e0ed0755e6de"
   },
   "guides/selling-silver-bars-and-rounds-houston": {
     "date": "2026-12-12",
     "hash": "64aaecdd4ced49f7"
   },
+  "guides/selling-silver-coins-houston-questions": {
+    "date": "2026-12-31",
+    "hash": "5371aee84951de3b"
+  },
   "guides/selling-silver-refiner-vs-pawn-shop-vs-online": {
     "date": "2026-12-12",
     "hash": "9f43aaf029d33e11"
   },
+  "guides/selling-sterling-flatware-houston-questions": {
+    "date": "2026-12-31",
+    "hash": "aa9c7bb2543b43f7"
+  },
   "guides/sterling-vs-silver-plate": {
     "date": "2026-12-12",
     "hash": "b60610d2ab289b32"
+  },
+  "guides/where-to-sell-gold-in-houston": {
+    "date": "2026-12-31",
+    "hash": "833e6497a777862d"
+  },
+  "guides/where-to-sell-silver-in-houston": {
+    "date": "2026-12-31",
+    "hash": "589b9f0a500b99d5"
+  },
+  "guides/where-to-sell-silver-oxide-batteries-houston": {
+    "date": "2026-12-31",
+    "hash": "200dc05d4918371b"
   },
   "guides/which-us-coins-are-silver": {
     "date": "2026-12-12",
@@ -109,7 +149,7 @@
   },
   "houston-silver-buyer": {
     "date": "2026-12-31",
-    "hash": "eb4efa43987b4ba1"
+    "hash": "e89b995224e68438"
   },
   "how-it-works": {
     "date": "2026-12-21",
@@ -128,8 +168,8 @@
     "hash": "dfacadd6d1a0cb78"
   },
   "jewelry-store-silver-recycling-houston": {
-    "date": "2026-12-21",
-    "hash": "95c1ce3c988fec7a"
+    "date": "2026-12-31",
+    "hash": "0619d571ea955dd9"
   },
   "laboratory-silver-buyer-houston": {
     "date": "2026-12-21",
@@ -149,35 +189,35 @@
   },
   "palladium-buyer-houston": {
     "date": "2026-12-31",
-    "hash": "f0c8be20c0f2731d"
+    "hash": "7711ccaa72704d6f"
   },
   "platinum-buyer-houston": {
     "date": "2026-12-31",
-    "hash": "fa753fcae01bb0fb"
+    "hash": "43221ce9715b7621"
   },
   "privacy": {
     "date": "2026-12-07",
     "hash": "fa2556f0794e4990"
   },
   "scrap-silver-buyer-houston": {
-    "date": "2026-12-21",
-    "hash": "9d003bc080ada5fb"
+    "date": "2026-12-31",
+    "hash": "bba90cb9ed097d59"
   },
   "scrap-silver-jewelry": {
-    "date": "2026-12-07",
-    "hash": "7d5aa10b15717b8d"
+    "date": "2026-12-31",
+    "hash": "fccee343700448cd"
   },
   "sell-estate-silver-houston": {
-    "date": "2026-12-12",
-    "hash": "d3b97a17a9c170d1"
+    "date": "2026-12-31",
+    "hash": "62f071ab155e9bb0"
   },
   "sell-silver-bars-houston": {
-    "date": "2026-12-21",
-    "hash": "908a9f96383959cc"
+    "date": "2026-12-31",
+    "hash": "99f76312d4033d19"
   },
   "sell-silver-coins-houston": {
-    "date": "2026-12-21",
-    "hash": "a959888a1f57b803"
+    "date": "2026-12-31",
+    "hash": "cd90e74af300d295"
   },
   "service-areas": {
     "date": "2026-12-16",
@@ -224,12 +264,12 @@
     "hash": "e21f0f9b4d8f55ad"
   },
   "silver-flatware-buyer-houston": {
-    "date": "2026-12-21",
-    "hash": "b3add942fe41be08"
+    "date": "2026-12-31",
+    "hash": "9edc171040c017a7"
   },
   "silver-oxide-watch-battery-recycling-houston": {
-    "date": "2026-12-21",
-    "hash": "55f3a0d448f47811"
+    "date": "2026-12-31",
+    "hash": "3d2b951ea45e0acd"
   },
   "silver-solder-buyer-houston": {
     "date": "2026-12-21",
@@ -237,7 +277,7 @@
   },
   "sitemap": {
     "date": "2026-12-31",
-    "hash": "cfbfc25fb24d9b32"
+    "hash": "26e290393d603187"
   },
   "university-silver-recycling": {
     "date": "2026-12-04",

@@ -155,12 +155,12 @@ test("the permanent hero poster decodes at its first-paint dimensions within bud
   assert.ok(statSync(path).size <= 300 * 1024, `${name} exceeds the 300 KiB first-paint budget`);
 });
 
-test("build output keeps authoring state private and includes the blog among 62 indexable pages", () => {
+test("build output keeps authoring state private and includes the blog among 72 indexable pages", () => {
   const files = walk(dist);
   const html = files.filter((path) => path.endsWith(".html") && !isPrivateApp(path));
   const noindex = path => /<meta name="robots" content="noindex/i.test(readFileSync(path, "utf8"));
   const indexable = html.filter(path => !noindex(path));
-  assert.equal(indexable.length, 62);
+  assert.equal(indexable.length, 72);
   assert.ok(indexable.includes(join(dist, "blogs", "index.html")));
   assert.deepEqual(html.filter(noindex).map(path => relative(dist, path).replaceAll("\\", "/")).sort(),
     ["404.html", "account/index.html", "resenas/index.html", "reviews/index.html", "sell/index.html", "vender/index.html"]);
