@@ -231,8 +231,8 @@ const seoPages = [
   },
   {
     path: "dental-scrap-buyer-houston",
-    title: "Dental Scrap Buyer Houston | Sell Dental Scrap | AG Refining",
-    description: "Sell dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content.",
+    title: "Dental Gold Buyer Houston | Sell Dental Scrap | AG Refining",
+    description: "Sell dental gold and dental scrap in Houston with material review, free pickup, on-site service, and pricing based on confirmed precious-metal content.",
     h1: "Sell Your Dental Scrap With Confidence."
   },
   {
@@ -438,7 +438,7 @@ if (!privacyPage.includes('<nav aria-label="Privacy sections">')) {
 
 const sitemap = readFileSync(join(out, "sitemap.xml"), "utf8");
 const sitemapEntries = (sitemap.match(/<url>/g) || []).length;
-if (sitemapEntries !== 62) failures.push(`Expected 62 sitemap pages, found ${sitemapEntries}`);
+if (sitemapEntries !== 72) failures.push(`Expected 72 sitemap pages, found ${sitemapEntries}`);
 const sitemapLocations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 if (new Set(sitemapLocations).size !== sitemapLocations.length) failures.push("Sitemap contains a duplicate URL");
 
