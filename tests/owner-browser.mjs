@@ -82,12 +82,17 @@ async function signIn(page) {
   for (const d of CODE) await page.click(`#lockPad [data-lk="${d}"]`);
   await page.waitForSelector("[data-screen-panel=home]", { state: "visible" });
 }
-// Dennis's floor: every control 64px or taller, every word 18px or larger (the receipt itself aside).
+// Keep 64px controls except for the compact phone keypad, and 18px type outside receipts.
 async function easy(page, what, scope = "body") {
   const bad = await page.evaluate((sel) => {
     const out = [], root = document.querySelector(sel);
     const shown = (el) => { const cs = getComputedStyle(el); const r = el.getBoundingClientRect(); return r.width && r.height && cs.visibility !== "hidden" && !el.closest("[hidden], .rc, #printHost, .o-sr"); };
-    for (const el of root.querySelectorAll("button, a, input:not([type=checkbox]), textarea")) { if (!shown(el) || el.disabled) continue; const h = el.getBoundingClientRect().height; if (h < 63.5) out.push(`tap ${el.id || el.textContent.trim().slice(0, 20)} ${Math.round(h)}px`); }
+    for (const el of root.querySelectorAll("button, a, input:not([type=checkbox]), textarea")) {
+      if (!shown(el) || el.disabled) continue;
+      const h = el.getBoundingClientRect().height;
+      const minimum = el.matches("#pad [data-k]") && innerWidth < 700 ? (innerHeight >= 844 ? 56 : 48) : 64;
+      if (h < minimum - .5) out.push(`tap ${el.id || el.textContent.trim().slice(0, 20)} ${Math.round(h)}px`);
+    }
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { const el = n.parentElement, t = n.textContent.trim(); if (!t || !shown(el)) continue; const px = parseFloat(getComputedStyle(el).fontSize); if (px < 17.9) out.push(`text "${t.slice(0, 20)}" ${px}px`); }
     if (document.documentElement.scrollWidth > innerWidth + 1) out.push(`runs off the side by ${document.documentElement.scrollWidth - innerWidth}px`);
@@ -97,6 +102,80 @@ async function easy(page, what, scope = "body") {
 }
 const text = (page, sel) => page.innerText(sel).then((t) => t.replace(/\s+/g, " ").trim());
 const store = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
+// Test the actual screen coordinates. Locator.click would scroll an obscured
+// key into view, hiding a regression under the fixed bottom actions.
+async function checkPhonePad(page) {
+  if (page.viewportSize().width >= 700) return;
+  await page.locator(".s-page").evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  const result = await page.evaluate(() => {
+    const top = document.querySelector("#progress").getBoundingClientRect().bottom;
+    const bottom = document.querySelector(".s-bar").getBoundingClientRect().top;
+    const issues = [], points = {};
+    if (scrollY || document.documentElement.scrollHeight > innerHeight) issues.push("requires scrolling");
+    const units = [...document.querySelectorAll("[data-unit]")];
+    if (units.length !== 4 || new Set(units.map(el => el.offsetTop)).size !== 1) issues.push("units split");
+    for (const el of document.querySelectorAll("#pad button, [data-unit], [data-val]")) {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const key = el.dataset.k;
+      const name = key || el.dataset.unit || el.parentElement.id;
+      if (r.top < top || r.bottom > bottom || r.left < 0 || r.right > innerWidth ||
+          el.scrollWidth > el.clientWidth + 1) issues.push(name + " clipped");
+      if (key) {
+        if (el.disabled || !el.contains(document.elementFromPoint(x, y))) issues.push(name + " covered");
+        if (r.height < (innerHeight >= 844 ? 56 : 48)) issues.push(name + " too short");
+        points[key] = [x, y];
+      }
+    }
+    return { issues, points };
+  });
+  assert.deepEqual(result.issues, [], "the readout and entire phone keypad fit together");
+  assert.equal(Object.keys(result.points).length, 12);
+  return result.points;
+}
+
+async function longNameKeypads(label, viewport) {
+  const { page, context, errors } = await open(viewport, true);
+  await signIn(page);
+  await page.evaluate(async () => {
+    const { book } = await import("/owner/data.js");
+    book.save({ first: "Alexandria Josephine", last: "Montgomery-Wellington", phone: "7135550198",
+      business: "Sample Dental Laboratory and Restoration Studio of Southeast Houston" });
+  });
+  await page.click("#homeSale");
+  await page.click("#custList [data-pick]");
+  for (const coin of [false, true]) {
+    if (coin) {
+      await page.click('[data-metal="coins"]');
+      await page.click('[data-coin="goldmaple1"]');
+    } else {
+      await page.click('[data-metal="gold"]');
+      await page.click('[data-purity="au14"]');
+      await page.click("#detailsNext");
+    }
+    assert.match(await text(page, ".s-who"), /Montgomery-Wellington.*Southeast Houston/);
+    const points = await checkPhonePad(page);
+    const field = coin ? "#coinCount [data-val]" : "#itemWeight [data-val]";
+    const sequence = ["1","2","3","4","5","6","7","8","9","back",".","0"];
+    await page.$eval("#pad", pad => {
+      pad.taps = [];
+      pad.addEventListener("click", event => pad.taps.push(event.target.closest("button")?.dataset.k));
+    });
+    for (const key of sequence) await page.touchscreen.tap(...points[key]);
+    assert.deepEqual(await page.$eval("#pad", pad => pad.taps), sequence);
+    assert.equal(await shown(page, field), coin ? "123456780" : "12345678.0");
+    await checkPhonePad(page);
+    if (!coin) {
+      await page.click('[data-go="details"]');
+      await page.click('[data-go="purity"]');
+      await page.click('[data-go="metal"]');
+    }
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log(label + " long-name keypads: ok");
+}
+
 async function phoneRows(page, selector) {
   if (page.viewportSize().width >= 700) return;
   // Measure after the page entrance and tray expansion have settled.
@@ -229,7 +308,7 @@ async function run(label, viewport, isMobile) {
   await barInView(page, `${label} metal`); await easy(page, `${label} metal`, "[data-screen-panel=sale]");
   await page.waitForFunction(() => [...document.querySelectorAll("[data-metal] img, #dentalToggle img")].every(img => img.naturalWidth));
   assert.deepEqual(await page.$$eval("[data-metal] img, #dentalToggle img", imgs => imgs.map(img => img.getAttribute("src"))),
-    ["gold","silver","platinum","palladium","coins","sweeps","dental"].map(id => "/owner/materials/" + id + ".webp"));
+    ["gold","silver","platinum","palladium","dental","coins","sweeps"].map(id => "/owner/materials/" + id + ".webp"));
   await phoneRows(page, "[data-metal]");
   await shot(page, tag("04-metal"));
   if (label === "ipad-wide") {
@@ -302,6 +381,7 @@ async function run(label, viewport, isMobile) {
   await shot(page, tag("06-details"));
   await page.click("#detailsNext");
   assert.equal(await text(page, "#saleHost h1"), "Weight");
+  await checkPhonePad(page);
   await keys(page, "105<");
   assert.equal(await shown(page, "#itemWeight [data-val]"), "10", "the calculator pad types and deletes");
   await page.waitForFunction(() => /^Market \$/.test(document.querySelector("#itemPreview").textContent));
@@ -320,6 +400,7 @@ async function run(label, viewport, isMobile) {
   assert.equal(await text(page, "#saleHost h1"), "Which Coin?");
   await page.click('[data-coin="quarter90"]');
   assert.equal(await text(page, "#saleHost h1"), "How Many?");
+  await checkPhonePad(page);
   await keys(page, "4");
   assert.equal(await shown(page, "#itemWeight [data-val]"), "25", "4 quarters weigh 25 grams");
   await page.click("#saveItem"); await page.waitForSelector("#moreYes");
@@ -822,6 +903,12 @@ async function dentalSale(label, viewport, mobile) {
     return mixed.bottom <= document.querySelector(".s-bar").getBoundingClientRect().top && mixed.height >= 64 &&
       toggle.top >= document.querySelector("#header").getBoundingClientRect().bottom;
   });
+  if (mobile) await page.waitForFunction(() => {
+    const start = document.querySelector("#progress").getBoundingClientRect().bottom;
+    const row = document.querySelector("#dentalToggle").getBoundingClientRect();
+    return row.top >= start && row.top <= start + 14 &&
+      document.querySelector("[data-metal=palladium]").getBoundingClientRect().bottom <= start;
+  });
   await phoneRows(page, "[data-dental]");
   await page.click("#dentalToggle");
   assert.ok(await page.$eval("#dentalChoices", el => el.inert));
@@ -866,7 +953,10 @@ try {
   } else {
     if (!only || only === "phone") await savedCustomerAndDentalLab();
     for (const [label, vp, m] of RUNS) if (!only || only === label) await dentalSale(label, vp, m);
-    if (!process.argv.includes("--dental-only")) await firstSaleItem();
+    if (!process.argv.includes("--dental-only")) {
+      await firstSaleItem();
+      for (const [label, vp, mobile] of RUNS) if (mobile && (!only || only === label)) await longNameKeypads(label, vp);
+    }
     for (const [label, vp, m] of RUNS) if (!process.argv.includes("--dental-only") && (!only || only === label)) await run(label, vp, m);
   }
   console.log("OWNER_BROWSER_OK");

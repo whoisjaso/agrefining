@@ -66,6 +66,20 @@ const metalsUsed = () => [...new Set(S.items.flatMap((i) => partsOf(i).map((p) =
 const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /* ---------------- paint ---------------- */
+// Ignore the bottom clearance reserved for the fixed actions. A list or an
+// expanded tray can change height without a scroll or a window resize.
+function updateScrollCue() {
+  const bar = $("#saleHost .s-bar");
+  if (!bar || !bar.offsetHeight) return;
+  const page = bar.previousElementSibling;
+  const end = page.getBoundingClientRect().bottom - parseFloat(getComputedStyle(page).paddingBottom);
+  bar.classList.toggle("has-more", end > bar.getBoundingClientRect().top + 1);
+}
+window.addEventListener("scroll", updateScrollCue, { passive: true });
+window.addEventListener("resize", updateScrollCue);
+const saleSize = new ResizeObserver(updateScrollCue);
+saleSize.observe(host());
+
 export function render() {
   const h = host(); if (!h) return;
   document.body.dataset.step = S.step;
@@ -79,6 +93,7 @@ export function render() {
   if (S.step === "pct") paintPct();
   if (S.step === "pay") paintPay();
   if (S.step === "paid" || S.step === "saved") initPad();
+  updateScrollCue();
 }
 function paintProgress() {
   const page = ALIAS[S.step] || S.step, at = Math.max(0, PAGES.indexOf(page));
@@ -199,13 +214,16 @@ function dentalLabel(d) {
 function metalPage() {
   const d = S.draft, selected = dentalLabel(d);
   const picture = id => `<img alt="" width="480" height="480" src="/owner/materials/${id}.webp">`;
+  const tile = id => `<button class="s-big" type="button" data-metal="${id}" aria-pressed="${isEditing() && !selected && d.tab === id}">${picture(id)}<span>${metalLabel(id)}</span></button>`;
   return { body: `${who()}<h1>What Metal?</h1>
-    <div class="s-big-tiles" role="group" aria-label="Metal">${[...METALS.map(m => m.id), "coins", "sweeps"].map(id =>
-      `<button class="s-big" type="button" data-metal="${id}" aria-pressed="${isEditing() && !selected && d.tab === id}">${picture(id)}<span>${metalLabel(id)}</span></button>`).join("")}</div>
-    <div class="s-dental">
-      <button type="button" id="dentalToggle" aria-controls="dentalChoices" aria-expanded="false">${picture("dental")}${selected || "Dental"}</button>
-      <div id="dentalChoices" inert><div role="group" aria-label="Dental">${Object.entries(dental).map(([id, label]) =>
-        `<button type="button" data-dental="${id}" aria-pressed="${selected === "Dental " + label}">${label}</button>`).join("")}</div></div>
+    <div class="s-big-tiles" role="group" aria-label="Metal">
+      ${METALS.map(m => tile(m.id)).join("")}
+      <div class="s-dental">
+        <button type="button" id="dentalToggle" aria-controls="dentalChoices" aria-expanded="false">${picture("dental")}${selected || "Dental"}</button>
+        <div id="dentalChoices" inert><div role="group" aria-label="Dental">${Object.entries(dental).map(([id, label]) =>
+          `<button type="button" data-dental="${id}" aria-pressed="${selected === "Dental " + label}">${label}</button>`).join("")}</div></div>
+      </div>
+      ${tile("coins")}${tile("sweeps")}
     </div>`,
     bar: backAct("cancel-item", S.items.length || isEditing() ? "Back" : "Cancel") };
 }
@@ -553,11 +571,11 @@ document.addEventListener("click", (e) => {
     if (open) {
       const reveal = () => {
         const bottom = $(".s-bar")?.getBoundingClientRect().top ?? innerHeight;
-        // Leave a little space around the entire tray on a phone. On very
-        // short screens keep the heading visible and let the choices scroll.
-        const top = toggle.getBoundingClientRect().top - $("#progress").getBoundingClientRect().bottom;
-        const delta = Math.min(top - 12, panel.getBoundingClientRect().bottom + 16 - bottom);
-        if (!panel.inert && delta > 0) window.scrollBy({ top: delta, behavior: quiet() ? "instant" : "smooth" });
+        // On phones align the tray with the progress line, clearing the previous row.
+        const room = toggle.getBoundingClientRect().top - $("#progress").getBoundingClientRect().bottom - 10;
+        const overflow = panel.getBoundingClientRect().bottom + 16 - bottom;
+        const delta = matchMedia("(max-width:699px)").matches ? room : Math.max(0, Math.min(room, overflow));
+        if (!panel.inert && delta) window.scrollBy({ top: delta, behavior: quiet() ? "instant" : "smooth" });
       };
       if (quiet() || !panel.getAnimations().length) reveal();
       else panel.addEventListener("transitionend", reveal, { once: true });

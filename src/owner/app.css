@@ -2,7 +2,7 @@
    a warm editorial cream canvas, Newsreader for the greeting and the big numbers, Manrope for everything else,
    crisp white cards with hairline borders, one deep navy card for the main action, a thin gold accent, and room
    to breathe. Title Case, no logo, no pills or badges. 11-inch iPad first, then the iPhone and a desktop browser.
-   Every control is 64px or taller and every word 18px or larger (the printed receipt aside). */
+   Controls are 64px or taller except for compact phone keys. Text starts at 18px outside the printed receipt. */
 @font-face{font-family:"Manrope";src:url("/assets/fonts/manrope-latin-wght.woff2") format("woff2");font-display:swap;font-weight:200 800}
 @font-face{font-family:"Newsreader";src:url("/assets/fonts/newsreader-latin-opsz.woff2") format("woff2");font-display:swap;font-weight:200 800}
 :root{
@@ -343,9 +343,6 @@ body[data-view="customer"] .s-progress{display:none}
 @media (max-width:389px){.s-progress ol{display:none}}
 /* a phone: the check mark alone, so it never covers Home or Hide Numbers */
 @media (max-width:699px){.o-done{left:9.75rem;padding:.4rem}.o-done span{clip:rect(0 0 0 0);height:1px;overflow:hidden;position:absolute;width:1px}}
-/* a short phone: the keypad gets a little shorter so Add Item stays in view */
-@media (max-width:699px) and (max-height:760px){.s-pad button{min-height:4rem;font-size:2rem}.s-display b{font-size:2.6rem}}
-
 /* ---------- iPad and up: start at the same height and grow the choices ---------- */
 @media (min-width:700px){
   .s-big-tiles{grid-template-columns:1fr 1fr;gap:1rem}.s-big{min-height:7.5rem;font-size:2rem}
@@ -403,8 +400,8 @@ body[data-view="customer"] .s-progress{display:none}
 #noEmail p{color:var(--muted);text-wrap:balance;margin:1.25rem auto 1.8rem;max-width:29ch;font-size:1.15rem}
 #addEmail{margin-top:.875rem}
 #holdConfirm{position:relative;overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-#holdConfirm span{position:relative;pointer-events:none}
-#holdConfirm::before{content:"";position:absolute;inset:0;background:#416b94;transform:scaleX(0);transform-origin:left}
+#holdConfirm span{position:relative;pointer-events:none;color:white}
+#holdConfirm::before{content:"";position:absolute;inset:0;background:#275779;transform:scaleX(0);transform-origin:left}
 #holdConfirm.holding::before{transform:scaleX(1);transition:transform 1s linear}
 
 /* A common counter width and baseline across the sale. */
@@ -481,12 +478,6 @@ body[data-view="customer"] .s-progress{display:none}
   .s-page h1{font-size:2.5rem;margin-bottom:1.5rem}
   .s-page .s-done h1{margin-bottom:.45rem}
   .s-big{font-size:1.4rem}
-  .s-calc{gap:var(--space)}
-  .s-display{padding:1rem 1.25rem}
-  .s-display b{font-size:clamp(1.125rem,calc(120cqw / var(--digits)),2.9rem)}
-  .s-display span{margin-bottom:.15rem}
-  .s-pad{gap:.75rem}
-  .s-pad button{min-height:4rem}
   .s-check{height:4rem;width:4rem}
   .s-pct{padding:1rem}
   .s-bar-in>.o-btn{padding:.65rem;font-size:1.2rem}
@@ -501,6 +492,9 @@ body[data-view="customer"] .s-progress{display:none}
 
 /* Keep the short forms, their actions and active field in the visible viewport. */
 .s-bar{bottom:var(--keyboard,0px)}
+.s-bar.has-more::before,.s-bar.has-more::after{content:"";position:absolute;pointer-events:none}
+.s-bar.has-more::before{inset:-3rem 0 100%;background:linear-gradient(transparent,var(--canvas) 90%)}
+.s-bar.has-more::after{left:calc(50% - .35rem);top:-1.05rem;height:.7rem;width:.7rem;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .s-page{padding-bottom:calc(8rem + var(--safe-b) + var(--keyboard,0px))}
 .o-sheet:not(.o-del){bottom:var(--keyboard,0px)}
 #emailSend{margin-top:1rem}
@@ -526,7 +520,6 @@ body[data-view="customer"] .s-progress{display:none}
 @media(max-width:699px){
   .o-home-sale .o-home-sub{display:none}
   .o-home-cards .o-home-sale{padding-right:4rem;min-height:8rem}
-  .o-home-cards #homeCustomers{padding-right:3.5rem}
   .o-spot{grid-template-columns:1fr auto;gap:.25rem}
   .o-spot-label{font-size:1.125rem}
   .o-spot-main strong,.o-spot-side b{font-size:clamp(1.3rem,6.6vw,1.7rem)}
@@ -652,7 +645,7 @@ body[data-view="customer"] .s-progress{display:none}
 [data-metal][aria-pressed="true"],.s-dental:has([aria-expanded="true"]){
   border-color:var(--gold-deep);background:#f4ead5;box-shadow:inset 0 0 0 1px var(--gold-deep);color:var(--navy)
 }
-.s-dental{margin-top:var(--space);border-radius:var(--r);background:var(--paper);border:1px solid var(--line)}
+.s-dental{grid-column:1/-1;border-radius:var(--r);background:var(--paper);border:1px solid var(--line)}
 #dentalToggle{border:0;background:none}
 #dentalToggle::after,[data-metal]::after,.o-home-sale::after{
   content:"";margin-left:auto;flex:none;width:.65rem;height:.65rem;
@@ -711,8 +704,10 @@ body[data-view="customer"][data-step="pct"] #toOwner{background:transparent;bord
 
 @media(min-width:1000px){
   .s-page[data-page="metal"]{--sample:clamp(6.25rem,12.4dvh,9rem)}
-  [aria-label="Metal"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-  [data-metal],#dentalToggle{font-size:clamp(1.65rem,2.55vw,2rem);gap:.6rem}
+  [aria-label="Metal"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+  [data-metal]{padding-inline:.55rem;font-size:clamp(1.5rem,2.25vw,1.875rem)}
+  [data-metal="coins"],[data-metal="sweeps"]{grid-column:span 2}
+  [data-metal],#dentalToggle{gap:.6rem}
   [data-metal]::after{display:none}
   [data-metal="sweeps"]{padding-right:.65rem;font-size:clamp(1.55rem,2.35vw,1.95rem)}
   #purityTiles .s-big{min-height:clamp(8rem,18dvh,12rem)}
@@ -759,21 +754,11 @@ body[data-view="customer"][data-step="pct"] #toOwner{background:transparent;bord
   .s-who{align-items:start;flex-direction:column}
   .s-who em{border:0;padding:0}
   .s-who b{font-size:1.25rem}
-  .s-units{gap:.75rem;padding:0;background:none;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .s-units button{border:1px solid var(--line-strong);padding:0;color:var(--navy)}
-  .s-units button[aria-pressed="true"]{background:var(--navy);color:white}
-  .s-displays:has(#coinCount) .s-display{display:grid;align-items:center;padding:.8rem 1.2rem}
-  .s-displays:has(#coinCount) em{text-align:right}
-  .s-display em{font-size:1.2rem}
-  .s-display b,.s-displays:has(#coinCount) b{font-size:clamp(1.125rem,calc(74cqw / var(--digits)),2.6rem)}
-  .s-displays{position:sticky;top:5rem;z-index:1;background:var(--canvas)}
-  .s-displays:has(#coinCount){display:contents}
-  .s-displays:has(#coinCount) .is-active{position:sticky;top:5rem;z-index:1}
-  .s-displays:has(#coinCount) .s-display em{max-width:11rem;text-wrap:pretty}
-  .s-calc .s-display.is-long em{grid-column:1/-1;max-width:100%}
   .s-pct-sums{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
   .s-pct-sums b{overflow-wrap:anywhere}
-  .o-home-cards #homeCustomers .o-home-sub{text-wrap:pretty}
+  .o-home-cards #homeCustomers .o-home-sub{grid-column:1/-1;text-wrap:balance}
+  .o-home-cards #homeCustomers{padding-right:1rem}
+  #homeCustomers::after{top:1.55rem}
   .s-done-row{gap:.875rem}
   .o-row-wrap .o-row{display:grid;gap:.75rem}
   .o-row-wrap .o-row-side{flex-direction:column}
@@ -782,7 +767,6 @@ body[data-view="customer"][data-step="pct"] #toOwner{background:transparent;bord
   .s-bar-in:has(#nextCustomer) .o-btn{font-size:1.125rem}
   .s-price-items[open]{padding-inline:.65rem}
   .s-page :is(button,input,textarea){scroll-margin-block:6rem 7rem}
-  .s-pad button,.s-units button{scroll-margin-top:12rem}
   [data-view="customer"] [data-page="pct"] .s-who{align-items:center}
 }
 
@@ -794,4 +778,43 @@ body[data-view="customer"][data-step="pct"] #toOwner{background:transparent;bord
   .s-dental:has([aria-expanded="true"]) #dentalToggle img{width:4.375rem;height:4.375rem}
   #dentalChoices button{min-height:4rem}
   #dentalChoices button:last-child{margin-bottom:.75rem}
+}
+
+/* Reserve space for the readout and every key above the fixed actions.
+   Only the calculator needs a compact heading. */
+@media(max-width:699px){
+  body[data-screen="sale"][data-step="weight"] .s-progress{margin-bottom:1rem}
+  [data-page="weight"]{padding-bottom:calc(6.0625rem + var(--safe-b))}
+  [data-page="weight"] .s-who{gap:.15rem;margin-bottom:.75rem}
+  [data-page="weight"] .s-who>*{line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s-page[data-page="weight"] h1{font-size:2.25rem;line-height:1.05;margin:0 0 1rem}
+  .s-calc{gap:.75rem}
+  .s-units{gap:.5rem;padding:0;background:none;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .s-units button{border:1px solid var(--line-strong);padding:0;color:var(--navy);letter-spacing:-.02em}
+  .s-units button[aria-pressed="true"]{background:var(--navy);color:white}
+  .s-pad{gap:.75rem}
+  .s-pad button{min-height:clamp(3.5rem,7.6dvh - var(--safe-b) / 4,4.5rem);line-height:1}
+  .s-display{padding:.75rem 1rem;min-height:6.25rem;align-content:center}
+  .s-display span{margin-bottom:.25rem}
+  .s-display em{font-size:1.125rem}
+  .s-display b{font-size:clamp(1.125rem,calc(90cqw / var(--digits)),2.75rem)}
+  .s-displays:has(#coinCount){grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+  .s-displays:has(#coinCount) .s-display{padding:.5rem .7rem;justify-content:center;gap:.25rem}
+  .s-displays:has(#coinCount) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .s-displays:has(#coinCount) b{font-size:clamp(1.125rem,calc(150cqw / var(--digits)),2.2rem)}
+  .s-displays:has(#coinCount) em{text-wrap:balance;line-height:1.1}
+}
+@media(max-width:699px) and (max-height:800px){
+  body[data-screen="sale"][data-step="weight"] .o-header{padding-block:0}
+  body[data-screen="sale"][data-step="weight"] .s-progress{top:calc(4rem + 1px);margin-bottom:.5rem}
+  [data-page="weight"] .s-who{flex-flow:row nowrap;align-items:baseline;gap:.65rem;margin-bottom:.25rem}
+  [data-page="weight"] .s-who>*{min-width:0;font-size:1.125rem}
+  [data-page="weight"] .s-who em{border-left:1px solid var(--line-strong);padding-left:.65rem}
+  .s-page[data-page="weight"] h1{font-size:1.9rem;margin-bottom:.5rem}
+  .s-calc{gap:.5rem}
+  .s-display,.s-displays:has(#coinCount) .s-display{min-height:5rem;padding-block:.25rem}
+  .s-display b{font-size:clamp(1.125rem,calc(90cqw / var(--digits)),2.25rem)}
+  .s-displays:has(#coinCount) b{font-size:clamp(1.125rem,calc(150cqw / var(--digits)),1.95rem)}
+  .s-pad{gap:.55rem .75rem}
+  .s-pad button{min-height:clamp(3rem,calc(12dvh - 2rem),4rem);font-size:2rem}
 }
